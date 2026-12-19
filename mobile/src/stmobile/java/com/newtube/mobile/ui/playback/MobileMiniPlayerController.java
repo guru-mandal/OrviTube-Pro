@@ -135,7 +135,7 @@ public final class MobileMiniPlayerController {
 
             @Override
             public float homeYAt(float x) {
-                return mNavY;
+                return mNavFold != null ? mNavFold.cardHomeY(mBar, mNavY, x) : mNavY;
             }
         }, mFrame, mBar);
     }
@@ -145,6 +145,7 @@ public final class MobileMiniPlayerController {
      * and fades away instead of vanishing in one frame. The session closes once the card is gone
      * (see MobileBrowseActivity#closeMiniPlayer for why not first).
      */
+    private com.newtube.mobile.ui.browse.NavFold mNavFold;
     private float mNavY;
     private boolean mClosing;
     private float mVolumeBeforeClose = 1f;
@@ -233,6 +234,11 @@ public final class MobileMiniPlayerController {
      * a card at a bottom corner follows it down and back up, as Home's does.
      */
     public void followNav(float navY) {
+        followNav(null, navY);
+    }
+
+    public void followNav(@androidx.annotation.Nullable com.newtube.mobile.ui.browse.NavFold fold, float navY) {
+        mNavFold = fold;
         mNavY = navY;
         mSwipe.followHome();
     }
