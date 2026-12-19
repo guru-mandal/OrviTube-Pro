@@ -3805,8 +3805,9 @@ public class MobileBrowseActivity extends MobileActivity
         mRssShortsAt = now;
         mRssShortsAction = com.liskovsoft.sharedutils.rx.RxHelper.execute(
                 com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance().getContentService()
-                        .getRssShortsObserve(ids.toArray(new String[0])),
+                        .getRssUploadsObserve(ids.toArray(new String[0])),
                 group -> runOnUiThread(() -> {
+                    com.liskovsoft.sharedutils.helpers.Helpers.removeIf(group.getMediaItems(), item -> !item.isShorts());
                     mRssShorts = VideoGroup.from(group).getVideos();
                     if (isAllSubs() && !isDestroyed()) {
                         submitGrid();

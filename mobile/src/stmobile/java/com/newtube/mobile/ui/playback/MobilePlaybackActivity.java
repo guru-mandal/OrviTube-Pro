@@ -117,6 +117,7 @@ import com.newtube.mobile.casting.CastVolumeKeys;
 import com.newtube.mobile.player.Media3DebugInfoManager;
 import com.newtube.mobile.player.Media3PlayerController;
 import com.newtube.mobile.player.Media3PlayerInitializer;
+import com.newtube.mobile.player.Media3TrackAdapter;
 import com.newtube.mobile.player.Media3SubtitleManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
