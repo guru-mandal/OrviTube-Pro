@@ -577,8 +577,8 @@
             android:layout_width="match_parent"
             android:layout_height="28dp"
             android:layout_marginTop="24dp"
-            android:paddingStart="0dp"
-            android:paddingEnd="0dp"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
             android:progressDrawable="@drawable/meetune_seek"
             android:splitTrack="false"
             android:thumb="@android:color/transparent" />
@@ -732,8 +732,7 @@
         </LinearLayout>
 
         <!-- The song's pill: glowing bars that move while it plays, its format (an OPUS badge in
-             the cover's colour, then 147 kbps · 48 kHz · Stereo) and a headset when one is connected. A tap shows where it
-             plays (the speaker's or headset's name) for 10 s; another tap, the format again. -->
+             the cover's colour, then 147 kbps · 48 kHz · Stereo) and a headset when one is connected. The format and audio output alternate automatically. -->
         <com.newtube.mobile.ui.common.GlassView
             android:id="@+id/meetune_player_info"
             android:layout_width="wrap_content"
@@ -747,7 +746,6 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:duplicateParentState="true"
                 android:minWidth="0dp"

@@ -201,6 +201,7 @@ public final class MeeTunePlayerSkin {
                 return;
             }
             update();
+            refreshQualityBadge();
             sweep(MeeTune.videoSongLoading());
             boolean moving = mVideoSong || (mCanvasClip != null && mCanvasLevel > 0f);
             // A cover-only song: its blurred cover breathes with the bass.
@@ -520,8 +521,9 @@ public final class MeeTunePlayerSkin {
         }
         initCanvas();
         showOutput();
-        mRoot.findViewById(R.id.meetune_player_info).setOnClickListener(v ->
-                showDevice(mRoot.findViewById(R.id.meetune_player_device).getVisibility() != View.VISIBLE));
+        View info = mRoot.findViewById(R.id.meetune_player_info);
+        info.setClickable(false);
+        info.setFocusable(false);
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
             android.media.AudioDeviceCallback devices = new android.media.AudioDeviceCallback() {
                 @Override
@@ -858,10 +860,10 @@ public final class MeeTunePlayerSkin {
         mSweep.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
         mSweep.addUpdateListener(a -> {
             int w = mSeek.getWidth(), band = Math.max(1, w * 2 / 5);
-            int h = Math.round(8 * density), top = (mSeek.getHeight() - h) / 2;
+            int h = Math.round(4 * density), top = (mSeek.getHeight() - h) / 2;
             int left = Math.round(-band + (w + band) * (float) a.getAnimatedValue());
             track.reset();
-            track.addRoundRect(0, top, w, top + h, h / 2f, h / 2f, android.graphics.Path.Direction.CW);
+            track.addRoundRect(mSeek.getPaddingLeft(), top, w - mSeek.getPaddingRight(), top + h, h / 2f, h / 2f, android.graphics.Path.Direction.CW);
             clipped.setBounds(0, top, w, top + h);
             light.setBounds(left, top, left + band, top + h);
             clipped.invalidateSelf();
@@ -1008,36 +1010,52 @@ public final class MeeTunePlayerSkin {
         fade.start();
     }
 
-    /** Where the song plays: the Bluetooth speaker's or headset's own name, else the phone's. */
+    private final QualityBadgeRotation mQualityRotation = new QualityBadgeRotation();
+    private long mNextRouteRead;
+
+    private void refreshQualityBadge() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now >= mNextRouteRead) showOutput();
+        if (mQualityRotation.advance(now)) showDevice(mQualityRotation.showingDevice());
+    }
+
+    /** Read active output even when switching between two connected devices. */
     private void showOutput() {
+        long now = android.os.SystemClock.uptimeMillis();
+        mNextRouteRead = now + 1_000;
         Context context = mRoot.getContext();
         android.media.AudioDeviceInfo out = output();
         CharSequence name = out != null ? out.getProductName() : null;
-        if (name == null || name.length() == 0) {
+        if (android.text.TextUtils.isEmpty(name)) {
             name = Settings.Global.getString(context.getContentResolver(), "device_name");
+            if (android.text.TextUtils.isEmpty(name)) name = Build.MODEL;
         }
-        ((TextView) mRoot.findViewById(R.id.meetune_player_device)).setText(
-                name != null && name.length() > 0 ? name : context.getString(R.string.meetune_this_phone));
-        mRoot.findViewById(R.id.meetune_player_headset).setVisibility(out != null ? View.VISIBLE : View.GONE);
+        String label = !android.text.TextUtils.isEmpty(name) ? name.toString() : context.getString(R.string.meetune_this_phone);
+        TextView device = mRoot.findViewById(R.id.meetune_player_device);
+        if (!android.text.TextUtils.equals(device.getText(), label)) device.setText(label);
+        View headset = mRoot.findViewById(R.id.meetune_player_headset);
+        int visibility = out != null ? View.VISIBLE : View.GONE;
+        if (headset.getVisibility() != visibility) headset.setVisibility(visibility);
+        if (isShown() && mQualityRotation.routeChanged(out == null ? 0 : out.getId(), label, out != null, now)) {
+            showDevice(mQualityRotation.showingDevice());
+        }
     }
 
-    private final Runnable mShowFormat = () -> showDevice(false);
-
-    /** The pill's tap: where the song plays, for 10 s; a second tap (or the 10 s) brings the format back. */
+    /** Non-clickable badge: format and output alternate every five seconds. */
     private void showDevice(boolean device) {
         View format = mRoot.findViewById(R.id.meetune_player_format_block);
         View name = mRoot.findViewById(R.id.meetune_player_device);
-        mRoot.removeCallbacks(mShowFormat);
         View in = device ? name : format, out = device ? format : name;
+        if (in.getVisibility() == View.VISIBLE && out.getVisibility() != View.VISIBLE) return;
         out.animate().cancel();
-        out.animate().alpha(0f).translationY(-6 * out.getResources().getDisplayMetrics().density).setDuration(160)
-                .withEndAction(() -> out.setVisibility(View.INVISIBLE)).start();
         in.animate().cancel();
+        out.setVisibility(View.INVISIBLE);
+        out.setAlpha(1f);
+        out.setTranslationY(0f);
         in.setVisibility(View.VISIBLE);
         in.setAlpha(0f);
         in.setTranslationY(6 * in.getResources().getDisplayMetrics().density);
-        in.animate().alpha(1f).translationY(0f).setDuration(220).setStartDelay(80).start();
-        if (device) mRoot.postDelayed(mShowFormat, 10_000);
+        in.animate().alpha(1f).translationY(0f).setDuration(220).setStartDelay(0).withEndAction(null).start();
     }
 
     private boolean mFormatPending;
@@ -1252,12 +1270,16 @@ public final class MeeTunePlayerSkin {
         if (mAudio == null) return null;
         java.util.List<android.media.AudioDeviceInfo> routed = null;
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            routed = mAudio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            try {
+                routed = mAudio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            } catch (RuntimeException ignored) { /* use connected-device fallback */ }
         }
         if (routed == null || routed.isEmpty()) { // older Android: the likeliest route, as it picks
-            routed = java.util.Arrays.asList(mAudio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
+            try {
+                routed = java.util.Arrays.asList(mAudio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
+            } catch (RuntimeException ignored) { return null; }
         }
         int[] order = {android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26 /* BLE_HEADSET */, 27 /* BLE_SPEAKER */,
                 android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
@@ -3904,6 +3926,9 @@ public final class MeeTunePlayerSkin {
         mRoot.setTranslationY(0f);
         showExtras();
         mRoot.setVisibility(View.VISIBLE);
+        mQualityRotation.reset();
+        showDevice(false);
+        showOutput();
         com.newtube.mobile.ui.common.Motion.frostIn(mRoot); // out of blur, as MeeTube's pages come in
         mRoot.removeCallbacks(mTick);
         mRoot.post(mTick);
@@ -4518,37 +4543,35 @@ public final class MeeTunePlayerSkin {
                 return;
             }
             int range = getMax();
-            int progress = getProgress();
-            // the line's own height (meetune_seek's 8dp, the volume's thin 4dp), fatter while held
-            float line = getProgressDrawable() != null && getProgressDrawable().getIntrinsicHeight() > 0
-                    ? getProgressDrawable().getIntrinsicHeight() : 8 * mDensity;
-            float half = line / 2f * (1f + 0.6f * mPop);
-            boolean thin = line < 6 * mDensity; // the volume: softer white, a smaller glow
-            mFill.setColor(thin ? 0x99FFFFFF : 0xF2FFFFFF);
-            mHalo.setColor(thin ? 0x33FFFFFF : 0x73FFFFFF);
-            if (range > 0 && progress > 0 && GlowProgressBar.enabled(getContext())) {
-                int left = getPaddingLeft();
-                float x = left + (getWidth() - left - getPaddingRight()) * (float) progress / range;
-                float cy = getHeight() / 2f;
-                if (Build.VERSION.SDK_INT >= 28) {
-                    canvas.drawRoundRect(left, cy - half, x, cy + half, half, half, mHalo);
-                }
-                if (progress < range) {
-                    mHead.draw(getContext(), canvas, x, cy, (thin ? 12 : 20) * mDensity * (1f + 0.5f * mPop),
-                            thin ? 0x80FFFFFF : 0xFFFFFFFF);
-                }
+            float fraction = range > 0 ? Math.max(0f, Math.min(1f, (float) getProgress() / range)) : 0f;
+            float left = getPaddingLeft(), right = getWidth() - getPaddingRight();
+            if (right <= left) return;
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            float origin = rtl ? right : left;
+            float x = origin + (rtl ? -1f : 1f) * (right - left) * fraction;
+            float cy = getHeight() / 2f;
+            float held = Math.max(0f, Math.min(1f, mPop));
+            float radius = (6f + 2f * held) * mDensity;
+            boolean volume = !mPictureOn;
+            mFill.setStyle(Paint.Style.STROKE);
+            mFill.setStrokeWidth(4f * mDensity);
+            mFill.setStrokeCap(Paint.Cap.ROUND);
+            mFill.setColor(isEnabled() ? 0x40FFFFFF : 0x20FFFFFF);
+            canvas.drawLine(left, cy, right, cy, mFill);
+            if (fraction > 0f) {
+                mFill.setColor(isEnabled() ? (volume ? 0x99FFFFFF : 0xF2FFFFFF) : 0x66FFFFFF);
+                canvas.drawLine(origin, cy, x, cy, mFill);
             }
-            super.onDraw(canvas);
-            if (range > 0 && progress > 0) {
-                // The played part as a pill, round from the first second (meetune_seek leaves it clear).
-                int left = getPaddingLeft();
-                float x = left + (getWidth() - left - getPaddingRight()) * (float) progress / range;
-                float cy = getHeight() / 2f;
-                canvas.drawRoundRect(left, cy - half, Math.max(x, left + 2 * half), cy + half, half, half, mFill);
+            if (isEnabled() && fraction > 0f && GlowProgressBar.enabled(getContext())) {
+                mHead.draw(getContext(), canvas, x, cy, (volume ? 12 : 20) * mDensity * (1f + held * 0.5f),
+                        volume ? 0x80FFFFFF : 0xFFFFFFFF);
             }
-            if (mPicture != null && range > 0) {
-                int left = getPaddingLeft();
-                drawPicture(canvas, left + (getWidth() - left - getPaddingRight()) * (float) progress / range, getHeight() / 2f);
+            mFill.setStyle(Paint.Style.FILL);
+            if (mPicture != null) {
+                drawPicture(canvas, x, cy);
+            } else {
+                mFill.setColor(isEnabled() ? 0xF2FFFFFF : 0x66FFFFFF);
+                canvas.drawCircle(x, cy, radius, mFill);
             }
         }
     }
