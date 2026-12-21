@@ -1090,7 +1090,6 @@
     <string name="mobile_settings_player_menu">Player menu</string>
     <string name="mobile_settings_player_menu_summary">Which rows the gear menu shows, for videos and Shorts</string>
     <string name="mobile_settings_player_menu_note">Turn off what you don\'t use in the gear menu. More always stays, and a row only shows where it applies.</string>
-    <string name="mobile_feed_new_uploads">New videos: %d</string>
     <string name="mobile_settings_info_place">Drag the info to its place on the screen</string>
     <string name="mobile_settings_info_time">Time left</string>
     <string name="mobile_settings_info_battery">Battery</string>
