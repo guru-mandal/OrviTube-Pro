@@ -3,6 +3,8 @@ package com.newtube.mobile.ui.playback;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.liskovsoft.smartyoutubetv2.tv.R;
+
 /**
  * MEETUBE(watch-look): Settings > Customization - the watch page compact (default) or classic, and
  * which player buttons show (PlayerButton reads them).

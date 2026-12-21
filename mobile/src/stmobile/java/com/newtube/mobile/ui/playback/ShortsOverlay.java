@@ -881,47 +881,6 @@ final class ShortsOverlay {
         }
     }
 
-    /** The side column on the left (left-handed) or the right, the text across from it; its buttons spaced. */
-    private void placeSide() {
-        Context context = mOverlay.getContext();
-        float dp = context.getResources().getDisplayMetrics().density;
-        mActionsLeft = WatchLook.shortsLeft(context);
-        ViewGroup actions = mOverlay.findViewById(R.id.mobile_shorts_actions);
-        FrameLayout.LayoutParams column = (FrameLayout.LayoutParams) actions.getLayoutParams();
-        column.gravity = Gravity.BOTTOM | (mActionsLeft ? Gravity.START : Gravity.END);
-        View info = mOverlay.findViewById(R.id.mobile_shorts_info);
-        ViewGroup.MarginLayoutParams text = (ViewGroup.MarginLayoutParams) info.getLayoutParams();
-        text.setMarginStart(Math.round((mActionsLeft ? 80 : 16) * dp));
-        text.setMarginEnd(Math.round((mActionsLeft ? 16 : 80) * dp));
-        // Issue #604: with the buttons on the left the text is mirrored too, the avatar at the far edge
-        // and Subscribe next to the buttons.
-        ((android.widget.LinearLayout) info).setGravity(mActionsLeft ? Gravity.END : Gravity.START);
-        // Issue #647: the row is reordered, not set to RTL; the app has no supportsRtl, so an RTL
-        // layout direction is ignored and the row stayed avatar, name, Subscribe.
-        ViewGroup row = (ViewGroup) mAvatar.getParent();
-        View channel = row.findViewById(R.id.mobile_shorts_channel);
-        View subscribe = row.findViewById(R.id.mobile_shorts_subscribe);
-        View[] order = mActionsLeft ? new View[] {subscribe, channel, mAvatar} : new View[] {mAvatar, channel, subscribe};
-        int[] gaps = mActionsLeft ? new int[] {0, 10, 8} : new int[] {0, 8, 10};
-        row.removeAllViews();
-        for (int i = 0; i < order.length; i++) {
-            ((ViewGroup.MarginLayoutParams) order[i].getLayoutParams()).setMarginStart(Math.round(gaps[i] * dp));
-            row.addView(order[i]);
-        }
-        int gap = Math.round(WatchLook.shortsGap(context) * dp);
-        boolean first = true;
-        for (int i = 0; i < actions.getChildCount(); i++) {
-            View child = actions.getChildAt(i);
-            if (!(child instanceof ImageView) || child.getVisibility() == View.GONE) {
-                continue; // the labels ride under their buttons
-            }
-            ((ViewGroup.MarginLayoutParams) child.getLayoutParams()).topMargin = first ? 0 : gap;
-            first = false;
-        }
-        actions.requestLayout();
-        info.requestLayout();
-    }
-
     /** Moves each button (with the label under it, in the column) to the end in the saved order. */
     private static void arrange(android.view.ViewGroup row, String key, String[] buttons, boolean column) {
         android.content.Context context = row.getContext();

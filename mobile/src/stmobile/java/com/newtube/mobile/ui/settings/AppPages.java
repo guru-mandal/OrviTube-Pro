@@ -814,9 +814,6 @@ public final class AppPages {
                 .option(context.getString(R.string.mobile_settings_mini_type_default),
                         context.getString(R.string.mobile_settings_mini_type_default_desc),
                         com.newtube.mobile.ui.playback.MiniSize.DEFAULT)
-                .option(context.getString(R.string.mobile_settings_mini_type_pill),
-                        context.getString(R.string.mobile_settings_mini_type_pill_desc),
-                        com.newtube.mobile.ui.playback.MiniSize.PILL) // MEETUBE(issue #543)
                 .option(context.getString(R.string.mobile_settings_mini_type_minimal), null,
                         com.newtube.mobile.ui.playback.MiniSize.MINIMAL)
                 .option(context.getString(R.string.mobile_settings_mini_type_minimal2), null,
