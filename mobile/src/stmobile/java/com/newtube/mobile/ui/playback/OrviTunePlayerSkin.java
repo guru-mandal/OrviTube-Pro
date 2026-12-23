@@ -514,7 +514,12 @@ public final class OrviTunePlayerSkin {
         mSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) showTimes(progress * mControls.duration() / 1000, mControls.duration());
+                if (fromUser) {
+                    long duration = mControls.duration();
+                    long at = progress * duration / 1000;
+                    showTimes(at, duration);
+                    if (duration > 0) followSeek(at);
+                }
             }
 
             @Override
@@ -526,7 +531,11 @@ public final class OrviTunePlayerSkin {
             public void onStopTrackingTouch(SeekBar bar) {
                 mSeeking = false;
                 long duration = mControls.duration();
-                if (duration > 0) mControls.seek(bar.getProgress() * duration / 1000);
+                if (duration > 0) {
+                    long at = bar.getProgress() * duration / 1000;
+                    mControls.seek(at);
+                    followSeek(at);
+                }
             }
         });
         if (mAudio != null) {
@@ -2118,6 +2127,8 @@ public final class OrviTunePlayerSkin {
     // ----------------------------------------------------------------------------- lyrics
 
     private long mLyricsGeneration;
+    private int mLyricsLookupSeconds;
+    private boolean mLyricsDurationRetried;
 
     private void fetchLyrics(Video video) {
         String id = video.videoId;
@@ -2136,15 +2147,22 @@ public final class OrviTunePlayerSkin {
         mLyrics = null;
         mLyricsAsked = false;
         mLyricsOffset = 0;
+        mLyricsLookupSeconds = (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0));
+        mLyricsDurationRetried = false;
+        mTouchedAt = -HANDS_OFF_MS;
         Lyrics kept = keptLyrics(mRoot.getContext(), video);
         if (kept != null) { // saved with the song's download: no internet needed
             mLyricsAsked = true;
             mLyrics = kept;
+            if (!Lyrics.usableTiming(kept.times)) {
+                mLyrics = kept.untimed();
+                mLyricsLookupSeconds = 0; // allow one online timed lookup when playback is ready
+            }
             showLyrics();
             return;
         }
         showLyrics();
-        fetchLyrics(mRoot.getContext(), id, video.getTitle(), video.getAuthor(), lyrics -> {
+        fetchLyrics(mRoot.getContext(), id, video.getTitle(), video.getAuthor(), mLyricsLookupSeconds, lyrics -> {
             if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
             mLyricsAsked = true;
             mLyrics = lyrics;
@@ -2155,9 +2173,14 @@ public final class OrviTunePlayerSkin {
     /** ORVITUNE(add-ons): the song's lyrics from an add-on that has them, else from the usual sources; null: none. */
     private static void fetchLyrics(Context context, String id, @Nullable String name, @Nullable String author,
                                     androidx.core.util.Consumer<Lyrics> result) {
+        fetchLyrics(context, id, name, author, 0, result);
+    }
+
+    private static void fetchLyrics(Context context, String id, @Nullable String name, @Nullable String author,
+                                    int playbackSeconds, androidx.core.util.Consumer<Lyrics> result) {
         Context app = context.getApplicationContext();
         String title = name != null ? name : "", artist = author != null ? author : "";
-        Runnable usual = () -> Lyrics.fetch(id, title, artist,
+        Runnable usual = () -> Lyrics.fetch(id, title, artist, playbackSeconds,
                 song -> result.accept(song != null ? song.lyrics(song.shown) : null));
         if (!com.newtube.mobile.ui.orvitune.OrviTuneAddons.hasLyrics(app)) {
             usual.run();
@@ -2175,7 +2198,15 @@ public final class OrviTunePlayerSkin {
             }
             Lyrics lyrics = found;
             main.post(() -> {
-                if (lyrics != null) result.accept(lyrics); else usual.run();
+                if (lyrics != null && Lyrics.usableTiming(lyrics.times)) {
+                    result.accept(lyrics);
+                } else if (lyrics != null) {
+                    // An add-on's plain words should not block a synchronized provider.
+                    Lyrics.fetch(id, title, artist, playbackSeconds, song -> {
+                        Lyrics synced = song != null ? song.lyrics(song.shown) : null;
+                        result.accept(synced != null && Lyrics.usableTiming(synced.times) ? synced : lyrics.untimed());
+                    });
+                } else usual.run();
             });
         });
     }
@@ -2204,7 +2235,8 @@ public final class OrviTunePlayerSkin {
     public static void keepLyrics(Context context, Video video) {
         if (video == null || video.videoId == null) return;
         java.io.File file = lyricsFile(context.getApplicationContext(), video.videoId);
-        fetchLyrics(context, video.videoId, video.getTitle(), video.getAuthor(), lyrics -> {
+        fetchLyrics(context, video.videoId, video.getTitle(), video.getAuthor(),
+                (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0)), lyrics -> {
                     if (lyrics == null || lyrics.lines.isEmpty()) return;
                     StringBuilder out = new StringBuilder(lyrics.times != null ? "T" : "U")
                             .append(lyrics.source != null ? lyrics.source : "").append('\n');
@@ -2281,7 +2313,7 @@ public final class OrviTunePlayerSkin {
                     mControls.seek(at);
                     if (!mControls.playing()) mControls.playPause();
                     mTouchedAt = -HANDS_OFF_MS; // the tapped line is the sung one now: no reading-ahead wait
-                    followLyrics(at);
+                    followSeek(at);
                 });
                 mLyricLines.addView(line);
             }
@@ -2505,15 +2537,41 @@ public final class OrviTunePlayerSkin {
 
     public void setLyricsOffset(long offsetMs) {
         mLyricsOffset = offsetMs;
+        followSeek(mControls.position());
     }
 
     private boolean timed() {
-        return mLyrics != null && mLyrics.times != null && !mLyrics.lines.isEmpty();
+        return mLyrics != null && Lyrics.usableTiming(mLyrics.times) && !mLyrics.lines.isEmpty();
     }
 
     /** Lights the sung line, keeps it a third of the way down, and puts it over the bar. */
     private boolean mLyricsHeld;
     private long mLyricsHeldAt;
+
+    private void followSeek(long position) {
+        mLyricsHeld = false;
+        mTouchedAt = -HANDS_OFF_MS;
+        followLyrics(position);
+    }
+
+    /** Retry only once when the real stream length arrives after metadata or saved plain lyrics. */
+    private void retryTimedLyrics(long duration) {
+        if (timed() || !mLyricsAsked || mLyricsDurationRetried || mVideo == null || mFormatPending
+                || duration <= 0 || android.os.SystemClock.uptimeMillis() - mLyricsHeldAt < 4000) return;
+        int seconds = (int) Math.round(duration / 1000.0);
+        if (seconds <= 0 || Math.abs(seconds - mLyricsLookupSeconds) <= Lyrics.SAME_LENGTH_S) return;
+        mLyricsDurationRetried = true;
+        long generation = mLyricsGeneration;
+        String id = mVideoId;
+        fetchLyrics(mRoot.getContext(), id, mVideo.getTitle(), mVideo.getAuthor(), seconds, lyrics -> {
+            if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)
+                    || lyrics == null || !Lyrics.usableTiming(lyrics.times)) return;
+            mLyrics = lyrics;
+            mLyricsHeld = false;
+            endPlainHint();
+            showLyrics();
+        });
+    }
 
     private void followLyrics(long position) {
         if (!timed()) return;
@@ -2530,7 +2588,7 @@ public final class OrviTunePlayerSkin {
         long next = sung + 1 < times.length ? times[sung + 1] - at : -1;
         long word = mWordLyrics ? mLyrics.nextWordIn(sung, now) : -1;
         if (word >= 0 && (next < 0 || word < next)) next = word;
-        if (next >= 0 && mControls.playing() && next <= TICK_MS) {
+        if (next >= 0 && !mSeeking && mControls.playing() && next <= TICK_MS) {
             mRoot.postDelayed(mFollowNow, Math.max(0, next));
         }
         float rest = breakFill(sung, at);
@@ -2587,7 +2645,7 @@ public final class OrviTunePlayerSkin {
     private final Runnable mFollowNow = new Runnable() {
         @Override
         public void run() {
-            if (!mReleased && isShown() && mRoot.hasWindowFocus()) followLyrics(mControls.position());
+            if (!mReleased && !mSeeking && isShown() && mRoot.hasWindowFocus()) followLyrics(mControls.position());
         }
     };
 
@@ -4205,6 +4263,7 @@ public final class OrviTunePlayerSkin {
         long to = Math.max(0, mControls.position() + sign * step);
         if (duration > 0) to = Math.min(to, duration - 500);
         mControls.seek(to);
+        followSeek(to);
         Haptics.click(mRoot);
         mSeekTotalS = (sign == mSeekSign ? mSeekTotalS : 0) + step / 1000;
         mSeekSign = sign;
@@ -4430,7 +4489,8 @@ public final class OrviTunePlayerSkin {
         int star = liked() ? R.drawable.ic_orvitune_heart_filled : R.drawable.ic_orvitune_heart;
         mLike.setImageResource(star);
         mHeadLike.setImageResource(star);
-        followLyrics(position);
+        retryTimedLyrics(duration);
+        if (!mSeeking) followLyrics(position);
         if (mAudio != null && !mVolume.isPressed()) { // the keys moved it, or the drag ended between steps
             int step = mAudio.getStreamVolume(AudioManager.STREAM_MUSIC);
             if (Math.round((float) mVolume.getProgress() / VOLUME_FINE) != step) mVolume.setProgress(step * VOLUME_FINE);
