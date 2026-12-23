@@ -44,6 +44,7 @@ public class VideoLoaderControllerRetryTest {
     private Video current;
     private boolean containsMedia;
     private int suggestionsCancelled;
+    private int botCheckPrompts;
     private int transportErrors;
     private int sourcesOpened;
 
@@ -73,6 +74,7 @@ public class VideoLoaderControllerRetryTest {
                         case "resetPlayerState": containsMedia = false; return null;
                         case "setPlayWhenReady": playWrites.add((boolean) args[0]); return null;
                         case "isEmbed": return false;
+                        case "showBotCheckRequired": botCheckPrompts++; return null;
                         case "showProgressBar":
                         case "showPlaybackNotice":
                         case "showOverlay":
@@ -132,6 +134,7 @@ public class VideoLoaderControllerRetryTest {
 
         assertEquals(2, requests.size());
         assertEquals(2, suggestionsCancelled);
+        assertEquals(2, botCheckPrompts); // each explicit denial offers sign-in, but does not retry
         assertEquals(0, transportErrors);
         controller.onPlayClicked();
         assertEquals(3, requests.size()); // A new user action is the only trigger.

@@ -632,6 +632,7 @@ public class VideoLoaderController extends BasePlayerController {
                 // Mobile may already have started its eager /next in parallel with /player, so
                 // cancel and clear it as well as declining to launch another request here.
                 mSuggestionsController.cancelPendingSuggestions();
+                player.showBotCheckRequired();
                 android.util.Log.w("NetPath", "bot-check autoplay=n suggestions=cancelled");
             } else {
                 mSuggestionsController.loadSuggestions(getVideo());

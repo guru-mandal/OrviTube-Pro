@@ -132,7 +132,26 @@ public final class WatchLook {
             }
             if (v != null && !chips.contains(v)) {
                 chips.add(v);
+                // Inset backgrounds report their own padding; swapping the theme must not collapse
+                // an action chip down to its bare icon, or change the layout when revisiting Settings.
+                int start = v.getPaddingStart(), top = v.getPaddingTop();
+                int end = v.getPaddingEnd(), bottom = v.getPaddingBottom();
                 v.setBackgroundResource(matte ? R.drawable.bg_watch_matte_action : R.drawable.mobile_watch_pill_bg_touch);
+                v.setPaddingRelative(start, top, end, bottom);
+                v.setMinimumHeight(dp(activity, 60)); // 48dp visible surface + 6dp inset on either edge
+                v.setMinimumWidth(dp(activity, 48));
+                if (v instanceof android.widget.LinearLayout) {
+                    ((android.widget.LinearLayout) v).setGravity(android.view.Gravity.CENTER);
+                }
+                if ("mobile_watch_like".equals(name)) {
+                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_like), activity);
+                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_dislike), activity);
+                } else {
+                    // Compact mode is icon-only unless a running download exposes its status label.
+                    // Keep the explicit minimum even if the previous theme's inset had no side padding.
+                    v.setPaddingRelative(Math.max(start, dp(activity, 12)), top,
+                            Math.max(end, dp(activity, 12)), bottom);
+                }
                 // #400: a button hidden in Settings > Player buttons. Music and Download come and go
                 // with the video, so their own code checks isShown too.
                 if (!isShown(activity, name)) v.setVisibility(android.view.View.GONE);
@@ -142,7 +161,7 @@ public final class WatchLook {
             }
         }
         if (chips.size() < 2) return;
-        int first = margin(row.getChildAt(0)), rest = margin(row.getChildAt(1));
+        int first = margin(row.getChildAt(0)), rest = dp(activity, 8);
         for (android.view.View chip : chips) {
             row.removeView(chip);
             row.addView(chip);
@@ -152,6 +171,22 @@ public final class WatchLook {
             if (chip.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
                 ((android.view.ViewGroup.MarginLayoutParams) chip.getLayoutParams()).setMarginStart(i == 0 ? first : rest);
             }
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(context.getResources().getDisplayMetrics().density * value);
+    }
+
+    private static void sizeRatingHalf(android.view.View half, Context context) {
+        if (half == null) return;
+        half.setMinimumHeight(dp(context, 60));
+        half.setMinimumWidth(dp(context, 48));
+        // Retain count and custom icon while giving both halves independently usable tap targets.
+        half.setPaddingRelative(dp(context, 12), half.getPaddingTop(),
+                dp(context, 12), half.getPaddingBottom());
+        if (half instanceof android.widget.LinearLayout) {
+            ((android.widget.LinearLayout) half).setGravity(android.view.Gravity.CENTER);
         }
     }
 

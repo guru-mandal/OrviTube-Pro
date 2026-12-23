@@ -11012,6 +11012,9 @@ public class MobilePlaybackActivity extends MobileActivity
         }
 
         boolean show = message != null && !message.isEmpty();
+        mNoticeView.setOnClickListener(null);
+        mNoticeView.setClickable(false);
+        mNoticeView.setFocusable(false);
         mNoticeView.setText(show ? message : null);
         mNoticeView.setVisibility(show ? View.VISIBLE : View.GONE);
         syncPlayPauseWithSpinner(); // with a notice up, play is the retry: never hide it
@@ -11021,6 +11024,21 @@ public class MobilePlaybackActivity extends MobileActivity
             // only runs during steady playback.
             showControls(true);
         }
+    }
+
+    /** The side-by-side debug install has a separate account session; offer real sign-in, never a bypass. */
+    @Override
+    public void showBotCheckRequired() {
+        if (!BuildConfig.DEBUG || !getPackageName().endsWith(".debug") || mNoticeView == null) return;
+        mNoticeView.setText(R.string.mobile_debug_playback_signin);
+        mNoticeView.setVisibility(View.VISIBLE);
+        mNoticeView.setFocusable(true);
+        mNoticeView.setClickable(true);
+        mNoticeView.setOnClickListener(v -> {
+            com.newtube.mobile.ui.common.Haptics.tick(v);
+            com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start();
+        });
+        syncPlayPauseWithSpinner(); // after sign-in, Play is the explicit retry affordance
     }
 
     /**

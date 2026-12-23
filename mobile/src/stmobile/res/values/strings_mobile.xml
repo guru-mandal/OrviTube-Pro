@@ -989,4 +989,5 @@
     <string name="mobile_auto_skip_countdown">Skipping %1$s in %2$d s</string>
     <string name="mobile_auto_skip_cancel">Cancel</string>
     <string name="mobile_auto_skip_now">Skip now</string>
+    <string name="mobile_debug_playback_signin">Verification required. Tap to sign in, then press Play to retry.</string>
 </resources>

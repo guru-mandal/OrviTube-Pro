@@ -134,8 +134,8 @@
 
                 <ImageView
                     android:id="@+id/mobile_watch_like_icon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@string/mobile_watch_like"
                     android:src="@drawable/ic_watch_mono_like_outline" />
 
@@ -181,8 +181,8 @@
 
                 <ImageView
                     android:id="@+id/mobile_watch_dislike_icon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@string/mobile_watch_dislike"
                     android:src="@drawable/ic_watch_mono_dislike_outline" />
 
@@ -207,8 +207,8 @@
 
             <ImageView
                 android:id="@+id/mobile_watch_save_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                    android:layout_height="22dp"
                 android:contentDescription="@string/mobile_watch_save"
                 android:src="@drawable/ic_watch_mono_save"
                 android:tint="@color/mobile_color_on_surface" />
@@ -238,8 +238,8 @@
             android:paddingVertical="14dp">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                    android:layout_height="22dp"
                 android:contentDescription="@string/mobile_watch_share"
                 android:src="@drawable/ic_watch_mono_share" />
 
@@ -269,8 +269,8 @@
             android:paddingVertical="14dp">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                    android:layout_height="22dp"
                 android:contentDescription="@string/mobile_ask"
                 android:src="@drawable/ic_watch_ask" />
 
@@ -300,8 +300,8 @@
             android:paddingVertical="14dp">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                    android:layout_height="22dp"
                 android:contentDescription="@string/mobile_lyrics"
                 android:src="@drawable/ic_watch_lyrics" />
 
@@ -332,8 +332,8 @@
 
             <ImageView
                 android:id="@+id/mobile_watch_download_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="22dp"
+                    android:layout_height="22dp"
                 android:contentDescription="@string/dialog_download"
                 android:src="@drawable/ic_watch_mono_download" />
 

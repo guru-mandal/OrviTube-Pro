@@ -25,6 +25,9 @@ public interface PlaybackView extends PlayerManager {
      */
     default void showPlaybackNotice(String message) {}
 
+    /** An explicit verification challenge: a client may offer legitimate account sign-in. */
+    default void showBotCheckRequired() {}
+
     /**
      * ORVITUBE(up-next): the video ended and autoplay is about to open {@code next} (null while the
      * suggestions are still loading). Return true to hold the advance behind the view's own
