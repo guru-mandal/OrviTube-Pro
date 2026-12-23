@@ -2117,8 +2117,12 @@ public final class OrviTunePlayerSkin {
 
     // ----------------------------------------------------------------------------- lyrics
 
+    private long mLyricsGeneration;
+
     private void fetchLyrics(Video video) {
         String id = video.videoId;
+        final long generation = ++mLyricsGeneration;
+        mRoot.removeCallbacks(mFollowNow);
         // The song before's line leaves with it, and none is picked until the player is on this song:
         // its position is still the old song's for a moment, which lit a line from this song's middle.
         mLine.animate().cancel();
@@ -2141,7 +2145,7 @@ public final class OrviTunePlayerSkin {
         }
         showLyrics();
         fetchLyrics(mRoot.getContext(), id, video.getTitle(), video.getAuthor(), lyrics -> {
-            if (!id.equals(mVideoId)) return; // an answer for the song before
+            if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
             mLyricsAsked = true;
             mLyrics = lyrics;
             showLyrics();
@@ -2270,8 +2274,10 @@ public final class OrviTunePlayerSkin {
             for (int i = 0; i < mLyrics.lines.size(); i++) {
                 TextView line = lyricLine(mLyrics.text(i, mRomanized), 30, 0x59FFFFFF);
                 line.setPadding(0, 0, 0, Math.round(20 * density));
-                long at = Math.max(0, mLyrics.times[i] - mLyricsOffset);
-                line.setOnClickListener(v -> { // like Spotify: a tapped line plays from there
+                final int index = i;
+                line.setOnClickListener(v -> { // seek uses the current offset, even after it was adjusted
+                    if (mLyrics == null || mLyrics.times == null || index >= mLyrics.times.length) return;
+                    long at = Math.max(0, mLyrics.times[index] - mLyricsOffset);
                     mControls.seek(at);
                     if (!mControls.playing()) mControls.playPause();
                     mTouchedAt = -HANDS_OFF_MS; // the tapped line is the sung one now: no reading-ahead wait
@@ -2518,8 +2524,7 @@ public final class OrviTunePlayerSkin {
         long[] times = mLyrics.times;
         long now = position + mLyricsOffset; // words light on their own time, lines a little ahead
         long at = now + LEAD_MS;
-        int sung = -1;
-        while (sung + 1 < times.length && times[sung + 1] <= at) sung++;
+        int sung = Lyrics.lineAt(times, at);
         // The next line, or word, lights on its own time, not up to a tick late.
         mRoot.removeCallbacks(mFollowNow);
         long next = sung + 1 < times.length ? times[sung + 1] - at : -1;
@@ -2550,8 +2555,14 @@ public final class OrviTunePlayerSkin {
         View line = mLyricLines.getChildAt(sung);
         lightLine(sung, karaoke == null); // without word timing the whole line lights, else its words one by one
         if ((mMode == LYRICS || mMode == FULL) && android.os.SystemClock.uptimeMillis() - mTouchedAt > HANDS_OFF_MS) {
-            mLyricsScroll.post(() -> mLyricsScroll.smoothScrollTo(0,
-                    Math.max(0, mLyricLines.getTop() + line.getTop() - ((LyricsScroll) mLyricsScroll).room() / 3)));
+            long generation = mLyricsGeneration;
+            mLyricsScroll.post(() -> {
+                if (!mReleased && isShown() && generation == mLyricsGeneration
+                        && line.getParent() == mLyricLines && (mMode == LYRICS || mMode == FULL)) {
+                    mLyricsScroll.smoothScrollTo(0,
+                            Math.max(0, mLyricLines.getTop() + line.getTop() - ((LyricsScroll) mLyricsScroll).room() / 3));
+                }
+            });
         }
     }
 
@@ -2576,7 +2587,7 @@ public final class OrviTunePlayerSkin {
     private final Runnable mFollowNow = new Runnable() {
         @Override
         public void run() {
-            followLyrics(mControls.position());
+            if (!mReleased && isShown() && mRoot.hasWindowFocus()) followLyrics(mControls.position());
         }
     };
 
@@ -4298,6 +4309,7 @@ public final class OrviTunePlayerSkin {
         if (mMode == GAMES) setMode(NORMAL);
         mRoot.removeCallbacks(mTick);
         mRoot.removeCallbacks(mRotateBadge);
+        mRoot.removeCallbacks(mFollowNow);
         mPulse.setRunning(false);
         sweep(false); // unseen: no animation; the tick starts it again when shown
         // Unseen: the clip lets its video decoder go (phones have few; OrviTube's player may need one).

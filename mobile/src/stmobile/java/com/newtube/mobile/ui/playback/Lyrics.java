@@ -111,6 +111,8 @@ final class Lyrics {
                     return size() > 20;
                 }
             });
+    /** Multiple screens (player, reel, downloads) requesting the same song share one provider race. */
+    private static final Map<String, List<Consumer<Song>>> sPending = new LinkedHashMap<>();
     private static OkHttpClient sClient;
 
     final String title;
@@ -256,27 +258,56 @@ final class Lyrics {
         return next;
     }
 
+    /** Last timed line at or before playback; equal timestamps choose the last matching line. */
+    static int lineAt(long[] times, long at) {
+        int low = 0, high = times.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (times[mid] <= at) low = mid + 1;
+            else high = mid;
+        }
+        return low - 1;
+    }
+
     /** {@code result} gets the song, its lyrics found, on the main thread, or null when no source has them. */
     static void fetch(@NonNull String videoId, String fallbackTitle, String fallbackArtist,
                       @NonNull Consumer<Song> result) {
-        Song known = sFound.get(videoId);
+        Handler main = new Handler(Looper.getMainLooper());
+        Song known;
+        synchronized (sPending) {
+            known = sFound.get(videoId);
+            if (known == null) {
+                List<Consumer<Song>> waiting = sPending.get(videoId);
+                if (waiting != null) {
+                    waiting.add(result);
+                    return;
+                }
+                waiting = new ArrayList<>();
+                waiting.add(result);
+                sPending.put(videoId, waiting);
+            }
+        }
         if (known != null) {
-            result.accept(known);
+            if (Looper.myLooper() == Looper.getMainLooper()) result.accept(known);
+            else main.post(() -> result.accept(known));
             return;
         }
-        Handler main = new Handler(Looper.getMainLooper());
         POOL.execute(() -> {
             Song found = null;
             try {
                 found = find(videoId, fallbackTitle, fallbackArtist);
             } catch (Exception ignored) {
-                // no network, refused, changed answers: no lyrics
-            }
-            if (found != null) {
-                sFound.put(videoId, found);
+                // no network, refused, changed answers: no lyrics; a miss is never cached
             }
             Song answer = found;
-            main.post(() -> result.accept(answer));
+            main.post(() -> {
+                List<Consumer<Song>> waiting;
+                synchronized (sPending) {
+                    if (answer != null) sFound.put(videoId, answer);
+                    waiting = sPending.remove(videoId);
+                }
+                if (waiting != null) for (Consumer<Song> listener : waiting) listener.accept(answer);
+            });
         });
     }
 

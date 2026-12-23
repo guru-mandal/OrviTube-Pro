@@ -22,6 +22,10 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 - Enabled press-and-hold 2× playback for live streams when rewound behind the live edge.
 
 ### Fixes
+- Improved lyric loading by sharing concurrent requests for the same song; corrected seeking after lyric offset adjustments and stopped stale karaoke callbacks.
+- Prevented duplicate Hype cards when switching cached chart categories.
+- Improved automatic update prompt delivery after the app regains focus.
+- Reduced speculative Shorts thumbnail decoding on low-RAM devices or in Battery Saver mode.
 - Fixed album-cover blur after opening from a small music card or recovering from a failed high-resolution request; sharp artwork reloads without restarting.
 - Fixed Shorts scaling and navigation bar behavior, including on older Android versions.
 - Improved channel pages for Shorts-only and empty channels.

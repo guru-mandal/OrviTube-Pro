@@ -1018,7 +1018,12 @@ final class ShortsOverlay {
         if (!mActive) {
             return;
         }
-        for (int step : new int[] {1, -1, 2, 3}) {
+        android.app.ActivityManager am = (android.app.ActivityManager) mOverlay.getContext()
+                .getSystemService(Context.ACTIVITY_SERVICE);
+        boolean light = com.newtube.mobile.ui.common.BatterySaver.lite() || (am != null && am.isLowRamDevice());
+        // The next and previous portraits stay warm on every phone; avoid two speculative
+        // decodes under memory pressure without changing swipe playback or the active preloader.
+        for (int step : light ? new int[] {1, -1} : new int[] {1, -1, 2, 3}) {
             Video video = neighbour(step);
             if (video != null && video.videoId != null) {
                 portrait(mOverlay.getContext(), video.videoId).preload();

@@ -3178,9 +3178,15 @@ public class MobileBrowseActivity extends MobileActivity
     private void maybePromptUpdate() {
         AppUpdates updates = AppUpdates.instance(this);
         if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-                && !isFinishing() && !MobileUpdateActivity.isShowing() && updates.shouldPrompt()) {
-            updates.markPrompted();
-            MobileUpdateActivity.startPrompt(this);
+                && hasWindowFocus() && !isFinishing() && !isDestroyed()
+                && !MobileUpdateActivity.isShowing() && updates.shouldPrompt()) {
+            // Only record the prompt when Android actually accepts the activity launch.
+            try {
+                MobileUpdateActivity.startPrompt(this);
+                updates.markPrompted();
+            } catch (RuntimeException e) {
+                android.util.Log.w("OrviTubeUpdates", "Could not open update prompt", e);
+            }
         }
     }
 
@@ -4011,7 +4017,12 @@ public class MobileBrowseActivity extends MobileActivity
             mHypedGroups.put(title, list = new ArrayList<>());
             updateStrip();
         }
-        list.addAll(videos);
+        // Cached chart categories are reused when changing chips. Replayed pages must not
+        // retain duplicate cards, even when the visible grid already deduplicates them.
+        java.util.Set<Video> present = new java.util.HashSet<>(list);
+        for (Video video : videos) {
+            if (video != null && present.add(video)) list.add(video);
+        }
         return title.equals(hypedShown());
     }
 
@@ -5133,6 +5144,10 @@ public class MobileBrowseActivity extends MobileActivity
 
         if (hasFocus) {
             SystemPipBridge.restoreFromLauncher(this);
+            if (mBottomNav != null) {
+                mBottomNav.removeCallbacks(mPromptUpdate);
+                mBottomNav.postDelayed(mPromptUpdate, UPDATED_NOTICE_DELAY_MS);
+            }
         }
     }
 
@@ -5239,6 +5254,7 @@ public class MobileBrowseActivity extends MobileActivity
         mPreview.stop();
         ((com.newtube.mobile.ui.common.HomeEffect) findViewById(R.id.mobile_home_effect)).setPaused(true); // the player opens smoothly over a still field
         mBottomNav.removeCallbacks(mLeaveShortsTab);
+        mBottomNav.removeCallbacks(mPromptUpdate);
 
         if (mPresenter != null) {
             mPresenter.onViewPaused();
