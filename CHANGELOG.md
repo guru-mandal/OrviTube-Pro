@@ -7,7 +7,7 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
-## 4.1.1 — January 2027 Patch
+## 4.1.5 — January 2027 Patch
 
 ### Improvements
 - Improved live stream source selection, including streams that previously failed to start.
