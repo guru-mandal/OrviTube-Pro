@@ -16,6 +16,7 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 - Personalized automatic radio considers recent listening history while keeping manual queues and playlist order intact.
 - Reduced repeated queue lookups and moved cache warm-up off the activity startup path.
 - OrviTune's glass controls use the shared OrviTube tint and Liquid glass preference; player layout and other controls are retained.
+- The standard music player's Autoplay, Lyrics, Cast, Queue and Comments circles follow the selected shared dock theme, with their existing sizes and actions.
 - Improved live stream source selection, including streams that previously failed to start.
 - Added comment dislike, channel navigation, copy and report actions, plus optional reply-thread lines.
 - Improved stable volume and audio processing on older devices, and kept unused audio effects out of the playback path.

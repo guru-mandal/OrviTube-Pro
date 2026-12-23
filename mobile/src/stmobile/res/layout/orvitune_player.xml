@@ -847,7 +847,8 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/mobile_watch_fab_tint">
+                    app:glassLiquid="?attr/orvitubeNavLiquid"
+                    app:glassTint="?attr/orvitubeNavTint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_mode"
@@ -874,7 +875,8 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/mobile_watch_fab_tint">
+                    app:glassLiquid="?attr/orvitubeNavLiquid"
+                    app:glassTint="?attr/orvitubeNavTint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_lyrics"
@@ -901,7 +903,8 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/mobile_watch_fab_tint">
+                    app:glassLiquid="?attr/orvitubeNavLiquid"
+                    app:glassTint="?attr/orvitubeNavTint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_cast"
@@ -928,7 +931,8 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/mobile_watch_fab_tint">
+                    app:glassLiquid="?attr/orvitubeNavLiquid"
+                    app:glassTint="?attr/orvitubeNavTint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_queue"
@@ -958,7 +962,8 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/mobile_watch_fab_tint">
+                    app:glassLiquid="?attr/orvitubeNavLiquid"
+                    app:glassTint="?attr/orvitubeNavTint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_comments"

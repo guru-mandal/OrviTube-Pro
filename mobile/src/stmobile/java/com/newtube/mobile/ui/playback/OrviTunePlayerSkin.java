@@ -3094,6 +3094,19 @@ public final class OrviTunePlayerSkin {
     private static final int[] BUTTONS = {R.id.orvitune_player_mode, R.id.orvitune_player_lyrics, R.id.orvitune_player_cast,
             R.id.orvitune_player_queue, R.id.orvitune_player_comments};
 
+    /** The five action circles follow the shared Home dock theme, without changing the player layout. */
+    private void applyActionTheme() {
+        if (mMinimal || mGlacier) return; // these player styles deliberately use their own controls
+        Context context = mRoot.getContext();
+        android.content.res.ColorStateList ink = android.content.res.ColorStateList.valueOf(
+                com.newtube.mobile.ui.common.ThemeMode.isLight(context) ? 0xFF272039 : 0xD9FFFFFF);
+        for (int id : BUTTONS) {
+            ImageView action = mRoot.findViewById(id);
+            com.newtube.mobile.ui.common.NavStyle.applyGlass((GlassView) action.getParent());
+            action.setImageTintList(ink);
+        }
+    }
+
     /**
      * The bottom row as Customize has it. Comments keeps its place for a song without them (or not known
      * yet), dimmed: dropping it re-spaced the whole row on every song switch.
@@ -4291,6 +4304,7 @@ public final class OrviTunePlayerSkin {
     void show() {
         if (isShown()) return;
         mRoot.setTranslationY(0f);
+        applyActionTheme();
         showExtras();
         mRoot.setVisibility(View.VISIBLE);
         com.newtube.mobile.ui.common.Motion.frostIn(mRoot); // out of blur, as OrviTube's pages come in
@@ -4324,7 +4338,10 @@ public final class OrviTunePlayerSkin {
 
     /** Back from the pill: the page that slid away comes back out of blur (any other resume: nothing). */
     void restore() {
-        if (isShown()) showExtras(); // back from Customize: its switches show at once
+        if (isShown()) {
+            applyActionTheme(); // the selected dock theme may have changed while away
+            showExtras(); // back from Customize: its switches show at once
+        }
         if (!isShown() || mRoot.getTranslationY() == 0f) return;
         slide(0f);
         com.newtube.mobile.ui.common.Motion.frostIn(mRoot);
