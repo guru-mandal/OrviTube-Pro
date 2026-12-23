@@ -934,6 +934,12 @@ public final class PlayerPages {
         }
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_more)));
+        SettingsRow.Choice<Integer> countdown = SettingsRow.choice(context.getString(R.string.mobile_settings_auto_skip_countdown));
+        for (int seconds = 2; seconds <= 5; seconds++) {
+            countdown.option(context.getString(R.string.seek_interval_sec, String.valueOf(seconds)), seconds);
+        }
+        rows.add(countdown.bind(data::getAutoSkipCountdownSeconds, data::setAutoSkipCountdownSeconds)
+                .enabledWhen(data::isSponsorBlockEnabled));
         rows.add(SettingsRow.fromRadio(AppDialogUtil.createIgnoreShortSegmentsCategory(context),
                 context.getString(R.string.mobile_settings_segment_min)).enabledWhen(data::isSponsorBlockEnabled));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_segment_once),

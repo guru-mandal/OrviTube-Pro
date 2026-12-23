@@ -46,6 +46,9 @@ public class SponsorBlockController extends BasePlayerController {
     private List<SponsorSegment> mKnown;
     private Disposable mPrefetch;
     private boolean mManualPrompt;
+    private SponsorSegment mCountdownSegment;
+    private long mCountdownDeadline;
+    private final java.util.Set<SponsorSegment> mHandledCountdown = new java.util.HashSet<>();
     // Mobile music classification is also available before metadata marks the song.
     public static java.util.function.Predicate<Video> sMusicPlayback;
 
@@ -95,6 +98,8 @@ public class SponsorBlockController extends BasePlayerController {
     public void onNewVideo(Video item) {
         mSkipExclude = false;
         clearManualPrompt();
+        clearCountdown();
+        mHandledCountdown.clear();
         if (getPlayer() != null) {
             getPlayer().setSeekBarSegments(null); // reset colors
         }
@@ -267,7 +272,7 @@ public class SponsorBlockController extends BasePlayerController {
         if (getSponsorBlockData().isActionsEnabled()) {
             // Warn. Try to not access player object here.
             // Or you'll get "Player is accessed on the wrong thread" error.
-            return RxHelper.interval(POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
+            return RxHelper.interval(getPlayer().supportsAutoSkipCountdown() ? 250 : POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
         } else {
             return Observable.empty();
         }
@@ -276,6 +281,8 @@ public class SponsorBlockController extends BasePlayerController {
     private void disposeActions() {
         RxHelper.disposeActions(mSegmentsAction);
         clearManualPrompt();
+        clearCountdown();
+        mHandledCountdown.clear();
 
         // Note, removes all segments at once
         //getPlayer().setSeekBarSegments(null); // reset colors
@@ -292,16 +299,31 @@ public class SponsorBlockController extends BasePlayerController {
 
         // Fix looping messages at the end of the video (playback mode: pause at the end of the video)
         if (!getPlayer().isPlaying()) {
+            clearCountdown();
             return;
         }
 
         long positionMs = getPlayer().getPositionMs();
 
         if (musicPlayback(getVideo(), mOriginalSegments)) {
+            clearCountdown();
             offerMusicSkip(positionMs);
             return;
         }
         clearManualPrompt();
+        if (getPlayer().supportsAutoSkipCountdown()) {
+            if (handleCountdown(positionMs)) return;
+            // Ask remains manual; Show/Off remain markers only. No automatic fallback behind the alert.
+            if (getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) return;
+            List<SponsorSegment> ask = new ArrayList<>();
+            for (SponsorSegment segment : mActiveSegments) {
+                if (getSponsorBlockData().getAction(segment.getCategory()) == SponsorBlockData.ACTION_SHOW_DIALOG) ask.add(segment);
+            }
+            List<SponsorSegment> found = findMatchedSegments(positionMs, ask, false);
+            applyActions(found);
+            if (found != null && getSponsorBlockData().isDontSkipSegmentAgainEnabled()) mActiveSegments.removeAll(found);
+            return;
+        }
 
         List<SponsorSegment> foundSegments = findMatchedSegments(positionMs, mActiveSegments, false);
 
@@ -310,6 +332,91 @@ public class SponsorBlockController extends BasePlayerController {
         // Skip each segment only once
         if (foundSegments != null && getSponsorBlockData().isDontSkipSegmentAgainEnabled()) {
             mActiveSegments.removeAll(foundSegments);
+        }
+    }
+
+    private void clearCountdown() {
+        if (mCountdownSegment != null && getPlayer() != null) getPlayer().hideAutoSkipCountdown();
+        mCountdownSegment = null;
+        mCountdownDeadline = 0;
+    }
+
+    private boolean autoAction(SponsorSegment segment) {
+        int action = getSponsorBlockData().getAction(segment.getCategory());
+        return action == SponsorBlockData.ACTION_SKIP_ONLY || action == SponsorBlockData.ACTION_SKIP_WITH_TOAST;
+    }
+
+    private long leadMs() {
+        return (long) (getSponsorBlockData().getAutoSkipCountdownSeconds() * 1000L
+                * Math.max(0.1f, getPlayer().getEffectiveSpeed()));
+    }
+
+    private boolean inCountdownRange(SponsorSegment segment, long position) {
+        return position >= segment.getStartMs() - leadMs()
+                && position < Math.min(segment.getEndMs(), getPlayer().getDurationMs());
+    }
+
+    /** The timer cannot skip if the warning is hidden, cancelled, paused or stale. */
+    private boolean handleCountdown(long position) {
+        for (java.util.Iterator<SponsorSegment> it = mHandledCountdown.iterator(); it.hasNext();) {
+            if (!inCountdownRange(it.next(), position)) it.remove();
+        }
+        if (getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) {
+            clearCountdown();
+            return false;
+        }
+        SponsorSegment candidate = null;
+        for (SponsorSegment segment : mActiveSegments) {
+            if (!autoAction(segment) || mHandledCountdown.contains(segment) || !inCountdownRange(segment, position)) continue;
+            long duration = Math.min(segment.getEndMs(), getPlayer().getDurationMs())
+                    - Math.max(segment.getStartMs(), mCountdownSegment == segment ? segment.getStartMs() : position);
+            if (duration < getSponsorBlockData().getIgnoredDurationMs()
+                    || (duration < 10_000 && getPlayerTweaksData().isTextureViewEnabled())) continue;
+            if (candidate == null || segment.getStartMs() < candidate.getStartMs()) candidate = segment;
+        }
+        if (candidate == null) {
+            clearCountdown();
+            return false;
+        }
+
+        final SponsorSegment segment = candidate;
+        final String id = getVideo().videoId;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (mCountdownSegment != segment) {
+            clearCountdown();
+            mCountdownSegment = segment;
+            mCountdownDeadline = now + getSponsorBlockData().getAutoSkipCountdownSeconds() * 1000L;
+        }
+        int seconds = (int) Math.max(0, (mCountdownDeadline - now + 999) / 1000);
+        Integer res = getSponsorBlockData().getLocalizedRes(segment.getCategory());
+        String category = res != null ? getContext().getString(res) : segment.getCategory();
+        boolean visible = getPlayer().showAutoSkipCountdown(category, Math.max(1, seconds),
+                () -> {
+                    if (mCountdownSegment == segment && getVideo() != null && Helpers.equals(id, getVideo().videoId)) {
+                        mHandledCountdown.add(segment);
+                        clearCountdown();
+                    }
+                }, () -> performCountdownSkip(id, segment));
+        if (!visible) {
+            clearCountdown();
+            return false;
+        }
+        if (now >= mCountdownDeadline && position >= segment.getStartMs()) performCountdownSkip(id, segment);
+        return true;
+    }
+
+    private void performCountdownSkip(String id, SponsorSegment segment) {
+        if (mCountdownSegment != segment || getVideo() == null || getPlayer() == null
+                || !Helpers.equals(id, getVideo().videoId) || !autoAction(segment)
+                || musicPlayback(getVideo(), mOriginalSegments)
+                || !getSponsorBlockData().isSponsorBlockEnabled()
+                || !inCountdownRange(segment, getPlayer().getPositionMs())) return;
+        long end = Math.min(segment.getEndMs(), getPlayer().getDurationMs());
+        mHandledCountdown.add(segment);
+        clearCountdown();
+        setPositionMs(end);
+        if (getSponsorBlockData().isDontSkipSegmentAgainEnabled() && mActiveSegments != null) {
+            mActiveSegments.remove(segment);
         }
     }
 

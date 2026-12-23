@@ -64,6 +64,11 @@ public interface PlaybackView extends PlayerManager {
         return false;
     }
 
+    /** Mobile foreground-only warning before the controller performs an automatic seek. */
+    default boolean supportsAutoSkipCountdown() { return false; }
+    default boolean showAutoSkipCountdown(String category, int seconds, Runnable cancel, Runnable skip) { return false; }
+    default void hideAutoSkipCountdown() {}
+
     /** ORVITUBE(sponsorblock): take the skip pill down (skipped, or the segment is over). */
     default void hideSkipSegment() {}
 

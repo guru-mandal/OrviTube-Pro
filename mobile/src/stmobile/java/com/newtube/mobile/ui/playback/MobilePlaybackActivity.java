@@ -299,6 +299,11 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mNoticeView;
     /** ORVITUBE(sponsorblock): "Skip Sponsor" by the fullscreen button (showSkipSegment). */
     private TextView mSkipSegmentPill;
+    private View mAutoSkipCard;
+    private TextView mAutoSkipLabel;
+    private android.widget.ProgressBar mAutoSkipProgress;
+    private TextView mAutoSkipCancel;
+    private TextView mAutoSkipNow;
     @Nullable private TextView mActiveSkipSegmentPill;
     /** ORVITUBE(issue #417): Open in OrviTune, top right, for a song YouTube Music has. */
     private View mOrviTuneButton;
@@ -1305,6 +1310,11 @@ public class MobilePlaybackActivity extends MobileActivity
         mSetupHint = findViewById(R.id.mobile_player_setup_hint);
         mNoticeView = findViewById(R.id.mobile_player_notice);
         mSkipSegmentPill = findViewById(R.id.mobile_player_skip_segment);
+        mAutoSkipCard = findViewById(R.id.mobile_auto_skip_card);
+        mAutoSkipLabel = findViewById(R.id.mobile_auto_skip_label);
+        mAutoSkipProgress = findViewById(R.id.mobile_auto_skip_progress);
+        mAutoSkipCancel = findViewById(R.id.mobile_auto_skip_cancel);
+        mAutoSkipNow = findViewById(R.id.mobile_auto_skip_now);
         mOrviTuneButton = findViewById(R.id.mobile_player_orvitune);
         mOrviTuneButton.setOnClickListener(v -> continueInOrviTune());
         mNextCountdown = new NextCountdown(findViewById(R.id.mobile_next_countdown), this::isPlaying, () -> {
@@ -4196,6 +4206,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // slid left of fullscreen (and its chevron outside portrait) and the speed / quality pills.
         setMargins(mSkipSegmentPill, 0, 0, right + dp(12), bottom + lift
                 + getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + dp(8));
+        setMargins(mAutoSkipCard, left + dp(12), 0, right + dp(12), bottom + lift + dp(56));
         mSkipClearOfControls = dp(inline ? 44 : 84) + pillsWidth;
         placeSkipSegment(false);
     }
@@ -11058,6 +11069,35 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         }
         return null;
+    }
+
+    @Override
+    public boolean supportsAutoSkipCountdown() { return true; }
+
+    @Override
+    public boolean showAutoSkipCountdown(String category, int seconds, Runnable cancel, Runnable skip) {
+        if (mAutoSkipCard == null || !mIsResumed || mIsInPip || isInPictureInPictureMode()
+                || (mOrviTune != null && mOrviTune.isShown()) || MiniPlayerBridge.isActive()) {
+            hideAutoSkipCountdown();
+            return false;
+        }
+        String label = getString(R.string.mobile_auto_skip_countdown, category, seconds);
+        if (!label.contentEquals(mAutoSkipLabel.getText())) mAutoSkipLabel.setText(label);
+        mAutoSkipProgress.setMax(com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData.instance(this).getAutoSkipCountdownSeconds());
+        mAutoSkipProgress.setProgress(seconds);
+        mAutoSkipCancel.setOnClickListener(v -> cancel.run());
+        mAutoSkipNow.setOnClickListener(v -> skip.run());
+        mAutoSkipCard.setVisibility(View.VISIBLE);
+        return true;
+    }
+
+    @Override
+    public void hideAutoSkipCountdown() {
+        if (mAutoSkipCard != null) {
+            mAutoSkipCard.setVisibility(View.GONE);
+            mAutoSkipCancel.setOnClickListener(null);
+            mAutoSkipNow.setOnClickListener(null);
+        }
     }
 
     @Override
