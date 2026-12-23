@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="6dp" android:insetBottom="6dp">
+    <ripple android:color="@color/orvitube_matte_press">
+        <item><shape android:shape="rectangle"><solid android:color="@color/orvitube_matte_action"/><stroke android:width="0.5dp" android:color="@color/orvitube_matte_edge"/><corners android:radius="22dp"/></shape></item>
+    </ripple>
+</inset>

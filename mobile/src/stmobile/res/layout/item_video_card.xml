@@ -131,9 +131,11 @@
 
                 android:textColor="@android:color/white"
 
-                android:textSize="20sp"
+                android:textSize="18sp"
 
-                android:textStyle="bold"
+                android:fontFamily="?attr/appFontMedium"
+
+                android:padding="6dp"
 
                 android:visibility="gone" />
 

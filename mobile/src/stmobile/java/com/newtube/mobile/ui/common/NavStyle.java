@@ -223,7 +223,7 @@ public final class NavStyle {
     private static int styleTint(Context context, int style, int base) {
         switch (style) {
             case ORVITUBE:
-                return ThemeMode.isLight(context) ? 0xFFF2F2F2 : 0xFF191A1C;
+                return androidx.core.content.ContextCompat.getColor(context, R.color.orvitube_matte_nav);
             case GLASSY: // YTXTube's liquid bar: near-black (or near-white) at 40%, the page through it
                 return ThemeMode.isLight(context) ? 0x66FAFAFA : 0x66121212;
             case JELLY: // milky: mostly the pill's own colour, the page frosted faintly through
@@ -287,7 +287,8 @@ public final class NavStyle {
         if (isAurora(context)) {
             boolean light = ThemeMode.isLight(context);
             plain = new android.content.res.ColorStateList(new int[][] {{android.R.attr.state_checked}, {}},
-                    new int[] {light ? 0xFF151515 : 0xFFFFFFFF, light ? 0xFF606166 : 0xFFC2C3C8});
+                    new int[] {androidx.core.content.ContextCompat.getColor(context, R.color.orvitube_matte_icon_active),
+                            androidx.core.content.ContextCompat.getColor(context, R.color.orvitube_matte_icon_idle)});
         }
         nav.setItemIconTintList(plain != null ? plain : base.icons);
         nav.setItemTextColor(plain != null ? plain : base.text);
@@ -326,7 +327,7 @@ public final class NavStyle {
     public static Drawable auroraCapsule(Context context, float dp) {
         boolean light=ThemeMode.isLight(context);
         android.graphics.drawable.GradientDrawable pill=new android.graphics.drawable.GradientDrawable();
-        pill.setColor(light ? 0xFFE0E0E2 : 0xFF303136);
+        pill.setColor(androidx.core.content.ContextCompat.getColor(context, R.color.orvitube_matte_selected));
         pill.setCornerRadius(999*dp);
         
         return pill;

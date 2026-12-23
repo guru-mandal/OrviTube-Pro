@@ -180,6 +180,9 @@ public final class OrviTunePlayerSkin {
     private String mVideoId;
     @Nullable private String mNextArtFetchedId;
     private long mNextArtCheckAt;
+    private long mNextArtRetryAt;
+    private int mNextArtAttempts;
+    private long mNextArtRequest;
     private long mNextAudioCheckAt;
     @Nullable private Runnable mArtRetry;
     @Nullable private String mDeliveredCoverId;
@@ -1085,7 +1088,10 @@ public final class OrviTunePlayerSkin {
     private final Runnable mRotateBadge = new Runnable() {
         @Override public void run() {
             if (!isShown() || mReleased) return;
-            if (mRoot.hasWindowFocus()) showDevice(!mShowingDevice);
+            if (mRoot.hasWindowFocus()) {
+                showOutput(); // route can change without a device being attached or removed
+                showDevice(!mShowingDevice);
+            }
             mRoot.postDelayed(this, 5000);
         }
     };
@@ -1318,18 +1324,32 @@ public final class OrviTunePlayerSkin {
     private android.media.AudioDeviceInfo output() {
         if (mAudio == null) return null;
         java.util.List<android.media.AudioDeviceInfo> routed = null;
+        boolean activeRouteKnown = false;
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            routed = mAudio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            try {
+                routed = mAudio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                activeRouteKnown = routed != null && !routed.isEmpty();
+            } catch (RuntimeException ignored) {
+                // OEM audio services may reject the route query; use guarded legacy signals below.
+            }
         }
-        if (routed == null || routed.isEmpty()) { // older Android: the likeliest route, as it picks
+        if (!activeRouteKnown) {
             routed = java.util.Arrays.asList(mAudio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
         }
         int[] order = {android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26 /* BLE_HEADSET */, 27 /* BLE_SPEAKER */,
                 android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
                 android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE};
         for (int type : order) {
+            if (!activeRouteKnown) {
+                // A connected device is not always the one playing media.
+                if ((type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 26 || type == 27)
+                        && !mAudio.isBluetoothA2dpOn()) continue;
+                if ((type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET)
+                        && !mAudio.isWiredHeadsetOn()) continue;
+            }
             for (android.media.AudioDeviceInfo device : routed) {
                 if (device.getType() == type) return device;
             }
@@ -2012,6 +2032,9 @@ public final class OrviTunePlayerSkin {
         if (video.videoId != null && !video.videoId.equals(mVideoId)) {
             mVideoId = video.videoId;
             mNextArtFetchedId = null;
+            mNextArtRetryAt = 0;
+            mNextArtAttempts = 0;
+            mNextArtRequest++;
             mDeliveredCoverId = null;
             mCoverSource = null;
             mCoverPrimaryReady = false;
@@ -2129,6 +2152,9 @@ public final class OrviTunePlayerSkin {
     private long mLyricsGeneration;
     private int mLyricsLookupSeconds;
     private boolean mLyricsDurationRetried;
+    private boolean mLyricsNetworkRetried;
+    private boolean mLyricsRecoveryPending;
+    private long mLyricsMissRetryAt;
 
     private void fetchLyrics(Video video) {
         String id = video.videoId;
@@ -2149,6 +2175,9 @@ public final class OrviTunePlayerSkin {
         mLyricsOffset = 0;
         mLyricsLookupSeconds = (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0));
         mLyricsDurationRetried = false;
+        mLyricsNetworkRetried = false;
+        mLyricsRecoveryPending = false;
+        mLyricsMissRetryAt = 0;
         mTouchedAt = -HANDS_OFF_MS;
         Lyrics kept = keptLyrics(mRoot.getContext(), video);
         if (kept != null) { // saved with the song's download: no internet needed
@@ -2166,6 +2195,7 @@ public final class OrviTunePlayerSkin {
             if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
             mLyricsAsked = true;
             mLyrics = lyrics;
+            if (lyrics == null) mLyricsMissRetryAt = android.os.SystemClock.uptimeMillis() + TuneRecoveryPolicy.LYRICS_RETRY_MS;
             showLyrics();
         });
     }
@@ -2554,22 +2584,38 @@ public final class OrviTunePlayerSkin {
         followLyrics(position);
     }
 
-    /** Retry only once when the real stream length arrives after metadata or saved plain lyrics. */
+    /** One duration correction and one delayed retry for a missing result; never loop on plain lyrics. */
     private void retryTimedLyrics(long duration) {
-        if (timed() || !mLyricsAsked || mLyricsDurationRetried || mVideo == null || mFormatPending
-                || duration <= 0 || android.os.SystemClock.uptimeMillis() - mLyricsHeldAt < 4000) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (timed() || !mLyricsAsked || mLyricsRecoveryPending || mVideo == null || mFormatPending
+                || duration <= 0 || now - mLyricsHeldAt < 4000) return;
         int seconds = (int) Math.round(duration / 1000.0);
-        if (seconds <= 0 || Math.abs(seconds - mLyricsLookupSeconds) <= Lyrics.SAME_LENGTH_S) return;
-        mLyricsDurationRetried = true;
+        if (seconds <= 0) return;
+        boolean corrected = !mLyricsDurationRetried && Math.abs(seconds - mLyricsLookupSeconds) > Lyrics.SAME_LENGTH_S;
+        boolean missed = TuneRecoveryPolicy.lyricsMiss(mLyrics == null, mLyricsNetworkRetried, mLyricsMissRetryAt, now);
+        if (!corrected && !missed) return;
+        if (corrected) mLyricsDurationRetried = true;
+        else mLyricsNetworkRetried = true;
+        mLyricsRecoveryPending = true;
         long generation = mLyricsGeneration;
         String id = mVideoId;
         fetchLyrics(mRoot.getContext(), id, mVideo.getTitle(), mVideo.getAuthor(), seconds, lyrics -> {
-            if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)
-                    || lyrics == null || !Lyrics.usableTiming(lyrics.times)) return;
-            mLyrics = lyrics;
-            mLyricsHeld = false;
-            endPlainHint();
-            showLyrics();
+            if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
+            mLyricsRecoveryPending = false;
+            if (lyrics == null) {
+                if (mLyrics == null && !mLyricsNetworkRetried)
+                    mLyricsMissRetryAt = android.os.SystemClock.uptimeMillis() + TuneRecoveryPolicy.LYRICS_RETRY_MS;
+                return;
+            }
+            if (Lyrics.usableTiming(lyrics.times)) {
+                mLyrics = lyrics;
+                mLyricsHeld = false;
+                endPlainHint();
+                showLyrics();
+            } else if (mLyrics == null) {
+                mLyrics = lyrics.untimed();
+                showLyrics();
+            }
         });
     }
 
@@ -4550,8 +4596,17 @@ public final class OrviTunePlayerSkin {
         Video next = suggestions != null ? suggestions.getNext() : null;
         if (next == null || next.videoId == null || next.videoId.equals(mVideoId)) return;
         String id = next.videoId;
-        if (id.equals(mNextArtFetchedId)) return;
         if (mArt.getWidth() <= 0 || mArt.getHeight() <= 0) return;
+        if (!id.equals(mNextArtFetchedId)) {
+            mNextArtFetchedId = id;
+            mNextArtAttempts = 0;
+            mNextArtRetryAt = 0;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!TuneRecoveryPolicy.coverAttempt(mNextArtAttempts, mNextArtRetryAt, now)) return;
+        mNextArtAttempts++;
+        mNextArtRetryAt = 0;
+        final long request = ++mNextArtRequest;
         int size = coverDecodeSize();
         String art = OrviTune.playerArt(next, size);
         mNextArtFetchedId = id;
@@ -4562,6 +4617,10 @@ public final class OrviTunePlayerSkin {
                                         @androidx.annotation.NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
                 if (art.endsWith("/maxresdefault.jpg")) {
                     Glide.with(context).load(hq).preload(size, size); // the cover it will show instead
+                }
+                if (!mReleased && request == mNextArtRequest && id.equals(mNextArtFetchedId)
+                        && mNextArtAttempts == 1) {
+                    mNextArtRetryAt = android.os.SystemClock.elapsedRealtime() + TuneRecoveryPolicy.COVER_RETRY_MS;
                 }
                 return false;
             }

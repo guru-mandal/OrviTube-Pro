@@ -121,6 +121,10 @@ public final class WatchLook {
         if (save == null || !(save.getParent() instanceof android.view.ViewGroup)) return;
         android.view.ViewGroup row = (android.view.ViewGroup) save.getParent();
         java.util.List<android.view.View> chips = new java.util.ArrayList<>();
+        boolean matte = com.newtube.mobile.ui.common.NavStyle.isAurora(activity)
+                && !com.newtube.mobile.ui.common.Glass.isLiquid(activity);
+        android.view.View comments = activity.findViewById(R.id.mobile_watch_comments_entry);
+        if (comments != null) comments.setBackgroundResource(matte ? R.drawable.bg_watch_matte_card : R.drawable.bg_watch_card);
         for (String name : watchOrder(activity)) {
             android.view.View v = activity.findViewById(activity.getResources().getIdentifier(name, "id", activity.getPackageName()));
             while (v != null && v.getParent() != row) {
@@ -128,6 +132,7 @@ public final class WatchLook {
             }
             if (v != null && !chips.contains(v)) {
                 chips.add(v);
+                v.setBackgroundResource(matte ? R.drawable.bg_watch_matte_action : R.drawable.mobile_watch_pill_bg_touch);
                 // #400: a button hidden in Settings > Player buttons. Music and Download come and go
                 // with the video, so their own code checks isShown too.
                 if (!isShown(activity, name)) v.setVisibility(android.view.View.GONE);

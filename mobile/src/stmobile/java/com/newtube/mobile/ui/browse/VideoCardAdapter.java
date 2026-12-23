@@ -918,7 +918,9 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             com.newtube.mobile.downloads.DownloadItem item = video.isPendingDownload() && mDownloadProgress != null
                     ? com.newtube.mobile.downloads.DownloadRegistry.instance(itemView.getContext()).find(video.downloadId) : null;
             boolean coming = item != null && !item.isFailed() && !item.isDone();
-            boolean frost = coming && android.os.Build.VERSION.SDK_INT >= 31;
+            boolean frost = coming && android.os.Build.VERSION.SDK_INT >= 31
+                    && com.newtube.mobile.ui.common.Glass.isLiquid(itemView.getContext())
+                    && !com.newtube.mobile.ui.common.BatterySaver.lite();
             mThumbnail.setAlpha(video.isPendingDownload() && !frost ? 0.4f : 1f);
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 float r = 12 * itemView.getResources().getDisplayMetrics().density;
@@ -927,10 +929,16 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             }
             if (mDownloadProgress == null) return;
             mDownloadProgress.setVisibility(coming ? View.VISIBLE : View.GONE);
+            mDownloadProgress.setBackgroundColor(frost ? 0x59000000 : 0xD91A1B1F);
             if (!coming) return;
             mBadge.setVisibility(View.GONE); // its % is the big one now
             int percent = Math.max(0, item.progressPercent());
             String head = item.isPaused() ? itemView.getContext().getString(R.string.mobile_download_badge_paused)
+                    : item.state == com.newtube.mobile.downloads.DownloadItem.STATE_QUEUED
+                    ? itemView.getContext().getString(R.string.mobile_download_state_queued)
+                    : item.state == com.newtube.mobile.downloads.DownloadItem.STATE_PROCESSING
+                    ? itemView.getContext().getString(R.string.mobile_download_state_processing)
+                    : item.progressPercent() < 0 ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(item.bytesDone)
                     : percent + "%";
             float rate = item.bytesPerSec;
             String speed = item.state == com.newtube.mobile.downloads.DownloadItem.STATE_DOWNLOADING && rate >= 1f
