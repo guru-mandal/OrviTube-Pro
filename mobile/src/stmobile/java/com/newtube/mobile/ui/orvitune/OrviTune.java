@@ -84,6 +84,7 @@ public final class OrviTune {
 
     static { // a song never lands in OrviTube's (YouTube's) History, only in OrviTune's own
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = OrviTune::isMusic;
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController.sMusicPlayback = OrviTune::isMusic;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sStartOver =
                 video -> OrviTune.sApp != null && isMusic(video) && startOver(OrviTune.sApp); // issue #497
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnVolume =

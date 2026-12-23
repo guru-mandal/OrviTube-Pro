@@ -4007,6 +4007,10 @@ public final class OrviTunePlayerSkin {
         return (ViewGroup) mRoot;
     }
 
+    TextView segmentSkipPill() {
+        return mRoot.findViewById(R.id.orvitune_player_skip_segment);
+    }
+
     boolean isShown() {
         return mRoot.getVisibility() == View.VISIBLE;
     }

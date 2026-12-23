@@ -688,8 +688,7 @@ public class Media3PlayerController implements Player.Listener {
     private long mSongSavedMs;
 
     /**
-     * ORVITUNE: where a OrviTune song opens, else 0: its saved position, past a skipped SponsorBlock
-     * segment it would open in (a music video's non-music intro).
+     * ORVITUNE: where a song opens, else 0: its saved position, without skipping any intro.
      */
     private long songStartMs() {
         mSongSavedMs = 0;
@@ -699,10 +698,7 @@ public class Media3PlayerController implements Player.Listener {
                 com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService
                         .instance(mContext).getByVideoId(video.videoId);
         mSongSavedMs = state != null ? Math.max(0, state.positionMs) : 0;
-        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController sponsor =
-                com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(mContext).getController(
-                        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController.class);
-        return sponsor != null ? sponsor.startAfterSkip(video, mSongSavedMs) : mSongSavedMs;
+        return mSongSavedMs; // Music plays from its original saved position; skips require a tap.
     }
 
     private void openMediaSource(@Nullable MediaSource mediaSource, String netPathType) {
@@ -727,6 +723,10 @@ public class Media3PlayerController implements Player.Listener {
         }
 
         resetPlayerState(); // same video-artifact fix as the legacy controller
+        Video sourceVideo = getVideo();
+        if (sourceVideo != null && (sourceVideo.isMusic || OrviTune.isMusic(sourceVideo))) {
+            mPlayer.setSkipSilenceEnabled(false);
+        }
         mSabrSourceActive = "sabr-vod".equals(netPathType);
 
         if (mTrackAdapter != null) {

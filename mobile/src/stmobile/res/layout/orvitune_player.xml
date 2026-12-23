@@ -994,4 +994,17 @@
 
     </LinearLayout>
 
+    <!-- Optional music segment skip. It never seeks until explicitly tapped. -->
+    <TextView
+        android:id="@+id/orvitune_player_skip_segment"
+        style="@style/MobilePlayerPill"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="84dp"
+        android:minHeight="40dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="12dp"
+        android:drawableEnd="@drawable/ic_player_chapter_chevron"
+        android:drawablePadding="6dp"
+        android:visibility="gone" />
+
 </FrameLayout>

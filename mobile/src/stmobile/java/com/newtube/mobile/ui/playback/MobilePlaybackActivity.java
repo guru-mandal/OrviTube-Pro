@@ -299,6 +299,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mNoticeView;
     /** ORVITUBE(sponsorblock): "Skip Sponsor" by the fullscreen button (showSkipSegment). */
     private TextView mSkipSegmentPill;
+    @Nullable private TextView mActiveSkipSegmentPill;
     /** ORVITUBE(issue #417): Open in OrviTune, top right, for a song YouTube Music has. */
     private View mOrviTuneButton;
     private final Runnable mHideSkipSegment = this::hideSkipSegment;
@@ -4792,7 +4793,14 @@ public class MobilePlaybackActivity extends MobileActivity
                     buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
                             R.string.mobile_player_next)));
         } else {
-            builder.setActions(java.util.Arrays.asList(buildAudioOnlyAction(), buildPlayPauseAction()));
+            java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
+            actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
+                    R.string.mobile_player_previous));
+            actions.add(buildPlayPauseAction());
+            actions.add(buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
+                    R.string.mobile_player_next));
+            if (getMaxNumPictureInPictureActions() >= 4) actions.add(0, buildAudioOnlyAction());
+            builder.setActions(actions);
         }
 
         // Android 12+ gesture navigation does NOT deliver onUserLeaveHint in time for the home
@@ -11057,11 +11065,15 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mSkipSegmentPill == null || isInPictureInPictureMode() || (mShorts != null && mShorts.isActive())) {
             return false;
         }
-        mSkipSegmentPill.setText(R.string.mobile_player_skip_segment);
-        mSkipSegmentPill.setOnClickListener(v -> skip.run());
-        mSkipSegmentPill.setVisibility(View.VISIBLE);
-        mSkipSegmentPill.removeCallbacks(mHideSkipSegment);
-        mSkipSegmentPill.postDelayed(mHideSkipSegment, Math.max(timeoutMs, 3_000));
+        TextView pill = mOrviTune != null && mOrviTune.isShown()
+                ? mOrviTune.segmentSkipPill() : mSkipSegmentPill;
+        if (mActiveSkipSegmentPill != pill) hideSkipSegment();
+        mActiveSkipSegmentPill = pill;
+        pill.setText(R.string.mobile_player_skip_segment);
+        pill.setOnClickListener(v -> skip.run());
+        pill.setVisibility(View.VISIBLE);
+        pill.removeCallbacks(mHideSkipSegment);
+        pill.postDelayed(mHideSkipSegment, Math.max(timeoutMs, 3_000));
         return true;
     }
 
@@ -11095,6 +11107,12 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void hideSkipSegment() {
+        if (mActiveSkipSegmentPill != null) {
+            mActiveSkipSegmentPill.removeCallbacks(mHideSkipSegment);
+            mActiveSkipSegmentPill.setOnClickListener(null);
+            mActiveSkipSegmentPill.setVisibility(View.GONE);
+            mActiveSkipSegmentPill = null;
+        }
         if (mSkipSegmentPill != null) {
             mSkipSegmentPill.removeCallbacks(mHideSkipSegment);
             mSkipSegmentPill.setVisibility(View.GONE);
