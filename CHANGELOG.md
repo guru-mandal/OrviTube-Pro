@@ -22,6 +22,7 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 - Enabled press-and-hold 2× playback for live streams when rewound behind the live edge.
 
 ### Fixes
+- Hid OrviTune's mini-player and bottom navigation on Settings and its subpages while music continues playing; restored the dock on return.
 - Improved lyric loading by sharing concurrent requests for the same song; corrected seeking after lyric offset adjustments and stopped stale karaoke callbacks.
 - Prevented duplicate Hype cards when switching cached chart categories.
 - Improved automatic update prompt delivery after the app regains focus.

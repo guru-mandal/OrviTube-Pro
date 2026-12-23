@@ -575,7 +575,10 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     private void show(Page page, boolean reload) {
         mGeneration++; // a load still out for the page before lands nowhere (Home's rows came in under Settings)
         if (!reload && activeSelection() != null) activeSelection().stop(); // another page: not the picked rows
-        if (mPill != null) mPill.unfold(); // a new page: the bar comes back
+        if (mPill != null) {
+            mPill.setSettingsHidden(page.settings != 0);
+            mPill.unfold(); // a new non-settings page: the bar comes back
+        }
         boolean pushed = !mStack.isEmpty();
         syncPull();
         if (!reload) mSwipe.setRefreshing(false);
