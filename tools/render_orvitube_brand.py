@@ -22,9 +22,26 @@ def mark(size, ratio):
 
 mark(192,.96).save(RES/"drawable-nodpi/ic_orvitube_mark_default.png")
 mark(432,.54).save(RES/"drawable-nodpi/ic_launcher_default.webp",lossless=True)
+def core_launcher(size):
+    """The pre-adaptive launcher: red rounded tile and the approved Orvi Core glyph."""
+    n = size * AA
+    im = Image.new("RGBA", (n, n))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, n-1, n-1), radius=n/4, fill="#E32435")
+    scale = n * .58 / 48
+    offset = (n - 48 * scale) / 2
+    def pt(x, y):
+        return (offset + x * scale, offset + y * scale)
+    # Pillow uses a stroke inset into the arc bounds; expand to its outer edge.
+    d.arc((*pt(0, 1), *pt(46, 47)), 53.13, 306.87, fill="white", width=max(1, round(6*scale)))
+    for x, y in [(35, 8), (35, 40)]:
+        d.ellipse((*pt(x-3, y-3), *pt(x+3, y+3)), fill="white")
+    d.polygon([pt(20, 12), pt(39, 24), pt(20, 36)], fill="white")
+    return im.resize((size, size), Image.Resampling.LANCZOS)
+
 for p in RES.glob("mipmap-*/app_icon.png"):
     size=Image.open(p).size[0]
-    mark(size,.92).save(p)
+    core_launcher(size).save(p)
 readme = Image.new("RGBA",(256,256),"#F8F9FB")
 readme.alpha_composite(mark(256,.78))
 readme.save(ROOT/".github/assets/orvitube/icon.png")

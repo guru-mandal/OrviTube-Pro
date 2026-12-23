@@ -10,6 +10,7 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 ## 4.1.5 — January 2027 Patch
 
 ### Improvements
+- Added the matching Orvi Core default launcher and notification icons while retaining alternate launcher designs.
 - Combined OrviTube's floating music controls into a single album badge with circular playback progress, tap to play or pause, and long press to return to OrviTune.
 - Repositioned the audio quality badge between the seek timeline and playback controls, with centered, compact format and device labels.
 - OrviTune audio quality badge automatically alternates between format and the current output device.
