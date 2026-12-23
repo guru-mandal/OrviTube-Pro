@@ -10,6 +10,7 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 ## 4.1.5 — January 2027 Patch
 
 ### Improvements
+- Repositioned the audio quality badge between the seek timeline and playback controls, with centered, compact format and device labels.
 - OrviTune audio quality badge automatically alternates between format and the current output device.
 - Improved artwork caching and retry behavior during rapid song changes, and prefetches the upcoming cover when the queue changes.
 - Earlier next-song audio preparation helps reduce transition delays without replacing crossfade or playback controls.
