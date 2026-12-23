@@ -14484,7 +14484,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** The label gives way to the app's mark (collapsed), or comes back, the pill resizing between. */
     private void morphSubscribe(boolean collapsed) {
-        if (collapsed == mSubscribeCollapsed || mSubscribeIcon == null) {
+        if (mWatchCompact || collapsed == mSubscribeCollapsed || mSubscribeIcon == null) {
             return;
         }
         mSubscribeCollapsed = collapsed;
@@ -14692,7 +14692,7 @@ public class MobilePlaybackActivity extends MobileActivity
             // NEWTUBE(icons): filled while on, outlined while off, both in the text colour - the
             // CC button's language. A red tint on the active thumb broke the no-tints rule.
             int icon = on ? R.drawable.ic_watch_thumb_up : R.drawable.ic_watch_thumb_up_outline;
-            mWatchLikeIcon.setImageResource(icon);
+            mWatchLikeIcon.setImageResource(on ? R.drawable.ic_watch_mono_like : R.drawable.ic_watch_mono_like_outline);
             if (mPlayerLike != null) {
                 mPlayerLike.setImageResource(icon);
             }
@@ -14705,7 +14705,7 @@ public class MobilePlaybackActivity extends MobileActivity
             showLikeCount(false); // Shorts mirrors it
         } else if (buttonId == R.id.action_thumbs_down && mWatchDislikeIcon != null) {
             int icon = on ? R.drawable.ic_watch_thumb_down : R.drawable.ic_watch_thumb_down_outline;
-            mWatchDislikeIcon.setImageResource(icon);
+            mWatchDislikeIcon.setImageResource(on ? R.drawable.ic_watch_mono_dislike : R.drawable.ic_watch_mono_dislike_outline);
             if (mPlayerDislike != null) {
                 mPlayerDislike.setImageResource(icon);
             }
@@ -14717,7 +14717,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mSubtitlesButton.setImageResource(on ? R.drawable.ic_player_cc : R.drawable.ic_player_cc_off);
         } else if (buttonId == R.id.action_playlist_add && mWatchSaveIcon != null) {
             // In at least one playlist -> check glyph + "Saved", like YouTube's filled Save.
-            mWatchSaveIcon.setImageResource(on ? R.drawable.ic_mobile_check : R.drawable.ic_player_playlist_add);
+            mWatchSaveIcon.setImageResource(on ? R.drawable.ic_mobile_check : R.drawable.ic_watch_mono_save);
             if (mWatchSaveLabel != null) {
                 mWatchSaveLabel.setText(on ? R.string.mobile_watch_saved : R.string.mobile_watch_save);
             }
@@ -14817,7 +14817,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 return;
             }
             int icon = item != null && item.isDone() ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_download;
-            mWatchDownloadIcon.setImageResource(icon);
+            mWatchDownloadIcon.setImageResource(item != null && item.isDone() ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_mono_download);
             mPlayerDownload.setImageResource(icon);
             if (item != null && item.isDone()) {
                 mWatchDownloadLabel.setText(R.string.mobile_download_pill_downloaded);
