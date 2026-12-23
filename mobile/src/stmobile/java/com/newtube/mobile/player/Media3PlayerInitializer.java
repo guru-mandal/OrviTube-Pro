@@ -586,7 +586,8 @@ public class Media3PlayerInitializer {
                             // ORVITUNE(issue #262): Spatial sound, after the equalizer, OrviTune songs only
                             com.newtube.mobile.ui.orvitune.OrviTuneSpatial.processor(context),
                             com.newtube.mobile.ui.orvitune.OrviTuneSlowed.processor(context), // ORVITUNE: Slowed + reverb, songs only
-                            mBassSwap.processor()}) // ORVITUNE(automix)
+                            mBassSwap.processor(), // ORVITUNE(automix)
+                            StableVolume.processor(context)}) // ORVITUBE(issue #663): last, it levels what is heard
                     .build())));
         }
 

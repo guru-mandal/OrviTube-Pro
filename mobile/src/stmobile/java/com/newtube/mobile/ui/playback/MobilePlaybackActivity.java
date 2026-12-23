@@ -9423,6 +9423,16 @@ public class MobilePlaybackActivity extends MobileActivity
         WindowInsetsCompat now = overlay != null ? ViewCompat.getRootWindowInsets(overlay) : null;
         if (now != null) {
             ViewCompat.dispatchApplyWindowInsets(overlay, now);
+        } else if (overlay != null) {
+            // Not attached yet (a short opening): Android 11+ sends the insets on attach, but up to
+            // Android 10 the fitted window keeps them, so the tab bar stayed hidden under the short
+            // until the comments' pass. A post runs once attached.
+            overlay.post(() -> {
+                WindowInsetsCompat attached = ViewCompat.getRootWindowInsets(overlay);
+                if (attached != null) {
+                    ViewCompat.dispatchApplyWindowInsets(overlay, attached);
+                }
+            });
         }
         applyWatchLayoutForOrientation(layoutOrientation());
         setResizeMode(PlayerData.instance(this).getResizeMode());
@@ -12238,14 +12248,15 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /**
      * A still finger on the video passed the long-press timeout: play at 2x until it lifts. Only
-     * over local, non-live playback that is playing and slower than that; the controls step aside
+     * over local playback (live only behind its edge) that is playing and slower than that; the controls step aside
      * like YouTube's and a pill says what is happening.
      */
     private boolean beginHoldSpeed() {
         Video video = getVideo();
         if (mExoPlayerController == null || mPlayer == null || mIsEnded || mIsInPip || mScrubbing
                 || (mCastSessionManager != null && mCastSessionManager.isConnected())
-                || (video != null && video.isLive)
+                || (video != null && video.isLive
+                        && getDurationMs() - mExoPlayerController.getPositionMs() <= LIVE_EDGE_THRESHOLD_MS)
                 || !mExoPlayerController.getPlayWhenReady()
                 || mExoPlayerController.getSpeed() >= HOLD_SPEED) {
             return false;
@@ -13498,6 +13509,14 @@ public class MobilePlaybackActivity extends MobileActivity
         @Override
         public void onCommentVideoLink(String videoId) {
             onRelatedClicked(Video.from(videoId));
+        }
+
+        @Override
+        public void onCommentAuthor(String handle) {
+            if (!isShortsMode()) { // as openCurrentChannel: a short stays behind the channel
+                MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
+            }
+            ChannelPresenter.instance(MobilePlaybackActivity.this).openChannel(handle);
         }
 
         @Override

@@ -544,7 +544,7 @@
     <string name="mobile_settings_feed_autoplay_wifi_desc">Видео в центре списка играет без звука, не по мобильной сети</string>
     <string name="mobile_settings_feed_autoplay_off_desc">На этих страницах только миниатюры</string>
     <string name="mobile_settings_coffee_title">Поддержать Яшванта ☕</string>
-    <string name="mobile_settings_coffee_subtitle">Пожертвования получает Яшвант, создатель MeeTube. Из какой вы страны?</string>
+    <string name="mobile_settings_coffee_subtitle">Пожертвования получает Яшвант, создатель исходного проекта. Из какой вы страны?</string>
     <string name="mobile_settings_coffee_india_emoji">🇮🇳</string>
     <string name="mobile_settings_coffee_india">Индия</string>
     <string name="mobile_settings_coffee_india_summary">Оплата через UPI · ₹</string>

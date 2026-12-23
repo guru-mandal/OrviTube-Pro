@@ -7,6 +7,20 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
+## 4.1.1 — January 2027 Patch
+
+### Improvements
+- Improved live stream source selection, including streams that previously failed to start.
+- Added comment dislike, channel navigation, copy and report actions, plus optional reply-thread lines.
+- Improved stable volume and audio processing on older devices, and kept unused audio effects out of the playback path.
+- Enabled press-and-hold 2× playback for live streams when rewound behind the live edge.
+
+### Fixes
+- Fixed Shorts scaling and navigation bar behavior, including on older Android versions.
+- Improved channel pages for Shorts-only and empty channels.
+- Improved Google account channel switching and search result relevance.
+- Fixed landscape keyboard and reply composer behavior, retaining unfinished replies.
+
 ## 4.1.0
 
 ### What's New
