@@ -44,22 +44,37 @@ public final class OrviTuneSongCache {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     /** The song being fetched; a newer target stops the older fetch at its next chunk. */
     private static volatile String sTarget;
+    private static long sRetryAt;
+    private static int sAttempts;
+    private static long sFetchGeneration;
 
     private OrviTuneSongCache() {
     }
 
     /** Fetch {@code videoId} in {@code formatId}'s format ("251", "251-drc"; null: the best Opus). */
-    public static void fetch(Context context, String videoId, @Nullable String formatId) {
-        if (videoId == null || OrviTuneLocal.is(videoId) || videoId.equals(sTarget)) return;
+    public static synchronized void fetch(Context context, String videoId, @Nullable String formatId) {
+        if (videoId == null || OrviTuneLocal.is(videoId)) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        boolean same = videoId.equals(sTarget);
+        if (same && (sRetryAt == 0 || now < sRetryAt || sAttempts >= 2)) return;
         Context app = context.getApplicationContext();
         if (SabrSourcePreference.isPreferred(app)) return; // SABR reads no DASH links: nothing to match
         if (DownloadsBridge.instance(app).localSongUri(videoId) != null) return; // plays from its file
+        if (!same) sAttempts = 0;
+        sAttempts++;
+        sRetryAt = 0;
         sTarget = videoId;
+        final long generation = ++sFetchGeneration;
         WORKER.execute(() -> {
             try {
                 if (OrviTuneAddons.has(app, videoId)) return; // plays from its add-on, found by now
                 cache(app, videoId, formatId);
             } catch (Exception e) {
+                synchronized (OrviTuneSongCache.class) {
+                    if (generation == sFetchGeneration && sAttempts < 2) {
+                        sRetryAt = android.os.SystemClock.elapsedRealtime() + 8000;
+                    }
+                }
                 Log.d(TAG, "next song " + videoId + " not cached: " + e);
             }
         });
@@ -169,7 +184,8 @@ public final class OrviTuneSongCache {
 
     /** Starts reading the kept songs, so the first tap on play doesn't wait for the file. */
     static void warmUp(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        WORKER.execute(() -> app.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
     }
 
     /** The link a song whole in the cache plays from, or null (not noted, or some of it gone). */

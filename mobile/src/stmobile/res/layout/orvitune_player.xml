@@ -186,7 +186,7 @@
                 android:layout_marginStart="12dp"
                 app:glassCornerRadius="999dp"
                 app:glassOnGlass="true"
-                app:glassTint="@color/orvitune_player_glass">
+                app:glassTint="@color/mobile_watch_fab_tint">
 
                 <ImageView
                     android:id="@+id/orvitune_player_head_like"
@@ -205,7 +205,7 @@
                 android:layout_marginStart="14dp"
                 app:glassCornerRadius="999dp"
                 app:glassOnGlass="true"
-                app:glassTint="@color/orvitune_player_glass">
+                app:glassTint="@color/mobile_watch_fab_tint">
 
                 <ImageView
                     android:id="@+id/orvitune_player_head_more"
@@ -337,7 +337,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
             android:visibility="gone"
-            app:glassLiquid="false">
+            app:glassLiquid="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -381,7 +381,7 @@
             android:visibility="gone"
             app:glassCornerRadius="999dp"
             app:glassOnGlass="true"
-            app:glassTint="@color/orvitune_player_glass">
+            app:glassTint="@color/mobile_watch_fab_tint">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -448,7 +448,7 @@
                 android:layout_marginStart="12dp"
                 app:glassCornerRadius="999dp"
                 app:glassOnGlass="true"
-                app:glassTint="@color/orvitune_player_glass">
+                app:glassTint="@color/mobile_watch_fab_tint">
 
                 <ImageView
                     android:id="@+id/orvitune_player_like"
@@ -467,7 +467,7 @@
                 android:layout_marginStart="14dp"
                 app:glassCornerRadius="999dp"
                 app:glassOnGlass="true"
-                app:glassTint="@color/orvitune_player_glass">
+                app:glassTint="@color/mobile_watch_fab_tint">
 
                 <ImageView
                     android:id="@+id/orvitune_player_more"
@@ -528,7 +528,7 @@
                 android:visibility="gone"
                 app:glassCornerRadius="999dp"
                 app:glassOnGlass="true"
-                app:glassTint="@color/orvitune_player_glass">
+                app:glassTint="@color/mobile_watch_fab_tint">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -732,8 +732,7 @@
         </LinearLayout>
 
         <!-- The song's pill: glowing bars that move while it plays, its format (an OPUS badge in
-             the cover's colour, then 147 kbps · 48 kHz · Stereo) and a headset when one is connected. A tap shows where it
-             plays (the speaker's or headset's name) for 10 s; another tap, the format again. -->
+             the cover's colour, then 147 kbps · 48 kHz · Stereo) and a headset when one is connected. The format and output device alternate automatically while the player is visible. -->
         <com.newtube.mobile.ui.common.GlassView
             android:id="@+id/orvitune_player_info"
             android:layout_width="wrap_content"
@@ -747,7 +746,6 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:duplicateParentState="true"
                 android:minWidth="0dp"
@@ -849,7 +847,7 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/orvitune_player_glass">
+                    app:glassTint="@color/mobile_watch_fab_tint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_mode"
@@ -876,7 +874,7 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/orvitune_player_glass">
+                    app:glassTint="@color/mobile_watch_fab_tint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_lyrics"
@@ -903,7 +901,7 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/orvitune_player_glass">
+                    app:glassTint="@color/mobile_watch_fab_tint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_cast"
@@ -930,7 +928,7 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/orvitune_player_glass">
+                    app:glassTint="@color/mobile_watch_fab_tint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_queue"
@@ -960,7 +958,7 @@
                     android:layout_gravity="center"
                     app:glassCornerRadius="999dp"
                     app:glassOnGlass="true"
-                    app:glassTint="@color/orvitune_player_glass">
+                    app:glassTint="@color/mobile_watch_fab_tint">
 
                     <ImageView
                         android:id="@+id/orvitune_player_comments"

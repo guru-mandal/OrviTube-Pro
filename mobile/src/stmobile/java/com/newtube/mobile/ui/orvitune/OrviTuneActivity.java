@@ -111,8 +111,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
-        OrviTuneSongCache.warmUp(this);
         setContentView(R.layout.activity_orvitune);
+        // Cache bookkeeping is warmed without blocking the first layout.
+        OrviTuneSongCache.warmUp(this);
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of OrviTube's blur
         // The mini card reorders its last host through ViewManager; Back from here is OrviTube.
         ViewManager.instance(this).register(OrviTuneActivity.class, OrviTuneActivity.class,

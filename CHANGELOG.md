@@ -10,6 +10,12 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 ## 4.1.5 — January 2027 Patch
 
 ### Improvements
+- OrviTune audio quality badge automatically alternates between format and the current output device.
+- Improved artwork caching and retry behavior during rapid song changes, and prefetches the upcoming cover when the queue changes.
+- Earlier next-song audio preparation helps reduce transition delays without replacing crossfade or playback controls.
+- Personalized automatic radio considers recent listening history while keeping manual queues and playlist order intact.
+- Reduced repeated queue lookups and moved cache warm-up off the activity startup path.
+- OrviTune's glass controls use the shared OrviTube tint and Liquid glass preference; player layout and other controls are retained.
 - Improved live stream source selection, including streams that previously failed to start.
 - Added comment dislike, channel navigation, copy and report actions, plus optional reply-thread lines.
 - Improved stable volume and audio processing on older devices, and kept unused audio effects out of the playback path.

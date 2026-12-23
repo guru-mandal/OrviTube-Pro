@@ -178,7 +178,11 @@ public final class OrviTunePlayerSkin {
     private long mTouchedAt = -HANDS_OFF_MS;
     @Nullable
     private String mVideoId;
-    private boolean mNextArtFetched;
+    @Nullable private String mNextArtFetchedId;
+    private long mNextArtCheckAt;
+    private long mNextAudioCheckAt;
+    @Nullable private Runnable mArtRetry;
+    private boolean mReleased;
     /** The play state the last update saw (null before the first): a change pops the title. */
     @Nullable private Boolean mWasPlaying;
 
@@ -545,8 +549,10 @@ public final class OrviTunePlayerSkin {
         }
         initCanvas();
         showOutput();
-        mRoot.findViewById(R.id.orvitune_player_info).setOnClickListener(v ->
-                showDevice(mRoot.findViewById(R.id.orvitune_player_device).getVisibility() != View.VISIBLE));
+        View info = mRoot.findViewById(R.id.orvitune_player_info);
+        info.setOnClickListener(null);
+        info.setClickable(false);
+        info.setFocusable(false);
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
             android.media.AudioDeviceCallback devices = new android.media.AudioDeviceCallback() {
                 @Override
@@ -1064,13 +1070,20 @@ public final class OrviTunePlayerSkin {
         mRoot.findViewById(R.id.orvitune_player_headset).setVisibility(out != null ? View.VISIBLE : View.GONE);
     }
 
-    private final Runnable mShowFormat = () -> showDevice(false);
+    private boolean mShowingDevice;
+    private final Runnable mRotateBadge = new Runnable() {
+        @Override public void run() {
+            if (!isShown() || mReleased) return;
+            if (mRoot.hasWindowFocus()) showDevice(!mShowingDevice);
+            mRoot.postDelayed(this, 5000);
+        }
+    };
 
-    /** The pill's tap: where the song plays, for 10 s; a second tap (or the 10 s) brings the format back. */
+    /** The quality pill alternates automatically while the music player is visible. */
     private void showDevice(boolean device) {
+        mShowingDevice = device;
         View format = mRoot.findViewById(R.id.orvitune_player_format_block);
         View name = mRoot.findViewById(R.id.orvitune_player_device);
-        mRoot.removeCallbacks(mShowFormat);
         View in = device ? name : format, out = device ? format : name;
         out.animate().cancel();
         out.animate().alpha(0f).translationY(-6 * out.getResources().getDisplayMetrics().density).setDuration(160)
@@ -1080,7 +1093,7 @@ public final class OrviTunePlayerSkin {
         in.setAlpha(0f);
         in.setTranslationY(6 * in.getResources().getDisplayMetrics().density);
         in.animate().alpha(1f).translationY(0f).setDuration(220).setStartDelay(80).start();
-        if (device) mRoot.postDelayed(mShowFormat, 10_000);
+        // The visible player schedules the next rotation; hiding it stops the timer.
     }
 
     private boolean mFormatPending;
@@ -1983,7 +1996,11 @@ public final class OrviTunePlayerSkin {
         }
         if (video.videoId != null && !video.videoId.equals(mVideoId)) {
             mVideoId = video.videoId;
-            mNextArtFetched = false;
+            mNextArtFetchedId = null;
+            mNextArtCheckAt = 0;
+            mNextAudioCheckAt = 0;
+            if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
+            mArtRetry = null;
             images().load(OrviTune.art(video)).into((ImageView) mRoot.findViewById(R.id.orvitune_player_head_art));
             fetchLyrics(video);
             if (OrviTune.isVideoSong(video)) startVideoSong();
@@ -2002,36 +2019,48 @@ public final class OrviTunePlayerSkin {
             // old cover still swings out and the backdrop still fades from it: keep our own copies.
             mArt.setImageDrawable(ownCopy(mArt));
             mBg.setImageDrawable(ownCopy(mBg));
-            String art = NO_MAXRES.contains(video.videoId) // known missing: straight to the fallback
-                    ? "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg" : OrviTune.art(video);
-            String fallback = "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg";
-            com.bumptech.glide.RequestManager images = images();
-            com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> cover = images.load(art)
-                    .error(images.load(fallback));
-            if (art.startsWith("https://i.ytimg.com/")) { // a video's big thumbnail: its small one first, quick
-                cover = cover.thumbnail(images.load("https://i.ytimg.com/vi/" + video.videoId + "/mqdefault.jpg"));
-            }
-            // The cover fills the square at the top; a wide thumbnail (a song with no album art) is cropped
-            // to its middle, where a Topic song keeps its album art.
-            cover.into(new com.bumptech.glide.request.target.CustomViewTarget<ImageView, android.graphics.drawable.Drawable>(mArt) {
-                @Override
-                protected void onResourceCleared(@Nullable android.graphics.drawable.Drawable placeholder) {
-                }
-
-                @Override
-                public void onLoadFailed(@Nullable android.graphics.drawable.Drawable error) {
-                    if (mArtLeaving) mPendingArt = mArt.getDrawable(); // nothing new: the old cover comes back
-                    else showArt(mArt.getDrawable());
-                }
-
-                @Override
-                public void onResourceReady(@androidx.annotation.NonNull android.graphics.drawable.Drawable art,
-                                            @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> t) {
-                    if (mArtLeaving) mPendingArt = art; // in once the old one is out
-                    else showArt(art);
-                }
-            });
+            loadCover(video, false);
         }
+    }
+
+    /** A current-song-only load; quick thumbnail, disk cache and one bounded retry on failure. */
+    private void loadCover(Video video, boolean retry) {
+        String id = video.videoId;
+        if (mReleased || id == null || !id.equals(mVideoId)) return;
+        String art = NO_MAXRES.contains(id) ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : OrviTune.art(video);
+        String fallback = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+        com.bumptech.glide.RequestManager manager = images();
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> cover = manager.load(art)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.AUTOMATIC);
+        if (art.startsWith("https://")) {
+            cover = cover.error(manager.load(fallback));
+            if (art.startsWith("https://i.ytimg.com/")) {
+                cover = cover.thumbnail(manager.load("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"));
+            }
+        }
+        cover.into(new com.bumptech.glide.request.target.CustomViewTarget<ImageView, android.graphics.drawable.Drawable>(mArt) {
+            @Override protected void onResourceCleared(@Nullable android.graphics.drawable.Drawable placeholder) { }
+
+            @Override public void onLoadFailed(@Nullable android.graphics.drawable.Drawable error) {
+                if (mReleased || !id.equals(mVideoId)) return;
+                if (mArtLeaving) mPendingArt = mArt.getDrawable();
+                else showArt(mArt.getDrawable());
+                if (!retry) {
+                    mArtRetry = () -> {
+                        mArtRetry = null;
+                        if (isShown()) loadCover(video, true);
+                    };
+                    mRoot.postDelayed(mArtRetry, 1600);
+                }
+            }
+
+            @Override public void onResourceReady(@androidx.annotation.NonNull android.graphics.drawable.Drawable art,
+                    @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> t) {
+                if (mReleased || !id.equals(mVideoId)) return;
+                if (mArtLeaving) mPendingArt = art;
+                else showArt(art);
+            }
+        });
     }
 
     // ----------------------------------------------------------------------------- lyrics
@@ -3281,6 +3310,11 @@ public final class OrviTunePlayerSkin {
 
     /** Off the screen for good (the style changed): the video song's picture back, the clip let go. */
     void release() {
+        mReleased = true;
+        if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
+        mArtRetry = null;
+        images().clear(mArt);
+        images().clear((ImageView) mRoot.findViewById(R.id.orvitune_player_head_art));
         dropVideo();
         hide();
         ((ViewGroup) mRoot.getParent()).removeView(mRoot); // detached: the clip's player is released
@@ -4195,6 +4229,9 @@ public final class OrviTunePlayerSkin {
         com.newtube.mobile.ui.common.Motion.frostIn(mRoot); // out of blur, as OrviTube's pages come in
         mRoot.removeCallbacks(mTick);
         mRoot.post(mTick);
+        showDevice(false);
+        mRoot.removeCallbacks(mRotateBadge);
+        mRoot.postDelayed(mRotateBadge, 5000);
         if (mCanvasClip != null) startCanvas(mCanvasClip);
     }
 
@@ -4204,6 +4241,7 @@ public final class OrviTunePlayerSkin {
         mPlay.removeCallbacks(mDelayedUpdate);
         if (mMode == GAMES) setMode(NORMAL);
         mRoot.removeCallbacks(mTick);
+        mRoot.removeCallbacks(mRotateBadge);
         mPulse.setRunning(false);
         sweep(false); // unseen: no animation; the tick starts it again when shown
         // Unseen: the clip lets its video decoder go (phones have few; OrviTube's player may need one).
@@ -4325,15 +4363,17 @@ public final class OrviTunePlayerSkin {
             if (!mQueueDragging) refreshQueue(); // the radio came in, a song moved on: the list follows
             if (mQueueBars != null) mQueueBars.setPlaying(playing);
         }
-        if (!mNextArtFetched && position > 3000) { // the next song is known by now (queue or suggestions)
-            mNextArtFetched = true;
-            fetchNextArt();
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (position > 1500 && now >= mNextArtCheckAt) {
+            mNextArtCheckAt = now + 2000;
+            fetchNextArt(); // also follows a late or changed next-song suggestion
         }
         if (position > 3000 && mControls.playing() && mVideo != null && mVideo.localUri == null) {
             androidx.media3.common.Format heard = mControls.audioFormat(); // Library's Cached songs lists it once whole
             com.newtube.mobile.ui.orvitune.OrviTuneSongCache.remember(mRoot.getContext(), mVideoId, heard != null ? heard.id : null);
         }
-        if (position > 8000 && mControls.playing()) { // the next song, whole, into the disk cache (once per song)
+        if (position > 2500 && mControls.playing() && now >= mNextAudioCheckAt) {
+            mNextAudioCheckAt = now + 2000; // prepare the next song earlier, without querying the queue on every UI tick
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController suggestions =
                     com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(mRoot.getContext())
                             .getController(com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.class);
@@ -4355,11 +4395,13 @@ public final class OrviTunePlayerSkin {
                 com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(context).getController(
                         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.class);
         Video next = suggestions != null ? suggestions.getNext() : null;
-        if (next == null || next.videoId == null) return;
+        if (next == null || next.videoId == null || next.videoId.equals(mVideoId)) return;
         String art = OrviTune.art(next);
         String id = next.videoId;
+        if (id.equals(mNextArtFetchedId)) return;
         int w = mArt.getWidth(), h = mArt.getHeight();
         if (w <= 0 || h <= 0) return;
+        mNextArtFetchedId = id;
         String hq = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
         Glide.with(context).load(NO_MAXRES.contains(id) ? hq : art).listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
             @Override
