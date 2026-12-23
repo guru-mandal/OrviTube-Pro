@@ -494,7 +494,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         private final float mCardRadius; // the layout's own corner, until one is picked in Customization (#477)
         private final TextView mBadge;
         @Nullable private final TextView mRank;
-        @Nullable private final TextView mDownloadProgress;
+        @Nullable private final KineticDownloadProgressView mDownloadProgress;
         private final android.graphics.drawable.Drawable mBadgeGlass;
         private final ProgressBar mWatchProgress;
         private final TextView mTitle;
@@ -915,7 +915,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         private void bindReadiness(Video video) {
             // ORVITUBE(downloads): one coming shows how far and how fast on its frosted (blurred)
             // thumbnail; the meta line's speed was cut off on most cards.
-            com.newtube.mobile.downloads.DownloadItem item = video.isPendingDownload() && mDownloadProgress != null
+            com.newtube.mobile.downloads.DownloadItem item = video.downloadId != null && mDownloadProgress != null
                     ? com.newtube.mobile.downloads.DownloadRegistry.instance(itemView.getContext()).find(video.downloadId) : null;
             boolean coming = item != null && !item.isFailed() && !item.isDone();
             boolean frost = coming && android.os.Build.VERSION.SDK_INT >= 31
@@ -928,26 +928,23 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                         android.graphics.Shader.TileMode.CLAMP) : null);
             }
             if (mDownloadProgress == null) return;
-            mDownloadProgress.setVisibility(coming ? View.VISIBLE : View.GONE);
-            mDownloadProgress.setBackgroundColor(frost ? 0x59000000 : 0xD91A1B1F);
-            if (!coming) return;
-            mBadge.setVisibility(View.GONE); // its % is the big one now
-            int percent = Math.max(0, item.progressPercent());
+            if (!coming) {
+                mDownloadProgress.finish(video.downloadId, item != null && item.isDone());
+                return;
+            }
+            mBadge.setVisibility(View.GONE); // the capsule owns the download progress
+            int percent = item.progressPercent();
             String head = item.isPaused() ? itemView.getContext().getString(R.string.mobile_download_badge_paused)
                     : item.state == com.newtube.mobile.downloads.DownloadItem.STATE_QUEUED
                     ? itemView.getContext().getString(R.string.mobile_download_state_queued)
                     : item.state == com.newtube.mobile.downloads.DownloadItem.STATE_PROCESSING
                     ? itemView.getContext().getString(R.string.mobile_download_state_processing)
-                    : item.progressPercent() < 0 ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(item.bytesDone)
+                    : percent < 0 ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(item.bytesDone)
                     : percent + "%";
             float rate = item.bytesPerSec;
             String speed = item.state == com.newtube.mobile.downloads.DownloadItem.STATE_DOWNLOADING && rate >= 1f
                     ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(Math.round(rate)) + "/s" : null;
-            android.text.SpannableString text = new android.text.SpannableString(speed == null ? head : head + "\n" + speed);
-            if (speed != null) {
-                text.setSpan(new android.text.style.RelativeSizeSpan(0.6f), head.length(), text.length(), 0);
-            }
-            mDownloadProgress.setText(text);
+            mDownloadProgress.showProgress(video.downloadId, percent, head, speed, frost);
         }
 
         private void bindProgress(Video video) {
@@ -1146,6 +1143,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         public void unbind() {
             mVideo = null;
             mBoundThumbUrl = null;
+            if (mDownloadProgress != null) mDownloadProgress.reset();
             Glide.with(itemView.getContext().getApplicationContext()).clear(mThumbnail);
         }
     }
