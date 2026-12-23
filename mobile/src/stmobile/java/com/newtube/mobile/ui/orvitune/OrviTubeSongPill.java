@@ -35,7 +35,7 @@ import java.util.Objects;
 
 /**
  * ORVITUNE: a song that is playing when the user switches to OrviTube plays on there, as a small
- * frosted pill (play/pause inside the song's progress ring, the round cover) floating over every
+ * round album badge with a progress ring and play/pause, floating over every
  * OrviTube screen, dragged anywhere. Dragged toward an edge, a close mark lights up there; let go
  * past it, or fling the pill off the screen, and the song pauses and waits in OrviTune as before.
  * A paused song never comes over. A OrviTube video opened takes the player (the pill goes and the song
@@ -66,7 +66,7 @@ public final class OrviTubeSongPill {
         }
         sOn = true;
         Activity activity = (Activity) host;
-        if (sOverlay == null || sOverlay.mActivity != activity || sOverlay.getParent() == null) {
+        if (sOverlay == null || sOverlay.mActivity != activity || sOverlay.mPlayer != player || sOverlay.getParent() == null) {
             if (sOverlay != null) sOverlay.detach();
             sOverlay = new Overlay(activity, player);
             ((ViewGroup) activity.findViewById(android.R.id.content)).addView(sOverlay,
@@ -122,6 +122,7 @@ public final class OrviTubeSongPill {
                 long duration = mPlayer.getDuration();
                 mRing.setLevel(mPlayer.isCurrentMediaItemLive() ? 1f // live: full, as the player's bar
                         : duration > 0 ? mPlayer.getCurrentPosition() / (float) duration : 0f, mPlayer.isPlaying());
+                updateCoverAccent();
                 postDelayed(this, 250);
             }
         };
@@ -137,7 +138,7 @@ public final class OrviTubeSongPill {
             mPill = new Pill();
             mPill.setOrientation(LinearLayout.HORIZONTAL);
             mPill.setGravity(Gravity.CENTER_VERTICAL);
-            mPill.setPadding(dp(4), dp(4), dp(6), dp(4));
+            mPill.setPadding(dp(2), dp(2), dp(2), dp(2));
             mPill.setElevation(dp(8));
             mPill.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
@@ -147,37 +148,49 @@ public final class OrviTubeSongPill {
             });
             GlassDrawable.applyPage(mPill, findSource(activity.findViewById(android.R.id.content)), 0);
             mPill.setClickable(true);
-            mPill.setOnClickListener(v -> { // back to OrviTune, where the song plays on
-                Haptics.click(v);
+            // Keep the previous shortcut into the music app without taking away the album's tap.
+            mPill.setOnLongClickListener(v -> {
+                Haptics.longPress(v);
                 OrviTune.open(mActivity);
+                return true;
             });
 
+            // One touch target: the cover fills the middle and the live progress ring follows its edge.
+            FrameLayout album = new FrameLayout(activity);
             mRing = new OrviTuneMiniPill.ProgressRing((int) mDp, GlassDrawable.pageInk(activity));
-            mPlay = new ImageView(activity);
-            mPlay.setBackground(mRing);
-            mPlay.setPadding(dp(13), dp(13), dp(13), dp(13));
-            mPlay.setColorFilter(GlassDrawable.pageInk(activity));
-            mPlay.setContentDescription(activity.getString(R.string.orvitune_play_pause));
-            mPlay.setOnClickListener(v -> {
+            mPill.setOnClickListener(v -> {
                 Haptics.click(v);
-                mRing.pulse(!mPlayer.getPlayWhenReady());
-                mPlayer.setPlayWhenReady(!mPlayer.getPlayWhenReady());
+                boolean play = !mPlayer.getPlayWhenReady();
+                mRing.pulse(play);
+                mPlayer.setPlayWhenReady(play);
             });
-            mPill.addView(mPlay, new LinearLayout.LayoutParams(dp(48), dp(48)));
-
+            album.setForeground(mRing);
+            album.setForegroundGravity(Gravity.FILL);
             mArt = new ImageView(activity);
             mArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            mArt.setOutlineProvider(new ViewOutlineProvider() {
+            ViewOutlineProvider circle = new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
                     outline.setOval(0, 0, view.getWidth(), view.getHeight());
                 }
-            });
+            };
+            mArt.setOutlineProvider(circle);
             mArt.setClipToOutline(true);
             mArt.setBackgroundColor(ThemeMode.isLight(activity) ? 0x14000000 : 0x1FFFFFFF);
-            LinearLayout.LayoutParams art = new LinearLayout.LayoutParams(dp(44), dp(44));
-            art.setMarginStart(dp(16));
-            mPill.addView(mArt, art);
+            mArt.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            album.addView(mArt, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
+
+            // The small glyph sits over the artwork, never in a separate circle or click target.
+            mPlay = new ImageView(activity);
+            mPlay.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            mPlay.setPadding(dp(12), dp(12), dp(12), dp(12));
+            mPlay.setColorFilter(0xFFFFFFFF);
+            mPlay.setBackgroundColor(0x55000000);
+            mPlay.setOutlineProvider(circle);
+            mPlay.setClipToOutline(true);
+            mPlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            album.addView(mPlay, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
+            mPill.addView(album, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
             addView(mPill, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             mPill.setVisibility(INVISIBLE); // until placed (onLayout)
@@ -210,12 +223,16 @@ public final class OrviTubeSongPill {
                 mPlay.setImageResource(playing ? R.drawable.ic_orvitune_pause : R.drawable.ic_orvitune_play);
                 mShownPlaying = playing;
             }
-            mPill.setContentDescription(video.title);
+            mPill.setContentDescription(video.title + ", " + mActivity.getString(R.string.orvitune_play_pause));
             String url = OrviTune.art(video);
             if (!Objects.equals(url, mArtUrl)) {
                 mArtUrl = url;
                 Glide.with(mArt).load(url).into(mArt);
             }
+            updateCoverAccent();
+        }
+
+        private void updateCoverAccent() {
             android.graphics.drawable.Drawable cover = mArt.getDrawable();
             if (cover != null && cover != mRingArt && cover.getIntrinsicWidth() > 0) { // the ring glows in the cover's colour
                 mRingArt = cover;
@@ -385,7 +402,7 @@ public final class OrviTubeSongPill {
             return null;
         }
 
-        /** The pill: a tap opens OrviTune, the play button plays/pauses, a drag from anywhere on it moves it. */
+        /** Tap toggles playback, long press opens OrviTune, and a drag moves or dismisses the badge. */
         private final class Pill extends LinearLayout {
             boolean mDragging;
             private float mDownX, mDownY, mStartX, mStartY;
@@ -417,6 +434,7 @@ public final class OrviTubeSongPill {
                     mDragging = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
                     setPressed(false);
+                    cancelLongPress();
                 }
                 setTranslationX(mStartX + dx);
                 setTranslationY(mStartY + dy);
@@ -441,7 +459,7 @@ public final class OrviTubeSongPill {
                         return false;
                     case MotionEvent.ACTION_MOVE:
                         track(e);
-                        return move(e); // the play button's press is cancelled
+                        return move(e); // cancel a tap when the user drags
                     default:
                         return false;
                 }
