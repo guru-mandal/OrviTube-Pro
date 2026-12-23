@@ -424,8 +424,8 @@ public class MobilePlaybackService extends Service {
                 new NotificationContextWrapper(this), NOTIFICATION_ID, CHANNEL_ID)
                 .setChannelNameResourceId(R.string.mobile_playback_channel_name)
                 .setChannelDescriptionResourceId(R.string.mobile_playback_channel_desc)
-                // Keep the notification status icon on the shared Orvi Core brand.
-                .setSmallIconResourceId(R.drawable.ic_notification_play)
+                // Match the notification mark to the current Tube or Tune media.
+                .setSmallIconResourceId(notificationIcon())
                 .setMediaDescriptionAdapter(new PlayerNotificationManager.MediaDescriptionAdapter() {
                     @Override
                     public CharSequence getCurrentContentTitle(Player player) {
@@ -618,11 +618,19 @@ public class MobilePlaybackService extends Service {
     }
 
     /** Push the current player state + metadata into the (lock-screen) media session. */
+    private int notificationIcon() {
+        return com.newtube.mobile.ui.orvitune.OrviTune.isMusic(mPresenter != null ? mPresenter.getVideo() : null)
+                ? R.drawable.ic_notification_tune : R.drawable.ic_notification_play;
+    }
+
     private void syncSession() {
         if (mMediaSession == null || mPlayer == null) {
             return;
         }
 
+        if (mNotificationManager != null) {
+            mNotificationManager.setSmallIcon(notificationIcon());
+        }
         int sessionState;
         switch (mPlayer.getPlaybackState()) {
             case Player.STATE_BUFFERING:

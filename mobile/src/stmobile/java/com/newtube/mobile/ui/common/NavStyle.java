@@ -223,7 +223,7 @@ public final class NavStyle {
     private static int styleTint(Context context, int style, int base) {
         switch (style) {
             case ORVITUBE:
-                return ThemeMode.isLight(context) ? 0xD9F0EFF8 : 0xD91B1B2B;
+                return ThemeMode.isLight(context) ? 0xFFF2F2F2 : 0xFF191A1C;
             case GLASSY: // YTXTube's liquid bar: near-black (or near-white) at 40%, the page through it
                 return ThemeMode.isLight(context) ? 0x66FAFAFA : 0x66121212;
             case JELLY: // milky: mostly the pill's own colour, the page frosted faintly through
@@ -287,7 +287,7 @@ public final class NavStyle {
         if (isAurora(context)) {
             boolean light = ThemeMode.isLight(context);
             plain = new android.content.res.ColorStateList(new int[][] {{android.R.attr.state_checked}, {}},
-                    new int[] {light ? 0xFF272039 : 0xFFFFFFFF, light ? 0xFF57536A : 0xFFB6B2C7});
+                    new int[] {light ? 0xFF151515 : 0xFFFFFFFF, light ? 0xFF606166 : 0xFFC2C3C8});
         }
         nav.setItemIconTintList(plain != null ? plain : base.icons);
         nav.setItemTextColor(plain != null ? plain : base.text);
@@ -325,11 +325,10 @@ public final class NavStyle {
     /** Shared, inexpensive capsule for both resting and finger-tracked selection. */
     public static Drawable auroraCapsule(Context context, float dp) {
         boolean light=ThemeMode.isLight(context);
-        android.graphics.drawable.GradientDrawable pill=new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                light ? new int[]{0xFFD7C9F4,0xFFE9E3F8} : new int[]{0xFF514373,0xFF29253F});
+        android.graphics.drawable.GradientDrawable pill=new android.graphics.drawable.GradientDrawable();
+        pill.setColor(light ? 0xFFE0E0E2 : 0xFF303136);
         pill.setCornerRadius(999*dp);
-        pill.setStroke(Math.max(1,Math.round(dp)),light?0xFF8067C9:0xFFE0D3FF);
+        
         return pill;
     }
 
@@ -381,9 +380,10 @@ public final class NavStyle {
         }
         int style = style(context);
         glass.setTint(tint(context, style, base.tint));
+        glass.setNavTintOnly(isAurora(context));
         glass.setBlur(Math.max(0.5f, blur(context)));
-        glass.setShape(Float.NaN, style != JELLY);
-        glass.setRim(style != GLASSY);
+        glass.setShape(Float.NaN, style != JELLY && !isAurora(context));
+        glass.setRim(style != GLASSY && !isAurora(context));
         return base;
     }
 

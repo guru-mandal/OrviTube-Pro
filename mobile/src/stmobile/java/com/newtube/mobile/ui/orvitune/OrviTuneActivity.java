@@ -280,9 +280,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
 
         Menu menu = mNav.getMenu();
         menu.add(Menu.NONE, HOME, 0, R.string.orvitune_home).setIcon(R.drawable.ic_nav_home);
-        menu.add(Menu.NONE, EXPLORE, 1, R.string.orvitune_explore).setIcon(R.drawable.ic_orvitune_explore);
-        menu.add(Menu.NONE, LIBRARY, 2, R.string.orvitune_library).setIcon(R.drawable.ic_orvitune_library);
-        menu.add(Menu.NONE, SEARCH, 3, R.string.orvitune_search).setIcon(R.drawable.ic_mobile_search);
+        menu.add(Menu.NONE, EXPLORE, 1, R.string.orvitune_explore).setIcon(R.drawable.ic_orvitune_nav_explore);
+        menu.add(Menu.NONE, LIBRARY, 2, R.string.orvitune_library).setIcon(R.drawable.ic_orvitune_nav_library);
+        menu.add(Menu.NONE, SEARCH, 3, R.string.orvitune_search).setIcon(R.drawable.ic_orvitune_nav_search);
         // OrviTube's own bar: its lens, glow, drag and tab-name setting (Settings > Tabs, OrviTube's).
         mNavBar = new GlassNavBar(this, findViewById(R.id.orvitune_nav_glass), mNav,
                 findViewById(R.id.orvitune_nav_lens), new GlassNavBar.Listener() {

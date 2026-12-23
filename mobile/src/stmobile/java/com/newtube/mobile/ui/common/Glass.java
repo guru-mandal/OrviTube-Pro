@@ -5,7 +5,7 @@ import android.view.View;
 /** ORVITUBE(glass): wires a {@link GlassView} to the {@link GlassSource} it frosts. */
 public final class Glass {
     private static final String PREFS = "orvitube_app";
-    private static final String KEY_LIQUID = "liquid_glass";
+    private static final String KEY_LIQUID = "liquid_glass_opt_in"; // Matte is the default for upgrades too.
     private static final String KEY_PLAYER_FROST = "player_frost"; // before Player buttons: read once, as its default
     private static final String KEY_PLAYER_BUTTONS = "player_buttons";
 
@@ -15,7 +15,7 @@ public final class Glass {
     /** The Liquid glass setting: off, every glass is a plain frosted blur (no lens, light or grain). */
     public static boolean isLiquid(android.content.Context context) {
         return !BatterySaver.lite() // ORVITUBE(issue #93)
-                && context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_LIQUID, true);
+                && context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_LIQUID, false);
     }
 
     public static void setLiquid(android.content.Context context, boolean on) {

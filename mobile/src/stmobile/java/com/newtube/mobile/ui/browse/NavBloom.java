@@ -118,7 +118,7 @@ public final class NavBloom extends Drawable {
             if (com.newtube.mobile.ui.common.YouTubeMode.isOn(context)) {
                 return MODE_OFF;
             }
-            return com.newtube.mobile.ui.common.ThemeMode.isLight(context) ? MODE_ACCENT : MODE_WHITE;
+            return MODE_OFF;
         }
         return sMode;
     }
