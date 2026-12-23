@@ -1876,6 +1876,19 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         Haptics.click(mList);
         if (mSuggestions.getVisibility() == View.VISIBLE) closeSuggestions(); // a suggested song or artist picked
         if (item.playable()) {
+            // A tap on the currently playing song should expand its existing session,
+            // not rebuild its queue or reload its audio (which can dip the volume).
+            com.liskovsoft.smartyoutubetv2.common.app.models.data.Video activeSong = MiniPlayerBridge.getVideo();
+            androidx.media3.exoplayer.ExoPlayer activePlayer = MiniPlayerBridge.getPlayer();
+            if (item.videoId != null && activeSong != null && item.videoId.equals(activeSong.videoId)
+                    && OrviTune.isMusic(activeSong) && OrviTune.musicPlayer(this)
+                    && activePlayer != null && activePlayer.getPlayWhenReady()
+                    && (activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_READY
+                    || activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_BUFFERING)) {
+                MiniPlayerBridge.setMiniBounds(null);
+                MiniPlayerBridge.expand(this);
+                return;
+            }
             // The player grows its cover out of the tapped card's (startOpenMorph).
             View tapped = tappedAt(getWindow().getDecorView(), mTapX, mTapY);
             if (tapped != null) com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(tapped.findViewById(R.id.orvitune_art));
