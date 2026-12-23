@@ -182,6 +182,9 @@ public final class OrviTunePlayerSkin {
     private long mNextArtCheckAt;
     private long mNextAudioCheckAt;
     @Nullable private Runnable mArtRetry;
+    @Nullable private String mDeliveredCoverId;
+    @Nullable private String mCoverSource;
+    private boolean mCoverPrimaryReady;
     private boolean mReleased;
     /** The play state the last update saw (null before the first): a change pops the title. */
     @Nullable private Boolean mWasPlaying;
@@ -201,8 +204,7 @@ public final class OrviTunePlayerSkin {
                         .setInterpolator(new android.view.animation.OvershootInterpolator(2.6f)).start())
                 .start();
     }
-    /** Songs whose maxresdefault the next-song fetch found missing (a failed load isn't cached). */
-    private static final java.util.Set<String> NO_MAXRES = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    /** High-resolution cover requests are never permanently blacklisted after a network failure. */
 
     private final Runnable mTick = new Runnable() {
         @Override
@@ -1931,6 +1933,10 @@ public final class OrviTunePlayerSkin {
         if (at != null && Math.abs(at) >= 0.99f) { // it left: come in from the other side
             place(mArt, mDir, artDist(), 24f);
             swing(mArt, 0f, 440, artDist(), 24f, null);
+        } else if (!mCoverDragging && !mFlying && !mArtLeaving && !SWINGS.containsKey(mArt)) {
+            // A cancelled cover swing must not leave a permanent RenderEffect on the album.
+            place(mArt, 0f, 0f, 0f);
+            SWUNG.remove(mArt);
         }
     }
 
@@ -1997,6 +2003,9 @@ public final class OrviTunePlayerSkin {
         if (video.videoId != null && !video.videoId.equals(mVideoId)) {
             mVideoId = video.videoId;
             mNextArtFetchedId = null;
+            mDeliveredCoverId = null;
+            mCoverSource = null;
+            mCoverPrimaryReady = false;
             mNextArtCheckAt = 0;
             mNextAudioCheckAt = 0;
             if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
@@ -2023,17 +2032,52 @@ public final class OrviTunePlayerSkin {
         }
     }
 
+    private int coverDecodeSize() {
+        return Math.min(1440, Math.max(720, Math.max(mArt.getWidth(),
+                mRoot.getResources().getDisplayMetrics().widthPixels)));
+    }
+
     /** A current-song-only load; quick thumbnail, disk cache and one bounded retry on failure. */
     private void loadCover(Video video, boolean retry) {
         String id = video.videoId;
         if (mReleased || id == null || !id.equals(mVideoId)) return;
-        String art = NO_MAXRES.contains(id) ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : OrviTune.art(video);
+        String originalArt = OrviTune.art(video);
+        mCoverSource = originalArt;
         String fallback = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
         com.bumptech.glide.RequestManager manager = images();
+        // The view can still be at pill size during an opening animation. Decode the actual
+        // full-size cover instead, so a cached tiny bitmap cannot remain stretched on screen.
+        int size = coverDecodeSize();
+        String art = OrviTune.playerArt(video, size);
         com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> cover = manager.load(art)
-                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.AUTOMATIC);
+                .override(size, size)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.AUTOMATIC)
+                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    @Override public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e,
+                            Object model, @androidx.annotation.NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            boolean first) {
+                        if (!retry && id.equals(mVideoId)) scheduleCoverRetry(video);
+                        return false;
+                    }
+                    @Override public boolean onResourceReady(@androidx.annotation.NonNull android.graphics.drawable.Drawable d,
+                            @androidx.annotation.NonNull Object model,
+                            @androidx.annotation.NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            @androidx.annotation.NonNull com.bumptech.glide.load.DataSource source, boolean first) {
+                        if (id.equals(mVideoId)) {
+                            mCoverPrimaryReady = true;
+                            if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
+                            mArtRetry = null;
+                        }
+                        return false;
+                    }
+                });
         if (art.startsWith("https://")) {
-            cover = cover.error(manager.load(fallback));
+            com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> backup =
+                    manager.load(fallback).override(size, size);
+            if (!art.equals(originalArt)) {
+                backup = manager.load(originalArt).override(size, size).error(backup);
+            }
+            cover = cover.error(backup);
             if (art.startsWith("https://i.ytimg.com/")) {
                 cover = cover.thumbnail(manager.load("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"));
             }
@@ -2045,22 +2089,30 @@ public final class OrviTunePlayerSkin {
                 if (mReleased || !id.equals(mVideoId)) return;
                 if (mArtLeaving) mPendingArt = mArt.getDrawable();
                 else showArt(mArt.getDrawable());
-                if (!retry) {
-                    mArtRetry = () -> {
-                        mArtRetry = null;
-                        if (isShown()) loadCover(video, true);
-                    };
-                    mRoot.postDelayed(mArtRetry, 1600);
-                }
+                if (!retry) scheduleCoverRetry(video);
             }
 
             @Override public void onResourceReady(@androidx.annotation.NonNull android.graphics.drawable.Drawable art,
                     @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> t) {
                 if (mReleased || !id.equals(mVideoId)) return;
+                mDeliveredCoverId = id;
                 if (mArtLeaving) mPendingArt = art;
                 else showArt(art);
             }
         });
+    }
+
+    private void scheduleCoverRetry(Video video) {
+        if (mReleased || mArtRetry != null || mCoverPrimaryReady) return;
+        mArtRetry = () -> {
+            mArtRetry = null;
+            if (isShown() && !mCoverPrimaryReady && java.util.Objects.equals(video.videoId, mVideoId)) {
+                // Keep a copy of the displayed image before Glide releases its previous resource.
+                mArt.setImageDrawable(ownCopy(mArt));
+                loadCover(video, true);
+            }
+        };
+        mRoot.postDelayed(mArtRetry, 2000);
     }
 
     // ----------------------------------------------------------------------------- lyrics
@@ -4200,12 +4252,16 @@ public final class OrviTunePlayerSkin {
             SWUNG.remove(view);
         }
         mArtLeaving = false;
+        android.graphics.drawable.Drawable delivered = mPendingArt;
         mPendingArt = null;
         mDir = 1;
         if (mVideo != null) showNames(mVideo);
-        // The card's own picture, until this song's cover loads (it is seldom in yet): it flies, and
-        // the page takes its colours.
-        if (cover != null && !cover.isRecycled()) {
+        // A tiny image from the card is only a placeholder. Never replace a cover which already
+        // arrived for this song, including one delivered while the outgoing animation was running.
+        boolean hasCurrentCover = mVideoId != null && mVideoId.equals(mDeliveredCoverId);
+        if (delivered != null && hasCurrentCover) {
+            showArt(delivered);
+        } else if (!hasCurrentCover && cover != null && !cover.isRecycled()) {
             showArt(new android.graphics.drawable.BitmapDrawable(mRoot.getResources(),
                     cover.copy(android.graphics.Bitmap.Config.ARGB_8888, false)));
         }
@@ -4367,6 +4423,14 @@ public final class OrviTunePlayerSkin {
         if (position > 1500 && now >= mNextArtCheckAt) {
             mNextArtCheckAt = now + 2000;
             fetchNextArt(); // also follows a late or changed next-song suggestion
+            if (mVideo != null && mCoverSource != null && !mCoverSource.equals(OrviTune.art(mVideo))) {
+                // Album metadata can arrive after playback starts. Upgrade to its cover in place.
+                mCoverPrimaryReady = false;
+                if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
+                mArtRetry = null;
+                mArt.setImageDrawable(ownCopy(mArt));
+                loadCover(mVideo, false);
+            }
         }
         if (position > 3000 && mControls.playing() && mVideo != null && mVideo.localUri == null) {
             androidx.media3.common.Format heard = mControls.audioFormat(); // Library's Cached songs lists it once whole
@@ -4396,19 +4460,19 @@ public final class OrviTunePlayerSkin {
                         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.class);
         Video next = suggestions != null ? suggestions.getNext() : null;
         if (next == null || next.videoId == null || next.videoId.equals(mVideoId)) return;
-        String art = OrviTune.art(next);
         String id = next.videoId;
         if (id.equals(mNextArtFetchedId)) return;
-        int w = mArt.getWidth(), h = mArt.getHeight();
-        if (w <= 0 || h <= 0) return;
+        if (mArt.getWidth() <= 0 || mArt.getHeight() <= 0) return;
+        int size = coverDecodeSize();
+        String art = OrviTune.playerArt(next, size);
         mNextArtFetchedId = id;
         String hq = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
-        Glide.with(context).load(NO_MAXRES.contains(id) ? hq : art).listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+        Glide.with(context).load(art).override(size, size).listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
             @Override
             public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e, Object model,
                                         @androidx.annotation.NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target, boolean first) {
-                if (art.endsWith("/maxresdefault.jpg") && NO_MAXRES.add(id)) {
-                    Glide.with(context).load(hq).preload(w, h); // the cover it will show instead
+                if (art.endsWith("/maxresdefault.jpg")) {
+                    Glide.with(context).load(hq).preload(size, size); // the cover it will show instead
                 }
                 return false;
             }
@@ -4419,7 +4483,7 @@ public final class OrviTunePlayerSkin {
                                            @androidx.annotation.NonNull com.bumptech.glide.load.DataSource source, boolean first) {
                 return false;
             }
-        }).preload(w, h);
+        }).preload(size, size);
         // The fallback too: many songs have no maxresdefault, and a failed load isn't cached, so
         // without it every switch to such a song waited for the 404 and then for hqdefault.
         Glide.with(context).downloadOnly().load("https://i.ytimg.com/vi/" + next.videoId + "/hqdefault.jpg").preload();

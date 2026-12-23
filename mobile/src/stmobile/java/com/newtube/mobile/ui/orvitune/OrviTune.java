@@ -1423,6 +1423,16 @@ public final class OrviTune {
         return art != null ? art : "https://i.ytimg.com/vi/" + video.videoId + "/maxresdefault.jpg";
     }
 
+    /** The full music player requests a display-sized version of the same album image. */
+    public static String playerArt(Video video, int size) {
+        String url = art(video);
+        if (url.startsWith("https://lh3.googleusercontent.com/")
+                || url.startsWith("https://yt3.googleusercontent.com/")) {
+            return MusicApi.sized(url, Math.min(1440, Math.max(720, size)));
+        }
+        return url;
+    }
+
     @Nullable
     private static java.lang.ref.WeakReference<OrviTuneMiniPill> sPill;
     private static final android.graphics.Rect sPillArt = new android.graphics.Rect();
