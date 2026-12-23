@@ -779,8 +779,8 @@
 
         </LinearLayout>
 
-        <!-- Focus: a tap hides the volume and the song's pill, the controls settle lower and the
-             sung line grows; another tap brings them back. -->
+        <!-- Focus: a tap hides the volume, keeps the quality badge and grows the sung line;
+             another tap brings the volume back. -->
         <ImageView
             android:id="@+id/orvitune_player_focus"
             android:layout_width="72dp"

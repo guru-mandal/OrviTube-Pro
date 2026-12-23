@@ -97,7 +97,6 @@ public final class OrviTubeSongPill {
         private final ExoPlayer mPlayer;
         private final float mDp;
         private final Pill mPill;
-        private final ImageView mPlay;
         private final ImageView mArt;
         private final OrviTuneMiniPill.ProgressRing mRing;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -105,7 +104,6 @@ public final class OrviTubeSongPill {
         private String mArtUrl;
         @Nullable
         private android.graphics.drawable.Drawable mRingArt;
-        private Boolean mShownPlaying;
         /** The edge the pill is heading for while dragged, -1 none; how near (0..1); past it (let go closes). */
         private int mEdge = -1;
         private float mNear;
@@ -180,16 +178,6 @@ public final class OrviTubeSongPill {
             mArt.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             album.addView(mArt, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
 
-            // The small glyph sits over the artwork, never in a separate circle or click target.
-            mPlay = new ImageView(activity);
-            mPlay.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            mPlay.setPadding(dp(12), dp(12), dp(12), dp(12));
-            mPlay.setColorFilter(0xFFFFFFFF);
-            mPlay.setBackgroundColor(0x55000000);
-            mPlay.setOutlineProvider(circle);
-            mPlay.setClipToOutline(true);
-            mPlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            album.addView(mPlay, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
             mPill.addView(album, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
             addView(mPill, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
@@ -217,11 +205,6 @@ public final class OrviTubeSongPill {
             if (video == null || !OrviTune.isMusic(video)) { // a OrviTube video took the player
                 if (sOverlay == this) hide();
                 return;
-            }
-            boolean playing = mPlayer.getPlayWhenReady();
-            if (mShownPlaying == null || mShownPlaying != playing) {
-                mPlay.setImageResource(playing ? R.drawable.ic_orvitune_pause : R.drawable.ic_orvitune_play);
-                mShownPlaying = playing;
             }
             mPill.setContentDescription(video.title + ", " + mActivity.getString(R.string.orvitune_play_pause));
             String url = OrviTune.art(video);

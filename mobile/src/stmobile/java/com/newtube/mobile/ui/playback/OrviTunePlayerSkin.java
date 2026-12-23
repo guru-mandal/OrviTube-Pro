@@ -3131,8 +3131,8 @@ public final class OrviTunePlayerSkin {
     private boolean mFocus;
 
     /**
-     * The volume and the song's pill: gone in Focus, the pill in landscape too, and either one for good
-     * when Customize turned it off (issue #402). Both off: Focus has nothing to hide, so no arrow.
+     * Focus hides the volume, but keeps the quality badge above the transport. The badge is still
+     * hidden in landscape or when Customize turns it off. Both off: no focus arrow.
      */
     private void showExtras() {
         android.content.Context context = mRoot.getContext();
@@ -3143,7 +3143,7 @@ public final class OrviTunePlayerSkin {
             return;
         }
         mRoot.findViewById(R.id.orvitune_player_volume_row).setVisibility(mFocus || !volume ? View.GONE : View.VISIBLE);
-        mRoot.findViewById(R.id.orvitune_player_info).setVisibility(mFocus || mLand || !format ? View.GONE : View.VISIBLE);
+        mRoot.findViewById(R.id.orvitune_player_info).setVisibility(mLand || !format ? View.GONE : View.VISIBLE);
         mRoot.findViewById(R.id.orvitune_player_focus).setVisibility(mLand || !(volume || format) ? View.GONE : View.VISIBLE);
         setBare(!volume && !format && !mLand && mMode == NORMAL);
         commentsChanged();
@@ -3213,7 +3213,7 @@ public final class OrviTunePlayerSkin {
     }
 
     /**
-     * Focus: the volume and the song's pill go, the controls settle lower, and the sung line over
+     * Focus: the volume goes, the quality pill stays, the controls settle lower, and the sung line over
      * the bar grows big, as on the lyrics page but one line at a time.
      */
     private void setFocus(boolean on) {
@@ -3248,7 +3248,7 @@ public final class OrviTunePlayerSkin {
 
     /**
      * Focus's layout ({@code on}): the column keeps {@code height}, so the title stays put; the sung
-     * line's row takes the room the volume and the pill leave, big, and the controls settle to the foot.
+     * line's row takes the freed room, big, and the controls settle to the foot.
      */
     private void lineLayout(boolean on, int height) {
         ViewGroup.LayoutParams column = mControlsColumn.getLayoutParams();
