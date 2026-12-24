@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The existing Orvi Core launcher mark, fitted to the Home switch. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#E32435" android:pathData="M12,0 H36 Q48,0 48,12 V36 Q48,48 36,48 H12 Q0,48 0,36 V12 Q0,0 12,0 Z"/>
+    <group android:scaleX="0.76" android:scaleY="0.76"
+        android:translateX="5.76" android:translateY="5.76">
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6" android:strokeLineCap="round"
+            android:pathData="M35,8 A20,20 0,1 0,35,40"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M20,12 L39,24 L20,36 Z"/>
+    </group>
+</vector>
