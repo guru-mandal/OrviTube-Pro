@@ -148,6 +148,12 @@ public class VideoLoaderController extends BasePlayerController {
             return;
         }
 
+        // A deliberate non-queue open abandons any playlist continuation held behind the
+        // manually queued items. Engine/error reloads and queued transitions keep it.
+        if (!mReloadDispatching && !item.fromQueue && !mPlaylist.contains(item)) {
+            mPlaylist.clearQueueContinuation();
+        }
+
         item.isShuffled = false;
         // Opening something outside the shuffled playlist ends that queue's shuffle.
         QueuePlaybackMode.onNewVideo(item);
@@ -1022,7 +1028,7 @@ public class VideoLoaderController extends BasePlayerController {
      * Told by the format links, the MPD builder's own live test. A processed VOD's links are
      * plain and keep the generated MPD.
      */
-    private static boolean isPostLiveDvr(MediaItemFormatInfo formatInfo) {
+    public static boolean isPostLiveDvr(MediaItemFormatInfo formatInfo) {
         if (formatInfo.isLive() || !formatInfo.containsDashFormats()) {
             return false;
         }

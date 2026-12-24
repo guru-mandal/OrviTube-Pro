@@ -418,6 +418,7 @@ public class MobileBrowseActivity extends MobileActivity
      * below the stale items.
      */
     private boolean mAwaitingFreshContent;
+    private static final long SUBS_STALE_MS = 30 * 60 * 1_000;
     /**
      * ORVITUBE(issue #418): each tab's scroll spot, saved as it is left. Coming back while its cards
      * are still the cached ones (the 5 min a section is not refetched) puts the list back there.
@@ -5095,6 +5096,13 @@ public class MobileBrowseActivity extends MobileActivity
 
         if (mPresenter != null) {
             mPresenter.onViewResumed();
+            // Subscriptions left open for a while: new videos come in by themselves. Only at the top,
+            // so nobody loses their place; the old cards stay until the new ones are in.
+            if (isAllSubs() && !mCurrentVideos.isEmpty() && isGridAtTopAndIdle()
+                    && mPresenter.isSectionStale(SUBS_STALE_MS)) {
+                mAwaitingFreshContent = true;
+                mPresenter.refresh(false);
+            }
         }
         // ORVITUBE(nav tabs): the tabs may have been changed in Settings (a no-op when they weren't).
         rebuildNavigation();
@@ -5892,7 +5900,9 @@ public class MobileBrowseActivity extends MobileActivity
                 mLastSessionFallback = null;
                 setSkeletonVisible(false);
                 com.newtube.mobile.LaunchMilestones.onFeedFreshBound(mCurrentSectionId, mCurrentVideos.size());
-                FeedCache.put(mCurrentSectionId, mCurrentVideos);
+                if (mSubsChannel == null && mHistoryQuery == null) { // a search or one channel isn't the section
+                    FeedCache.put(mCurrentSectionId, mCurrentVideos);
+                }
                 // First FRESH feed content is on screen -> the launch-critical /browse chain is
                 // done; now the heavy one-time session warmup can run without racing it.
                 SessionWarmup.start(this);

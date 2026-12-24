@@ -25,6 +25,14 @@ public class SplashActivity extends MotherActivity implements SplashView {
             return;
         }
 
+        // Issue #724: Android brings the running app forward on an icon tap only when that same icon
+        // started it. Started from a shortcut or a widget, or with another app icon picked since, the
+        // tap lands here on top of the open screens, and Home covered OrviTune and its playing song.
+        if (!isTaskRoot() && isLauncherIntent(mNewIntent)) {
+            finish();
+            return;
+        }
+
         mPresenter = SplashPresenter.instance(this);
         mPresenter.setView(this);
         mPresenter.onViewInitialized();
@@ -72,10 +80,13 @@ public class SplashActivity extends MotherActivity implements SplashView {
         }
     }
 
+    private static boolean isLauncherIntent(Intent intent) {
+        return intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER);
+    }
+
     private boolean restorePictureInPictureIfLauncherIntent(Intent intent) {
-        if (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())
-                || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
-                || !(getApplication() instanceof MainApplication)) {
+        if (!isLauncherIntent(intent) || !(getApplication() instanceof MainApplication)) {
             return false;
         }
         return ((MainApplication) getApplication()).restorePictureInPictureFromLauncher(this);

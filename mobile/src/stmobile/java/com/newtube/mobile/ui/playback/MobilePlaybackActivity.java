@@ -859,11 +859,11 @@ public class MobilePlaybackActivity extends MobileActivity
             mShortsNavLit = sShortsNavLit;
             mShortsOpening = true;
             setupShortsNav();
-            ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+            reinsetShorts();
             mVideoArea.postDelayed(() -> { // not a short after all: no bar
                 if (mShortsOpening) {
                     mShortsOpening = false;
-                    ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+                    reinsetShorts();
                 }
             }, 3000);
             slideShort(true, null);
@@ -2325,6 +2325,13 @@ public class MobilePlaybackActivity extends MobileActivity
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
             if (mPortraitFull) { // the landscape fullscreen takes over; upright again is the page
                 mPortraitFull = false;
+                if (mWatchScroll != null) {
+                    // Cancel the vertical fullscreen exit fade so returning to portrait never leaves the page at alpha 0.
+                    mWatchScroll.animate().cancel();
+                    mWatchScroll.animate().setStartDelay(0);
+                    mWatchScroll.setAlpha(1f);
+                    mWatchScroll.setTranslationY(0f);
+                }
                 setResizeMode(PlayerData.instance(this).getResizeMode()); // the pinch's choice again
             }
             if (mAmbient != null) {
@@ -2336,6 +2343,12 @@ public class MobilePlaybackActivity extends MobileActivity
             mVideoArea.setLayoutParams(lp);
             if (mWatchScroll != null) {
                 mWatchScroll.setVisibility(View.GONE);
+                // The upright fullscreen's fade can end after its own reset (setPortraitFull) and leave
+                // the page at alpha 0: upright again, it was black under the video.
+                mWatchScroll.animate().cancel();
+                mWatchScroll.animate().setStartDelay(0);
+                mWatchScroll.setAlpha(1f);
+                mWatchScroll.setTranslationY(0f);
             }
             if (mWatchFab != null && mCommentsSide) {
                 mWatchFab.setVisibility(View.GONE);
@@ -3040,7 +3053,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mIsResumed = true;
         applyAmbientSetting(); // ORVITUBE(ambient): the Settings switch, read on every resume
         if (isShortsMode()) { // ORVITUBE(issue #672): back from Settings with edge to edge switched
-            ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+            reinsetShorts();
             setResizeMode(PlayerData.instance(this).getResizeMode());
         }
         if (mControlsVisible && !isPlayerSheetShown()) {
@@ -5310,7 +5323,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mIsInPip = isInPictureInPictureMode;
         // ORVITUBE(shorts-pip): drop the nav band and top pin, or the short sat in the window's top part over its blur.
-        ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+        reinsetShorts();
         if (isInPictureInPictureMode && mMoreVideos != null) {
             mMoreVideos.hide(); // the PiP window shows only the video
         }
@@ -8989,6 +9002,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchScroll.postDelayed(() -> {
                 if (mPortraitFull && mWatchScroll != null) {
                     mWatchScroll.setVisibility(View.GONE);
+                    mWatchScroll.animate().cancel(); // its last frame may still be due: alpha 0 again
                     mWatchScroll.setAlpha(1f);
                     mWatchScroll.setTranslationY(0f);
                 }
@@ -9392,7 +9406,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mShortsNav == null) { // first layout (or a new height): re-place everything over the real pill
             pill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (b - t != ob - ot) {
-                    ViewCompat.requestApplyInsets((View) v.getParent());
+                    reinsetShorts();
                 }
             });
         }
@@ -9452,6 +9466,24 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
+    /**
+     * Places the short, its text and the tab bar again. Up to Android 10 the fitted window keeps
+     * insets, so requesting an insets pass alone never reached the overlay.
+     */
+    private void reinsetShorts() {
+        View overlay = findViewById(R.id.mobile_shorts_overlay);
+        if (overlay == null) {
+            return;
+        }
+        ViewCompat.requestApplyInsets(overlay);
+        overlay.post(() -> {
+            WindowInsetsCompat now = ViewCompat.getRootWindowInsets(overlay);
+            if (now != null) {
+                ViewCompat.dispatchApplyWindowInsets(overlay, now);
+            }
+        });
+    }
+
     /** Re-lays the video box and its fill for the current shorts state. */
     private void applyShortsLayout() {
         refreshContentInsets(); // edge to edge while a short fills the screen
@@ -9463,15 +9495,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (now != null) {
             ViewCompat.dispatchApplyWindowInsets(overlay, now);
         } else if (overlay != null) {
-            // Not attached yet (a short opening): Android 11+ sends the insets on attach, but up to
-            // Android 10 the fitted window keeps them, so the tab bar stayed hidden under the short
-            // until the comments' pass. A post runs once attached.
-            overlay.post(() -> {
-                WindowInsetsCompat attached = ViewCompat.getRootWindowInsets(overlay);
-                if (attached != null) {
-                    ViewCompat.dispatchApplyWindowInsets(overlay, attached);
-                }
-            });
+            reinsetShorts(); // not attached yet (a short opening): a post runs once attached
         }
         applyWatchLayoutForOrientation(layoutOrientation());
         setResizeMode(PlayerData.instance(this).getResizeMode());

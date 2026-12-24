@@ -1110,6 +1110,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                 UiOptionItem.from(
                         getContext().getString(R.string.add_to_playback_queue),
                         optionItem -> {
+                            playlist.preserveCurrentNextForQueue();
                             mVideo.fromQueue = true;
                             playlist.add(mVideo);
                             if (mCallback != null) {
@@ -1176,6 +1177,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                 UiOptionItem.from(
                         getContext().getString(R.string.play_next),
                         optionItem -> {
+                            playlist.preserveCurrentNextForQueue();
                             mVideo.fromQueue = true;
                             playlist.next(mVideo);
                             if (mCallback != null) {
