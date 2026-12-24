@@ -256,6 +256,7 @@
         <!-- ORVITUBE(ask): Ask about this video (AskSheet), Gemini with the person's own key. -->
         <LinearLayout
             android:id="@+id/mobile_watch_ask"
+            android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
