@@ -7,7 +7,9 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
-## 4.1.5 — January 2027 Patch
+## 4.1.5
+
+> **January 2027 Patch** · `versionCode 40105`
 
 ### What's New
 - **Home Pinned Videos:** Pin any video to a persistent local **Pinned Videos** shelf right on Home.
