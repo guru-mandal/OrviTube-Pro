@@ -309,7 +309,7 @@ public class SponsorBlockData {
                 if (SponsorSegment.CATEGORY_FILLER.equals(segmentCategory)) {
                     mActions.add(SegmentAction.from(segmentCategory, ACTION_DO_NOTHING));
                 } else {
-                    mActions.add(SegmentAction.from(segmentCategory, ACTION_SKIP_WITH_TOAST));
+                    mActions.add(SegmentAction.from(segmentCategory, ACTION_SHOW_DIALOG));
                 }
             }
         }

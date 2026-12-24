@@ -26,9 +26,9 @@ import java.util.TreeMap;
  * YouTube serves both for every video up to 1080p. Above that (1440p, 4K) YouTube only serves
  * VP9 (or AV1), so those rungs are VP9 + Opus muxed into WebM, the same best-video + best-audio
  * merge yt-dlp does, done by the platform's WebM muxer. HDR VP9 ({@code vp09.02}) and AV1 are
- * left out: washed out on SDR screens, and no platform muxer for AV1 before Android 14. When a
- * video has no separate H.264 track at all (rare), the progressive muxed streams (itag 18/22)
- * are offered instead - those need no muxing.
+ * left out of the default selection: HDR looks washed out on SDR screens, and the platform
+ * only muxes AV1 on recent Android releases. Progressive MP4 and SDR VP9 fill missing heights
+ * when the server provides them.
  */
 public final class DownloadOptions {
     private DownloadOptions() {
@@ -36,38 +36,37 @@ public final class DownloadOptions {
 
     public static List<DownloadOption> build(@Nullable List<MediaFormat> adaptiveFormats,
                                              @Nullable List<MediaFormat> urlFormats) {
-        List<DownloadOption> result = new ArrayList<>();
-
+        Map<Integer, DownloadOption> byHeight = new TreeMap<>(Collections.reverseOrder());
         MediaFormat audio = pickAudio(adaptiveFormats);
-        Map<Integer, MediaFormat> videoByHeight = pickVideoRungs(adaptiveFormats);
-
-        if (audio != null && !videoByHeight.isEmpty()) {
-            for (Map.Entry<Integer, MediaFormat> entry : videoByHeight.entrySet()) {
+        if (audio != null) {
+            for (Map.Entry<Integer, MediaFormat> entry : pickVideoRungs(adaptiveFormats).entrySet()) {
                 MediaFormat video = entry.getValue();
-                result.add(new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(video, entry.getKey()),
-                        entry.getKey(), video, audio, sumLengths(video, audio)));
+                int height = entry.getKey();
+                byHeight.put(height, new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(video, height),
+                        height, video, audio, sumLengths(video, audio)));
             }
-        } else {
-            for (MediaFormat progressive : pickProgressive(urlFormats)) {
-                int height = progressive.getHeight();
-                result.add(new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(progressive, height),
+        }
+        // Available formats may be sparse. Keep progressive and WebM alternatives at missing
+        // heights, not just above the tallest MP4. Never invent a stream or a resolution.
+        for (MediaFormat progressive : pickProgressive(urlFormats)) {
+            int height = progressive.getHeight();
+            if (!byHeight.containsKey(height)) {
+                byHeight.put(height, new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(progressive, height),
                         height, progressive, null, sumLengths(progressive, null)));
             }
         }
-
-        // ORVITUBE(4k-download): the VP9 rungs taller than every MP4 one go on top, tallest first.
         MediaFormat opus = pickAudio(adaptiveFormats, null, null, true);
         if (opus != null) {
-            int tallestMp4 = result.isEmpty() ? 0 : result.get(0).height;
-            int at = 0;
             for (Map.Entry<Integer, MediaFormat> entry : pickVideoRungs(adaptiveFormats, true).entrySet()) {
-                if (entry.getKey() > tallestMp4) {
-                    MediaFormat video = entry.getValue();
-                    result.add(at++, new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(video, entry.getKey()),
-                            entry.getKey(), video, opus, sumLengths(video, opus)));
+                int height = entry.getKey();
+                MediaFormat video = entry.getValue();
+                if (!byHeight.containsKey(height)) {
+                    byHeight.put(height, new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(video, height),
+                            height, video, opus, sumLengths(video, opus)));
                 }
             }
         }
+        List<DownloadOption> result = new ArrayList<>(byHeight.values());
 
         if (audio != null) {
             result.add(new DownloadOption(DownloadOption.KIND_AUDIO, null, 0, null, audio,
@@ -103,6 +102,22 @@ public final class DownloadOptions {
                         option.height, video, audio, sumLengths(video, audio)));
             }
         }
+        for (Map.Entry<Integer, MediaFormat> entry : rungs.entrySet()) {
+            int height = entry.getKey();
+            boolean exists = false;
+            for (DownloadOption option : result) {
+                if (option.kind == DownloadOption.KIND_VIDEO && option.height == height) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                MediaFormat video = entry.getValue();
+                result.add(new DownloadOption(DownloadOption.KIND_VIDEO, labelOf(video, height),
+                        height, video, audio, sumLengths(video, audio)));
+            }
+        }
+        result.sort((left, right) -> Integer.compare(right.height, left.height));
         return result;
     }
 
@@ -247,7 +262,7 @@ public final class DownloadOptions {
     /** "vp9" is SDR; HDR VP9 is tagged {@code vp09.02...} and does not match. */
     static boolean isVp9Video(MediaFormat format) {
         return format.getUrl() != null && mimeStartsWith(format, "video/webm")
-                && mimeContains(format, "vp9");
+                && (mimeContains(format, "vp9") || mimeContains(format, "vp09.00"));
     }
 
     /** 8-bit AV1 ({@code av01.0.08M.08}); the HDR tracks are 10-bit ({@code ...M.10...}). */

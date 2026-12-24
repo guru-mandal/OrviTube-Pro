@@ -11610,8 +11610,9 @@ public class MobilePlaybackActivity extends MobileActivity
             if (offline) {
                 mWatchRelatedLabel.setText(R.string.mobile_watch_offline);
                 mWatchRelatedLabel.setVisibility(View.VISIBLE);
-            } else {
-                mWatchRelatedLabel.setVisibility(View.GONE);
+            } else if (!isRelatedHidden()) {
+                mWatchRelatedLabel.setText(R.string.mobile_watch_related_unavailable);
+                mWatchRelatedLabel.setVisibility(View.VISIBLE);
             }
         }
         // Nothing came for this page at all: drop what was held for it (online too - a failed
@@ -14708,10 +14709,11 @@ public class MobilePlaybackActivity extends MobileActivity
         // came from there.
         boolean pill = mActionsRow != null && mActionsRow.isShown();
         View likeIcon = mShorts != null && mShorts.isActive() ? mShorts.likeIcon() : pill ? mPlayerLike : mWatchLikeIcon;
-        if (like && stateAfter == BUTTON_ON) {
-            Burst.play(likeIcon, getColorInt(R.color.mobile_color_primary));
+        View reactionIcon = like ? likeIcon : pill ? mPlayerDislike : mWatchDislikeIcon;
+        if (stateAfter == BUTTON_ON && reactionIcon != null) {
+            Burst.play(reactionIcon, getColorInt(like ? R.color.mobile_color_primary : R.color.mobile_color_on_surface));
         }
-        Motion.pop(like ? likeIcon : pill ? mPlayerDislike : mWatchDislikeIcon);
+        if (reactionIcon != null) Motion.pop(reactionIcon);
         WatchActionFeedback.confirmRating(this, like, stateAfter == BUTTON_ON,
                 undoRating(ratingBefore, ratingAfter));
     }
