@@ -309,7 +309,6 @@
             <!-- ORVITUBE(ask): Ask about this video (AskSheet). -->
             <LinearLayout
                 android:id="@+id/mobile_watch_ask"
-                android:visibility="gone"
                 style="@style/MobileWatchIconPill"
                 android:paddingHorizontal="14dp">
 

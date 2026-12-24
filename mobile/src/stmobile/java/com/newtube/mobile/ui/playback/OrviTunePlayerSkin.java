@@ -564,9 +564,14 @@ public final class OrviTunePlayerSkin {
         initCanvas();
         showOutput();
         View info = mRoot.findViewById(R.id.orvitune_player_info);
-        info.setOnClickListener(null);
-        info.setClickable(false);
-        info.setFocusable(false);
+        info.setClickable(true);
+        info.setFocusable(true);
+        info.setOnClickListener(v -> {
+            showOutput();
+            showDevice(!mShowingDevice);
+            mRoot.removeCallbacks(mRotateBadge);
+            if (isShown() && !mReleased) mRoot.postDelayed(mRotateBadge, 5000);
+        });
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
             android.media.AudioDeviceCallback devices = new android.media.AudioDeviceCallback() {
                 @Override
@@ -1344,8 +1349,8 @@ public final class OrviTunePlayerSkin {
         for (int type : order) {
             if (!activeRouteKnown) {
                 // A connected device is not always the one playing media.
-                if ((type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 26 || type == 27)
-                        && !mAudio.isBluetoothA2dpOn()) continue;
+                // BLE Audio (26/27) may not set legacy isBluetoothA2dpOn().
+                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && !mAudio.isBluetoothA2dpOn()) continue;
                 if ((type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
                         || type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET)
                         && !mAudio.isWiredHeadsetOn()) continue;
@@ -2088,7 +2093,8 @@ public final class OrviTunePlayerSkin {
                     @Override public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e,
                             Object model, @androidx.annotation.NonNull com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
                             boolean first) {
-                        if (!retry && id.equals(mVideoId)) scheduleCoverRetry(video);
+                        // Do not schedule a redundant retry while the error fallback chain is still running;
+                        // total failure is handled in CustomViewTarget.onLoadFailed().
                         return false;
                     }
                     @Override public boolean onResourceReady(@androidx.annotation.NonNull android.graphics.drawable.Drawable d,
@@ -2128,6 +2134,9 @@ public final class OrviTunePlayerSkin {
                     @Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> t) {
                 if (mReleased || !id.equals(mVideoId)) return;
                 mDeliveredCoverId = id;
+                mCoverPrimaryReady = true;
+                if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
+                mArtRetry = null;
                 if (mArtLeaving) mPendingArt = art;
                 else showArt(art);
             }

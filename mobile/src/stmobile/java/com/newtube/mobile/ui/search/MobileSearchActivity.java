@@ -1277,11 +1277,16 @@ public class MobileSearchActivity extends MobileActivity
      */
     private boolean isHistoryShelf(VideoGroup group) {
         if (group.getAction() == VideoGroup.ACTION_REMOVE || group.getAction() == VideoGroup.ACTION_SYNC
-                || mVideos.isEmpty() || group.getVideos() == null || group.getVideos().isEmpty()) {
+                || mVideos.isEmpty() || group.getVideos() == null || group.getVideos().size() < 4) {
+            return false;
+        }
+        // Only drop a distinct titled secondary shelf where every card is already watched;
+        // never drop untitled result pages or small batches that happen to be watched.
+        if (TextUtils.isEmpty(group.getTitle())) {
             return false;
         }
         for (Video video : group.getVideos()) {
-            if (video.percentWatched <= 0) {
+            if (video == null || video.percentWatched <= 0) {
                 return false;
             }
         }

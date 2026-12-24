@@ -162,7 +162,7 @@ public final class MiniPip {
 
     public static boolean preferAudioShortcut(Context context) {
         return context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
-                .getBoolean("pip_audio_shortcut", false);
+                .getBoolean("pip_audio_shortcut", true);
     }
     public static void setPreferAudioShortcut(Context context, boolean enabled) {
         context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)

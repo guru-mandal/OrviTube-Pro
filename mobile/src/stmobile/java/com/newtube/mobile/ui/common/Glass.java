@@ -5,7 +5,7 @@ import android.view.View;
 /** ORVITUBE(glass): wires a {@link GlassView} to the {@link GlassSource} it frosts. */
 public final class Glass {
     private static final String PREFS = "orvitube_app";
-    private static final String KEY_LIQUID = "liquid_glass_opt_in"; // Matte is the default for upgrades too.
+    private static final String KEY_LIQUID = "liquid_glass"; // Matte default for fresh installs; preserve upgraded users' choice.
     private static final String KEY_PLAYER_FROST = "player_frost"; // before Player buttons: read once, as its default
     private static final String KEY_PLAYER_BUTTONS = "player_buttons";
 

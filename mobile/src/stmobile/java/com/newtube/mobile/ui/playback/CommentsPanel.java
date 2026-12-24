@@ -1749,12 +1749,22 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         if (!canVote()) {
             return;
         }
+        final boolean prevLiked = entry.liked;
+        final boolean prevDisliked = entry.disliked;
+        final String prevCount = entry.likeCount;
         setLiked(entry, !entry.liked);
         entry.disliked = false;
         notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
         String key = entry.item.getNestedCommentsKey();
         if (key != null && mService != null) {
-            RxHelper.execute(mService.toggleLikeObserve(key));
+            RxHelper.execute(mService.toggleLikeObserve(key), error -> mActivity.runOnUiThread(() -> {
+                if (!mReleased) {
+                    entry.liked = prevLiked;
+                    entry.disliked = prevDisliked;
+                    entry.likeCount = prevCount;
+                    notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
+                }
+            }));
         }
     }
 
@@ -1764,12 +1774,22 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         if (!canVote()) {
             return;
         }
+        final boolean prevLiked = entry.liked;
+        final boolean prevDisliked = entry.disliked;
+        final String prevCount = entry.likeCount;
         entry.disliked = !entry.disliked;
         setLiked(entry, false);
         notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
         String key = entry.item.getNestedCommentsKey();
         if (key != null && mService != null) {
-            RxHelper.execute(mService.toggleDislikeObserve(key));
+            RxHelper.execute(mService.toggleDislikeObserve(key), error -> mActivity.runOnUiThread(() -> {
+                if (!mReleased) {
+                    entry.liked = prevLiked;
+                    entry.disliked = prevDisliked;
+                    entry.likeCount = prevCount;
+                    notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
+                }
+            }));
         }
     }
 
@@ -2432,6 +2452,11 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
             dismissCommentMenu();
             onReportClicked(entry);
         });
+        if (channelRow.getVisibility() == View.GONE && copyRow.getVisibility() == View.GONE
+                && deleteRow.getVisibility() == View.GONE && editRow.getVisibility() == View.GONE
+                && reportRow.getVisibility() == View.GONE) {
+            return;
+        }
         content.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         frostMenu(content);
         PopupWindow menu = new PopupWindow(content, ViewGroup.LayoutParams.WRAP_CONTENT,

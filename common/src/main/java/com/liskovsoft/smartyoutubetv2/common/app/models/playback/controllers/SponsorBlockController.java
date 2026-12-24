@@ -312,12 +312,28 @@ public class SponsorBlockController extends BasePlayerController {
         }
         clearManualPrompt();
         if (getPlayer().supportsAutoSkipCountdown()) {
+            if (getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) {
+                clearCountdown();
+                List<SponsorSegment> auto = new ArrayList<>();
+                if (mActiveSegments != null) {
+                    for (SponsorSegment segment : mActiveSegments) {
+                        if (autoAction(segment)) auto.add(segment);
+                    }
+                }
+                List<SponsorSegment> foundAuto = findMatchedSegments(positionMs, auto, false);
+                applyActions(foundAuto);
+                if (foundAuto != null && getSponsorBlockData().isDontSkipSegmentAgainEnabled()) {
+                    mActiveSegments.removeAll(foundAuto);
+                }
+                return;
+            }
             if (handleCountdown(positionMs)) return;
             // Ask remains manual; Show/Off remain markers only. No automatic fallback behind the alert.
-            if (getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) return;
             List<SponsorSegment> ask = new ArrayList<>();
-            for (SponsorSegment segment : mActiveSegments) {
-                if (getSponsorBlockData().getAction(segment.getCategory()) == SponsorBlockData.ACTION_SHOW_DIALOG) ask.add(segment);
+            if (mActiveSegments != null) {
+                for (SponsorSegment segment : mActiveSegments) {
+                    if (getSponsorBlockData().getAction(segment.getCategory()) == SponsorBlockData.ACTION_SHOW_DIALOG) ask.add(segment);
+                }
             }
             List<SponsorSegment> found = findMatchedSegments(positionMs, ask, false);
             applyActions(found);
@@ -438,7 +454,7 @@ public class SponsorBlockController extends BasePlayerController {
     }
 
     private void offerMusicSkip(long positionMs) {
-        if (getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) {
+        if (mActiveSegments == null || getPlayer().isInPIPMode() || Utils.isScreenOff(getContext()) || isEmbedPlayer()) {
             clearManualPrompt();
             return;
         }

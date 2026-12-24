@@ -195,14 +195,20 @@ final class CommentComposer {
         }
         View screen = (View) mRoot.getParent();
         screen.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mRoot.getLayoutParams();
             if (column.getWidth() > v.getWidth() * 0.7f) {
+                if (params.width != ViewGroup.LayoutParams.MATCH_PARENT || params.leftMargin != 0) {
+                    params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    params.leftMargin = 0;
+                    params.gravity = Gravity.BOTTOM;
+                    mRoot.setLayoutParams(params);
+                }
                 return;
             }
             int[] at = new int[2];
             int[] origin = new int[2];
             column.getLocationOnScreen(at);
             v.getLocationOnScreen(origin);
-            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mRoot.getLayoutParams();
             int left = at[0] - origin[0];
             if (params.width != column.getWidth() || params.leftMargin != left) {
                 params.width = column.getWidth();
@@ -295,7 +301,7 @@ final class CommentComposer {
             boolean ime = insets.isVisible(WindowInsetsCompat.Type.ime());
             mRoot.removeCallbacks(mCloseWithKeyboard);
             if (!ime && mImeShown) {
-                mRoot.postDelayed(mCloseWithKeyboard, 120); // one keyboard giving way to another is back by then
+                mRoot.postDelayed(mCloseWithKeyboard, 250); // allow emoji/floating keyboard switches to return
             }
             mImeShown |= ime;
             if (!mImeAnimating) {

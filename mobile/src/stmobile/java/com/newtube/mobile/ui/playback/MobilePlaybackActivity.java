@@ -11046,10 +11046,10 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    /** The side-by-side debug install has a separate account session; offer real sign-in, never a bypass. */
+    /** Offer real account sign-in recovery when YouTube explicitly challenges playback. */
     @Override
     public void showBotCheckRequired() {
-        if (!BuildConfig.DEBUG || !getPackageName().endsWith(".debug") || mNoticeView == null) return;
+        if (mNoticeView == null) return;
         mNoticeView.setText(R.string.mobile_debug_playback_signin);
         mNoticeView.setVisibility(View.VISIBLE);
         mNoticeView.setFocusable(true);
@@ -11067,9 +11067,13 @@ public class MobilePlaybackActivity extends MobileActivity
     private void showDebugVerificationDialog() {
         if (isFinishing() || isDestroyed() || mIsInPip) return;
         boolean signed = com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned();
+        boolean debugSideBySide = BuildConfig.DEBUG && getPackageName().endsWith(".debug");
+        CharSequence message = debugSideBySide
+                ? getString(signed ? R.string.mobile_debug_verification_signed_in : R.string.mobile_debug_verification_signed_out)
+                : getString(R.string.mobile_debug_playback_signin);
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
                 .setTitle(R.string.mobile_debug_verification_title)
-                .setMessage(signed ? R.string.mobile_debug_verification_signed_in : R.string.mobile_debug_verification_signed_out)
+                .setMessage(message)
                 .setPositiveButton(R.string.action_signin, (dialog, which) ->
                         com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start())
                 .setNeutralButton(R.string.mobile_debug_verification_retry, (dialog, which) -> {
@@ -13265,8 +13269,8 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
         addFineSpeed(list, current);
+        addFinePitch(list);
         if (orviTuneSong()) { // a song keeps its own controls and speed memory
-            addFinePitch(list);
             content.findViewById(R.id.speed_sheet_more).setVisibility(View.GONE);
         }
 
