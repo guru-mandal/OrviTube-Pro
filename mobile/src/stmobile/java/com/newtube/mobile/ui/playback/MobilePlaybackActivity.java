@@ -299,6 +299,12 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mNoticeView;
     /** ORVITUBE(sponsorblock): "Skip Sponsor" by the fullscreen button (showSkipSegment). */
     private TextView mSkipSegmentPill;
+    private View mAutoSkipCard;
+    private TextView mAutoSkipLabel;
+    private android.widget.ProgressBar mAutoSkipProgress;
+    private TextView mAutoSkipCancel;
+    private TextView mAutoSkipNow;
+    @Nullable private TextView mActiveSkipSegmentPill;
     /** ORVITUBE(issue #417): Open in OrviTune, top right, for a song YouTube Music has. */
     private View mOrviTuneButton;
     private final Runnable mHideSkipSegment = this::hideSkipSegment;
@@ -382,6 +388,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private ImageView mWatchSaveIcon;
     private TextView mWatchSaveLabel;
     private View mWatchDownload;
+    private View mWatchPin;
+    private ImageView mWatchPinIcon;
+    private TextView mWatchPinLabel;
+    private String mDebugVerificationVideo;
     private ImageView mWatchDownloadIcon;
     private TextView mWatchDownloadLabel;
     private ImageView mWatchAvatar;
@@ -849,11 +859,11 @@ public class MobilePlaybackActivity extends MobileActivity
             mShortsNavLit = sShortsNavLit;
             mShortsOpening = true;
             setupShortsNav();
-            ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+            reinsetShorts();
             mVideoArea.postDelayed(() -> { // not a short after all: no bar
                 if (mShortsOpening) {
                     mShortsOpening = false;
-                    ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+                    reinsetShorts();
                 }
             }, 3000);
             slideShort(true, null);
@@ -1304,6 +1314,11 @@ public class MobilePlaybackActivity extends MobileActivity
         mSetupHint = findViewById(R.id.mobile_player_setup_hint);
         mNoticeView = findViewById(R.id.mobile_player_notice);
         mSkipSegmentPill = findViewById(R.id.mobile_player_skip_segment);
+        mAutoSkipCard = findViewById(R.id.mobile_auto_skip_card);
+        mAutoSkipLabel = findViewById(R.id.mobile_auto_skip_label);
+        mAutoSkipProgress = findViewById(R.id.mobile_auto_skip_progress);
+        mAutoSkipCancel = findViewById(R.id.mobile_auto_skip_cancel);
+        mAutoSkipNow = findViewById(R.id.mobile_auto_skip_now);
         mOrviTuneButton = findViewById(R.id.mobile_player_orvitune);
         mOrviTuneButton.setOnClickListener(v -> continueInOrviTune());
         mNextCountdown = new NextCountdown(findViewById(R.id.mobile_next_countdown), this::isPlaying, () -> {
@@ -1424,6 +1439,9 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchSaveIcon = findViewById(R.id.mobile_watch_save_icon);
         mWatchSaveLabel = findViewById(R.id.mobile_watch_save_label);
         mWatchDownload = findViewById(R.id.mobile_watch_download);
+        mWatchPin = findViewById(R.id.mobile_watch_pin);
+        mWatchPinIcon = findViewById(R.id.mobile_watch_pin_icon);
+        mWatchPinLabel = findViewById(R.id.mobile_watch_pin_label);
         mWatchDownloadIcon = findViewById(R.id.mobile_watch_download_icon);
         mWatchDownloadLabel = findViewById(R.id.mobile_watch_download_label);
         mWatchAvatar = findViewById(R.id.mobile_watch_avatar);
@@ -2171,6 +2189,15 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         // Download: the quality picker, or the download's own menu once it is on the device.
+        if (mWatchPin != null) mWatchPin.setOnClickListener(v -> {
+            Video video = getVideo();
+            if (!com.newtube.mobile.ui.common.PinnedVideos.canPin(video)) return;
+            boolean pinned = com.newtube.mobile.ui.common.PinnedVideos.toggle(this, video);
+            Haptics.tick(v);
+            updatePinButton(video);
+            com.newtube.mobile.ui.common.MobileSnackbar.show(this, getString(
+                    pinned ? R.string.mobile_video_pinned : R.string.mobile_video_unpinned));
+        });
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
         mWatchDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
@@ -2298,6 +2325,13 @@ public class MobilePlaybackActivity extends MobileActivity
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
             if (mPortraitFull) { // the landscape fullscreen takes over; upright again is the page
                 mPortraitFull = false;
+                if (mWatchScroll != null) {
+                    // Cancel the vertical fullscreen exit fade so returning to portrait never leaves the page at alpha 0.
+                    mWatchScroll.animate().cancel();
+                    mWatchScroll.animate().setStartDelay(0);
+                    mWatchScroll.setAlpha(1f);
+                    mWatchScroll.setTranslationY(0f);
+                }
                 setResizeMode(PlayerData.instance(this).getResizeMode()); // the pinch's choice again
             }
             if (mAmbient != null) {
@@ -2309,6 +2343,12 @@ public class MobilePlaybackActivity extends MobileActivity
             mVideoArea.setLayoutParams(lp);
             if (mWatchScroll != null) {
                 mWatchScroll.setVisibility(View.GONE);
+                // The upright fullscreen's fade can end after its own reset (setPortraitFull) and leave
+                // the page at alpha 0: upright again, it was black under the video.
+                mWatchScroll.animate().cancel();
+                mWatchScroll.animate().setStartDelay(0);
+                mWatchScroll.setAlpha(1f);
+                mWatchScroll.setTranslationY(0f);
             }
             if (mWatchFab != null && mCommentsSide) {
                 mWatchFab.setVisibility(View.GONE);
@@ -2981,6 +3021,7 @@ public class MobilePlaybackActivity extends MobileActivity
     protected void onResume() {
         super.onResume();
         WatchLook.arrangeWatchButtons(this); // a new order from Settings > Player buttons, the activity kept
+        updatePinButton(getVideo());
         if (mOrviTune != null && mOrviTune.isShown() && !MiniPlayerBridge.isActive()
                 && mOrviTune.stale(this)) {
             updateOrviTune(getVideo()); // ORVITUNE: back from Customize with another Player style
@@ -3012,7 +3053,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mIsResumed = true;
         applyAmbientSetting(); // ORVITUBE(ambient): the Settings switch, read on every resume
         if (isShortsMode()) { // ORVITUBE(issue #672): back from Settings with edge to edge switched
-            ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+            reinsetShorts();
             setResizeMode(PlayerData.instance(this).getResizeMode());
         }
         if (mControlsVisible && !isPlayerSheetShown()) {
@@ -4195,6 +4236,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // slid left of fullscreen (and its chevron outside portrait) and the speed / quality pills.
         setMargins(mSkipSegmentPill, 0, 0, right + dp(12), bottom + lift
                 + getResources().getDimensionPixelSize(R.dimen.mobile_player_bottom_row_margin) + dp(8));
+        setMargins(mAutoSkipCard, left + dp(12), 0, right + dp(12), bottom + lift + dp(56));
         mSkipClearOfControls = dp(inline ? 44 : 84) + pillsWidth;
         placeSkipSegment(false);
     }
@@ -4792,7 +4834,16 @@ public class MobilePlaybackActivity extends MobileActivity
                     buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
                             R.string.mobile_player_next)));
         } else {
-            builder.setActions(java.util.Arrays.asList(buildAudioOnlyAction(), buildPlayPauseAction()));
+            java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
+            boolean all = getMaxNumPictureInPictureActions() >= 4;
+            boolean audioFirst = MiniPip.preferAudioShortcut(this);
+            if (all || audioFirst) actions.add(buildAudioOnlyAction());
+            if (all || !audioFirst) actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
+                    R.string.mobile_player_previous));
+            actions.add(buildPlayPauseAction());
+            actions.add(buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
+                    R.string.mobile_player_next));
+            builder.setActions(actions);
         }
 
         // Android 12+ gesture navigation does NOT deliver onUserLeaveHint in time for the home
@@ -5191,7 +5242,8 @@ public class MobilePlaybackActivity extends MobileActivity
         // pushed twice each. Only a new play/pause icon or shape is worth a push there.
         if (mIsInPip) {
             String shown = (mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded)
-                    + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive());
+                    + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive())
+                    + "/" + MiniPip.preferAudioShortcut(this);
             if (shown.equals(mPipParamsShown)) {
                 return;
             }
@@ -5271,7 +5323,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mIsInPip = isInPictureInPictureMode;
         // ORVITUBE(shorts-pip): drop the nav band and top pin, or the short sat in the window's top part over its blur.
-        ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
+        reinsetShorts();
         if (isInPictureInPictureMode && mMoreVideos != null) {
             mMoreVideos.hide(); // the PiP window shows only the video
         }
@@ -6693,8 +6745,6 @@ public class MobilePlaybackActivity extends MobileActivity
             addMenuRow(content, sheet, R.drawable.ic_player_transcript, R.string.mobile_transcript,
                     null, true, this::showTranscriptSheet);
         }
-        // ORVITUBE(ask): Ask about this video, here for Shorts too (their ⋮ opens this sheet).
-        addMenuRow(content, sheet, R.drawable.ic_watch_ask, R.string.mobile_ask_title, null, true, this::showAskSheet);
         // Speed: the native preset sheet; the exhaustive TV dialog nests behind its "More speeds".
         addMenuRow(content, sheet, R.drawable.ic_player_speed, R.string.mobile_player_speed,
                 currentSpeedLabel(), true, this::showSpeedSheet);
@@ -8950,6 +9000,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchScroll.postDelayed(() -> {
                 if (mPortraitFull && mWatchScroll != null) {
                     mWatchScroll.setVisibility(View.GONE);
+                    mWatchScroll.animate().cancel(); // its last frame may still be due: alpha 0 again
                     mWatchScroll.setAlpha(1f);
                     mWatchScroll.setTranslationY(0f);
                 }
@@ -9353,7 +9404,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mShortsNav == null) { // first layout (or a new height): re-place everything over the real pill
             pill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (b - t != ob - ot) {
-                    ViewCompat.requestApplyInsets((View) v.getParent());
+                    reinsetShorts();
                 }
             });
         }
@@ -9413,6 +9464,24 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
+    /**
+     * Places the short, its text and the tab bar again. Up to Android 10 the fitted window keeps
+     * insets, so requesting an insets pass alone never reached the overlay.
+     */
+    private void reinsetShorts() {
+        View overlay = findViewById(R.id.mobile_shorts_overlay);
+        if (overlay == null) {
+            return;
+        }
+        ViewCompat.requestApplyInsets(overlay);
+        overlay.post(() -> {
+            WindowInsetsCompat now = ViewCompat.getRootWindowInsets(overlay);
+            if (now != null) {
+                ViewCompat.dispatchApplyWindowInsets(overlay, now);
+            }
+        });
+    }
+
     /** Re-lays the video box and its fill for the current shorts state. */
     private void applyShortsLayout() {
         refreshContentInsets(); // edge to edge while a short fills the screen
@@ -9423,6 +9492,8 @@ public class MobilePlaybackActivity extends MobileActivity
         WindowInsetsCompat now = overlay != null ? ViewCompat.getRootWindowInsets(overlay) : null;
         if (now != null) {
             ViewCompat.dispatchApplyWindowInsets(overlay, now);
+        } else if (overlay != null) {
+            reinsetShorts(); // not attached yet (a short opening): a post runs once attached
         }
         applyWatchLayoutForOrientation(layoutOrientation());
         setResizeMode(PlayerData.instance(this).getResizeMode());
@@ -10983,6 +11054,9 @@ public class MobilePlaybackActivity extends MobileActivity
         }
 
         boolean show = message != null && !message.isEmpty();
+        mNoticeView.setOnClickListener(null);
+        mNoticeView.setClickable(false);
+        mNoticeView.setFocusable(false);
         mNoticeView.setText(show ? message : null);
         mNoticeView.setVisibility(show ? View.VISIBLE : View.GONE);
         syncPlayPauseWithSpinner(); // with a notice up, play is the retry: never hide it
@@ -10992,6 +11066,44 @@ public class MobilePlaybackActivity extends MobileActivity
             // only runs during steady playback.
             showControls(true);
         }
+    }
+
+    /** Offer real account sign-in recovery when YouTube explicitly challenges playback. */
+    @Override
+    public void showBotCheckRequired() {
+        if (mNoticeView == null) return;
+        mNoticeView.setText(R.string.mobile_debug_playback_signin);
+        mNoticeView.setVisibility(View.VISIBLE);
+        mNoticeView.setFocusable(true);
+        mNoticeView.setClickable(true);
+        mNoticeView.setOnClickListener(v -> showDebugVerificationDialog());
+        syncPlayPauseWithSpinner();
+        Video video = getVideo();
+        if (video != null && !TextUtils.equals(mDebugVerificationVideo, video.videoId)
+                && mIsResumed && !mIsInPip && !isFinishing() && !isDestroyed()) {
+            mDebugVerificationVideo = video.videoId;
+            showDebugVerificationDialog();
+        }
+    }
+
+    private void showDebugVerificationDialog() {
+        if (isFinishing() || isDestroyed() || mIsInPip) return;
+        boolean signed = com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned();
+        boolean debugSideBySide = BuildConfig.DEBUG && getPackageName().endsWith(".debug");
+        CharSequence message = debugSideBySide
+                ? getString(signed ? R.string.mobile_debug_verification_signed_in : R.string.mobile_debug_verification_signed_out)
+                : getString(R.string.mobile_debug_playback_signin);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(R.string.mobile_debug_verification_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.action_signin, (dialog, which) ->
+                        com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start())
+                .setNeutralButton(R.string.mobile_debug_verification_retry, (dialog, which) -> {
+                    if (mPresenter != null && mNoticeView != null && mNoticeView.getVisibility() == View.VISIBLE) {
+                        mPresenter.onPlayClicked();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     /**
@@ -11043,15 +11155,48 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     @Override
+    public boolean supportsAutoSkipCountdown() { return true; }
+
+    @Override
+    public boolean showAutoSkipCountdown(String category, int seconds, Runnable cancel, Runnable skip) {
+        if (mAutoSkipCard == null || !mIsResumed || mIsInPip || isInPictureInPictureMode()
+                || (mOrviTune != null && mOrviTune.isShown()) || MiniPlayerBridge.isActive()) {
+            hideAutoSkipCountdown();
+            return false;
+        }
+        String label = getString(R.string.mobile_auto_skip_countdown, category, seconds);
+        if (!label.contentEquals(mAutoSkipLabel.getText())) mAutoSkipLabel.setText(label);
+        mAutoSkipProgress.setMax(com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData.instance(this).getAutoSkipCountdownSeconds());
+        mAutoSkipProgress.setProgress(seconds);
+        mAutoSkipCancel.setOnClickListener(v -> cancel.run());
+        mAutoSkipNow.setOnClickListener(v -> skip.run());
+        mAutoSkipCard.setVisibility(View.VISIBLE);
+        return true;
+    }
+
+    @Override
+    public void hideAutoSkipCountdown() {
+        if (mAutoSkipCard != null) {
+            mAutoSkipCard.setVisibility(View.GONE);
+            mAutoSkipCancel.setOnClickListener(null);
+            mAutoSkipNow.setOnClickListener(null);
+        }
+    }
+
+    @Override
     public boolean showSkipSegment(String category, Runnable skip, long timeoutMs) {
         if (mSkipSegmentPill == null || isInPictureInPictureMode() || (mShorts != null && mShorts.isActive())) {
             return false;
         }
-        mSkipSegmentPill.setText(R.string.mobile_player_skip_segment);
-        mSkipSegmentPill.setOnClickListener(v -> skip.run());
-        mSkipSegmentPill.setVisibility(View.VISIBLE);
-        mSkipSegmentPill.removeCallbacks(mHideSkipSegment);
-        mSkipSegmentPill.postDelayed(mHideSkipSegment, Math.max(timeoutMs, 3_000));
+        TextView pill = mOrviTune != null && mOrviTune.isShown()
+                ? mOrviTune.segmentSkipPill() : mSkipSegmentPill;
+        if (mActiveSkipSegmentPill != pill) hideSkipSegment();
+        mActiveSkipSegmentPill = pill;
+        pill.setText(R.string.mobile_player_skip_segment);
+        pill.setOnClickListener(v -> skip.run());
+        pill.setVisibility(View.VISIBLE);
+        pill.removeCallbacks(mHideSkipSegment);
+        pill.postDelayed(mHideSkipSegment, Math.max(timeoutMs, 3_000));
         return true;
     }
 
@@ -11085,6 +11230,12 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public void hideSkipSegment() {
+        if (mActiveSkipSegmentPill != null) {
+            mActiveSkipSegmentPill.removeCallbacks(mHideSkipSegment);
+            mActiveSkipSegmentPill.setOnClickListener(null);
+            mActiveSkipSegmentPill.setVisibility(View.GONE);
+            mActiveSkipSegmentPill = null;
+        }
         if (mSkipSegmentPill != null) {
             mSkipSegmentPill.removeCallbacks(mHideSkipSegment);
             mSkipSegmentPill.setVisibility(View.GONE);
@@ -11485,8 +11636,9 @@ public class MobilePlaybackActivity extends MobileActivity
             if (offline) {
                 mWatchRelatedLabel.setText(R.string.mobile_watch_offline);
                 mWatchRelatedLabel.setVisibility(View.VISIBLE);
-            } else {
-                mWatchRelatedLabel.setVisibility(View.GONE);
+            } else if (!isRelatedHidden()) {
+                mWatchRelatedLabel.setText(R.string.mobile_watch_related_unavailable);
+                mWatchRelatedLabel.setVisibility(View.VISIBLE);
             }
         }
         // Nothing came for this page at all: drop what was held for it (online too - a failed
@@ -12238,14 +12390,15 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /**
      * A still finger on the video passed the long-press timeout: play at 2x until it lifts. Only
-     * over local, non-live playback that is playing and slower than that; the controls step aside
+     * over local playback (live only behind its edge) that is playing and slower than that; the controls step aside
      * like YouTube's and a pill says what is happening.
      */
     private boolean beginHoldSpeed() {
         Video video = getVideo();
         if (mExoPlayerController == null || mPlayer == null || mIsEnded || mIsInPip || mScrubbing
                 || (mCastSessionManager != null && mCastSessionManager.isConnected())
-                || (video != null && video.isLive)
+                || (video != null && video.isLive
+                        && getDurationMs() - mExoPlayerController.getPositionMs() <= LIVE_EDGE_THRESHOLD_MS)
                 || !mExoPlayerController.getPlayWhenReady()
                 || mExoPlayerController.getSpeed() >= HOLD_SPEED) {
             return false;
@@ -13138,8 +13291,8 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
         addFineSpeed(list, current);
-        addFinePitch(list);
-        if (orviTuneSong()) { // the TV list sets the videos' speed memory; a song keeps its own
+        if (orviTuneSong()) { // a song keeps its own controls and speed memory
+            addFinePitch(list);
             content.findViewById(R.id.speed_sheet_more).setVisibility(View.GONE);
         }
 
@@ -13498,6 +13651,14 @@ public class MobilePlaybackActivity extends MobileActivity
         @Override
         public void onCommentVideoLink(String videoId) {
             onRelatedClicked(Video.from(videoId));
+        }
+
+        @Override
+        public void onCommentAuthor(String handle) {
+            if (!isShortsMode()) { // as openCurrentChannel: a short stays behind the channel
+                MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
+            }
+            ChannelPresenter.instance(MobilePlaybackActivity.this).openChannel(handle);
         }
 
         @Override
@@ -14465,7 +14626,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     /** The label gives way to the app's mark (collapsed), or comes back, the pill resizing between. */
     private void morphSubscribe(boolean collapsed) {
-        if (collapsed == mSubscribeCollapsed || mSubscribeIcon == null) {
+        if (mWatchCompact || collapsed == mSubscribeCollapsed || mSubscribeIcon == null) {
             return;
         }
         mSubscribeCollapsed = collapsed;
@@ -14574,10 +14735,11 @@ public class MobilePlaybackActivity extends MobileActivity
         // came from there.
         boolean pill = mActionsRow != null && mActionsRow.isShown();
         View likeIcon = mShorts != null && mShorts.isActive() ? mShorts.likeIcon() : pill ? mPlayerLike : mWatchLikeIcon;
-        if (like && stateAfter == BUTTON_ON) {
-            Burst.play(likeIcon, getColorInt(R.color.mobile_color_primary));
+        View reactionIcon = like ? likeIcon : pill ? mPlayerDislike : mWatchDislikeIcon;
+        if (stateAfter == BUTTON_ON && reactionIcon != null) {
+            Burst.play(reactionIcon, getColorInt(like ? R.color.mobile_color_primary : R.color.mobile_color_on_surface));
         }
-        Motion.pop(like ? likeIcon : pill ? mPlayerDislike : mWatchDislikeIcon);
+        if (reactionIcon != null) Motion.pop(reactionIcon);
         WatchActionFeedback.confirmRating(this, like, stateAfter == BUTTON_ON,
                 undoRating(ratingBefore, ratingAfter));
     }
@@ -14673,7 +14835,7 @@ public class MobilePlaybackActivity extends MobileActivity
             // NEWTUBE(icons): filled while on, outlined while off, both in the text colour - the
             // CC button's language. A red tint on the active thumb broke the no-tints rule.
             int icon = on ? R.drawable.ic_watch_thumb_up : R.drawable.ic_watch_thumb_up_outline;
-            mWatchLikeIcon.setImageResource(icon);
+            mWatchLikeIcon.setImageResource(on ? R.drawable.ic_watch_mono_like : R.drawable.ic_watch_mono_like_outline);
             if (mPlayerLike != null) {
                 mPlayerLike.setImageResource(icon);
             }
@@ -14686,7 +14848,7 @@ public class MobilePlaybackActivity extends MobileActivity
             showLikeCount(false); // Shorts mirrors it
         } else if (buttonId == R.id.action_thumbs_down && mWatchDislikeIcon != null) {
             int icon = on ? R.drawable.ic_watch_thumb_down : R.drawable.ic_watch_thumb_down_outline;
-            mWatchDislikeIcon.setImageResource(icon);
+            mWatchDislikeIcon.setImageResource(on ? R.drawable.ic_watch_mono_dislike : R.drawable.ic_watch_mono_dislike_outline);
             if (mPlayerDislike != null) {
                 mPlayerDislike.setImageResource(icon);
             }
@@ -14698,7 +14860,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mSubtitlesButton.setImageResource(on ? R.drawable.ic_player_cc : R.drawable.ic_player_cc_off);
         } else if (buttonId == R.id.action_playlist_add && mWatchSaveIcon != null) {
             // In at least one playlist -> check glyph + "Saved", like YouTube's filled Save.
-            mWatchSaveIcon.setImageResource(on ? R.drawable.ic_mobile_check : R.drawable.ic_player_playlist_add);
+            mWatchSaveIcon.setImageResource(on ? R.drawable.ic_mobile_check : R.drawable.ic_watch_mono_save);
             if (mWatchSaveLabel != null) {
                 mWatchSaveLabel.setText(on ? R.string.mobile_watch_saved : R.string.mobile_watch_save);
             }
@@ -14798,7 +14960,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 return;
             }
             int icon = item != null && item.isDone() ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_download;
-            mWatchDownloadIcon.setImageResource(icon);
+            mWatchDownloadIcon.setImageResource(item != null && item.isDone() ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_mono_download);
             mPlayerDownload.setImageResource(icon);
             if (item != null && item.isDone()) {
                 mWatchDownloadLabel.setText(R.string.mobile_download_pill_downloaded);
@@ -14843,6 +15005,19 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /** ORVITUBE(music): the Music pill shows for videos YouTube Music has, and only those. */
+    private void updatePinButton(@Nullable Video video) {
+        if (mWatchPin == null) return;
+        boolean available = com.newtube.mobile.ui.common.PinnedVideos.canPin(video);
+        mWatchPin.setVisibility(available && WatchLook.isShown(this, "mobile_watch_pin") ? View.VISIBLE : View.GONE);
+        boolean pinned = available && com.newtube.mobile.ui.common.PinnedVideos.contains(this, video.videoId);
+        mWatchPinIcon.setImageResource(pinned ? R.drawable.ic_watch_pin_filled : R.drawable.ic_watch_pin_outline);
+        mWatchPin.setSelected(pinned);
+        int label = pinned ? R.string.mobile_unpin_video : R.string.mobile_pin_video;
+        mWatchPin.setContentDescription(getString(label));
+        mWatchPinIcon.setContentDescription(getString(label));
+        mWatchPinLabel.setText(label);
+    }
+
     private void updateMusicPill(@Nullable Video video) {
         String videoId = video != null ? video.videoId : null;
         if (mWatchMusic == null || Helpers.equals(videoId, mMusicPillVideoId)) {
@@ -15983,6 +16158,7 @@ public class MobilePlaybackActivity extends MobileActivity
             maybeShowLoadingStill(item);
             showAudioCover(item); // ORVITUBE(audio-only): the next video's thumbnail
             updateMusicPill(item);
+            updatePinButton(item);
             updateOrviTune(item);
         });
 

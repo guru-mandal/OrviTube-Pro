@@ -50,7 +50,13 @@ final class BrowseTopBar {
      * (on resume: Settings may have changed either).
      */
     void syncMark(Activity activity) {
-        com.newtube.mobile.ui.common.AppIcon.show((ImageView) mMark, true);
+        // Keep custom icon picks; the default Home switch uses the current launcher brand.
+        if (com.newtube.mobile.ui.common.AppIcon.DEFAULT.equals(
+                com.newtube.mobile.ui.common.AppIcon.current(activity))) {
+            ((ImageView) mMark).setImageResource(R.drawable.ic_orvitube_home_core);
+        } else {
+            com.newtube.mobile.ui.common.AppIcon.show((ImageView) mMark, true);
+        }
         show(mSubScreen, mSubTitle);
     }
 

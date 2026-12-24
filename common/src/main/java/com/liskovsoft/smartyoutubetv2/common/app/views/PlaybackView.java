@@ -25,6 +25,9 @@ public interface PlaybackView extends PlayerManager {
      */
     default void showPlaybackNotice(String message) {}
 
+    /** An explicit verification challenge: a client may offer legitimate account sign-in. */
+    default void showBotCheckRequired() {}
+
     /**
      * ORVITUBE(up-next): the video ended and autoplay is about to open {@code next} (null while the
      * suggestions are still loading). Return true to hold the advance behind the view's own
@@ -63,6 +66,11 @@ public interface PlaybackView extends PlayerManager {
     default boolean showChapterPill(String title, Runnable next) {
         return false;
     }
+
+    /** Mobile foreground-only warning before the controller performs an automatic seek. */
+    default boolean supportsAutoSkipCountdown() { return false; }
+    default boolean showAutoSkipCountdown(String category, int seconds, Runnable cancel, Runnable skip) { return false; }
+    default void hideAutoSkipCountdown() {}
 
     /** ORVITUBE(sponsorblock): take the skip pill down (skipped, or the segment is over). */
     default void hideSkipSegment() {}

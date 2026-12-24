@@ -344,7 +344,12 @@ final class LyricsSources {
         }
         String ttml = new JSONObject(get("https://lyrics.paxsenix.org/apple-music/lyrics?id=" + enc(id) + "&ttml=true"))
                 .optString("content");
-        return ttml.isEmpty() ? null : enough(Lyrics.parseTtml(ttml, query.title, query.artist, "PaxSenix"));
+        if (ttml.isEmpty()) return null;
+        Lyrics lyrics = enough(Lyrics.parseTtml(ttml, query.title, query.artist, "PaxSenix"));
+        if (lyrics == null) return null;
+        if (query.seconds > 0 && bestOff > Lyrics.SAME_LENGTH_S) return lyrics.untimed();
+        lyrics.sameLength = query.seconds > 0 && bestOff <= Lyrics.SAME_LENGTH_S;
+        return lyrics;
     }
 
     /** The developer token Apple's own web player carries, found in its main script; kept for the session. */

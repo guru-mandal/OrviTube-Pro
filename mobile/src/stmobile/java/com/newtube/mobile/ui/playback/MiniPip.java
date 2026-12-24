@@ -27,7 +27,8 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -159,6 +160,15 @@ public final class MiniPip {
         return false;
     }
 
+    public static boolean preferAudioShortcut(Context context) {
+        return context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
+                .getBoolean("pip_audio_shortcut", false);
+    }
+    public static void setPreferAudioShortcut(Context context, boolean enabled) {
+        context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
+                .edit().putBoolean("pip_audio_shortcut", enabled).apply();
+    }
+
     /** Re-arm (or disarm) the window's auto-enter and refresh the PiP window's action. */
     public void update() {
         if (!supported(mHost)) {
@@ -166,7 +176,7 @@ public final class MiniPip {
         }
         boolean playing = canFloat();
         Rational aspect = aspect();
-        String shown = playing + "|" + aspect + "|" + mPinned;
+        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost);
         if (shown.equals(mShown)) {
             return;
         }
@@ -395,9 +405,18 @@ public final class MiniPip {
 
     @RequiresApi(Build.VERSION_CODES.O)
     private PictureInPictureParams params(boolean autoEnter, Rational aspect) {
+        List<RemoteAction> actions = new ArrayList<>();
+        boolean all = mHost.getMaxNumPictureInPictureActions() >= 4;
+        boolean audioFirst = preferAudioShortcut(mHost);
+        if (all || audioFirst) actions.add(audioOnly());
+        if (all || !audioFirst) actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+                R.drawable.ic_player_previous, R.string.mobile_player_previous));
+        actions.add(playPause());
+        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
+                R.drawable.ic_player_next, R.string.mobile_player_next));
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)
-                .setActions(Arrays.asList(audioOnly(), playPause()));
+                .setActions(actions);
         // The window grows out of the video inside the card (the frame is fitted to the video's
         // shape): a hint whose aspect matches the window's gives the clean shrink, not a crossfade.
         View video = mCard.findViewById(R.id.mobile_mini_player_frame);
@@ -447,6 +466,15 @@ public final class MiniPip {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new RemoteAction(Icon.createWithResource(mHost,
                 playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play), label, label, toggle);
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private RemoteAction transport(String action, int requestCode, int iconRes, int labelRes) {
+        String label = mHost.getString(labelRes);
+        PendingIntent intent = PendingIntent.getBroadcast(mHost, requestCode,
+                new Intent(action).setPackage(mHost.getPackageName()),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new RemoteAction(Icon.createWithResource(mHost, iconRes), label, label, intent);
     }
 
     /** Headphones: the player turns audio-only (its own receiver), this window goes behind Home. */

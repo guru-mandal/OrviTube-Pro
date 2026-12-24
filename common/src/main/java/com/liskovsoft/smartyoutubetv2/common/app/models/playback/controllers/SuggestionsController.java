@@ -703,6 +703,25 @@ public class SuggestionsController extends BasePlayerController {
         mMetadataFetchVideoId = video.videoId;
         observable = mediaItemService().getMetadataObserve(video.videoId, video.getPlaylistId(), video.playlistIndex, video.playlistParams);
 
+        // A guest /next response can contain the header but no related rows. Retry once with
+        // the normal video-only request, on the same account/session. Preserve playlist context,
+        // child-mode choices and verification errors; do not loop on an empty response.
+        if (sEagerSuggestionsEnabled && !video.hasPlaylist() && !video.isRemote && !video.isLive
+                && !video.isUpcoming && !getPlayerTweaksData().isSuggestionsDisabled()
+                && !GeneralData.instance(getContext()).isChildModeEnabled()) {
+            observable = observable.flatMap(metadata -> {
+                List<MediaGroup> rows = metadata.getSuggestions();
+                if (rows != null) {
+                    for (MediaGroup row : rows) {
+                        if (row != null && !row.isEmpty()) return Observable.just(metadata);
+                    }
+                }
+                return Observable.defer(() -> mediaItemService().getMetadataObserve(video.videoId))
+                        .defaultIfEmpty(metadata)
+                        .onErrorReturnItem(metadata);
+            });
+        }
+
         Disposable metadataAction = observable
                 .subscribe(
                         callback::onMetadata,

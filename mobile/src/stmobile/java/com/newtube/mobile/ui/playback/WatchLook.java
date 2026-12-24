@@ -64,7 +64,7 @@ public final class WatchLook {
     // ORVITUBE(issue #597): the gear menu's rows, by label, for videos and for Shorts each. "More" has no
     // switch, so the sheet is never empty.
     public static final int[] VIDEO_MENU = {R.string.mobile_player_quality, R.string.mobile_player_audio_track,
-            R.string.mobile_player_subtitles, R.string.mobile_transcript, R.string.mobile_ask_title,
+            R.string.mobile_player_subtitles, R.string.mobile_transcript,
             R.string.mobile_player_speed, R.string.mobile_settings_equalizer, R.string.mobile_settings_volume_boost,
             R.string.mobile_player_autoplay, R.string.mobile_player_sleep_timer, R.string.mobile_player_pip,
             R.string.mobile_settings_ambient};
@@ -81,7 +81,7 @@ public final class WatchLook {
     public static final String KEY_ORDER = "watch_button_order";
     /** Layout id names, in the layouts' own order; Like stands for its Like / Dislike pill. */
     public static final String[] WATCH_BUTTONS = {"mobile_watch_like", "mobile_watch_save", "mobile_watch_share",
-            "mobile_watch_ask", "mobile_watch_music", "mobile_watch_download"};
+            "mobile_watch_music", "mobile_watch_download", "mobile_watch_pin"};
 
     public static java.util.List<String> watchOrder(Context context) {
         return order(context, KEY_ORDER, WATCH_BUTTONS);
@@ -121,6 +121,10 @@ public final class WatchLook {
         if (save == null || !(save.getParent() instanceof android.view.ViewGroup)) return;
         android.view.ViewGroup row = (android.view.ViewGroup) save.getParent();
         java.util.List<android.view.View> chips = new java.util.ArrayList<>();
+        boolean matte = com.newtube.mobile.ui.common.NavStyle.isAurora(activity)
+                && !com.newtube.mobile.ui.common.Glass.isLiquid(activity);
+        android.view.View comments = activity.findViewById(R.id.mobile_watch_comments_entry);
+        if (comments != null) comments.setBackgroundResource(matte ? R.drawable.bg_watch_matte_card : R.drawable.bg_watch_card);
         for (String name : watchOrder(activity)) {
             android.view.View v = activity.findViewById(activity.getResources().getIdentifier(name, "id", activity.getPackageName()));
             while (v != null && v.getParent() != row) {
@@ -128,16 +132,36 @@ public final class WatchLook {
             }
             if (v != null && !chips.contains(v)) {
                 chips.add(v);
+                // Inset backgrounds report their own padding; swapping the theme must not collapse
+                // an action chip down to its bare icon, or change the layout when revisiting Settings.
+                int start = v.getPaddingStart(), top = v.getPaddingTop();
+                int end = v.getPaddingEnd(), bottom = v.getPaddingBottom();
+                v.setBackgroundResource(matte ? R.drawable.bg_watch_matte_action : R.drawable.mobile_watch_pill_bg_touch);
+                v.setPaddingRelative(start, top, end, bottom);
+                v.setMinimumHeight(dp(activity, 60)); // 48dp visible surface + 6dp inset on either edge
+                v.setMinimumWidth(dp(activity, 48));
+                if (v instanceof android.widget.LinearLayout) {
+                    ((android.widget.LinearLayout) v).setGravity(android.view.Gravity.CENTER);
+                }
+                if ("mobile_watch_like".equals(name)) {
+                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_like), activity);
+                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_dislike), activity);
+                } else {
+                    // Compact mode is icon-only unless a running download exposes its status label.
+                    // Keep the explicit minimum even if the previous theme's inset had no side padding.
+                    v.setPaddingRelative(Math.max(start, dp(activity, 12)), top,
+                            Math.max(end, dp(activity, 12)), bottom);
+                }
                 // #400: a button hidden in Settings > Player buttons. Music and Download come and go
                 // with the video, so their own code checks isShown too.
                 if (!isShown(activity, name)) v.setVisibility(android.view.View.GONE);
-                else if (!"mobile_watch_music".equals(name) && !"mobile_watch_download".equals(name)) {
+                else if (!"mobile_watch_music".equals(name) && !"mobile_watch_download".equals(name) && !"mobile_watch_pin".equals(name)) {
                     v.setVisibility(android.view.View.VISIBLE);
                 }
             }
         }
         if (chips.size() < 2) return;
-        int first = margin(row.getChildAt(0)), rest = margin(row.getChildAt(1));
+        int first = margin(row.getChildAt(0)), rest = dp(activity, 8);
         for (android.view.View chip : chips) {
             row.removeView(chip);
             row.addView(chip);
@@ -147,6 +171,22 @@ public final class WatchLook {
             if (chip.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
                 ((android.view.ViewGroup.MarginLayoutParams) chip.getLayoutParams()).setMarginStart(i == 0 ? first : rest);
             }
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(context.getResources().getDisplayMetrics().density * value);
+    }
+
+    private static void sizeRatingHalf(android.view.View half, Context context) {
+        if (half == null) return;
+        half.setMinimumHeight(dp(context, 60));
+        half.setMinimumWidth(dp(context, 48));
+        // Retain count and custom icon while giving both halves independently usable tap targets.
+        half.setPaddingRelative(dp(context, 12), half.getPaddingTop(),
+                dp(context, 12), half.getPaddingBottom());
+        if (half instanceof android.widget.LinearLayout) {
+            ((android.widget.LinearLayout) half).setGravity(android.view.Gravity.CENTER);
         }
     }
 

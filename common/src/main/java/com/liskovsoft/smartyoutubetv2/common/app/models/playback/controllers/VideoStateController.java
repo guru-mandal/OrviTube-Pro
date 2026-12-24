@@ -804,7 +804,10 @@ public class VideoStateController extends BasePlayerController {
             return;
         }
 
-        getPlayer().setPitch(getPlayerData().getPitch());
+        // ORVITUBE: with Natural voice off the pitch is the speed. The saved pitch used to play over a
+        // video's first second, until its setSpeed dropped it: Shorts began with a high-pitched blip.
+        getPlayer().setPitch(getPlayerTweaksData().isAudioTimeStretchingEnabled()
+                ? getPlayerData().getPitch() : getPlayer().getSpeed());
     }
 
     private void restoreFormats() {

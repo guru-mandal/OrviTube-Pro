@@ -7,6 +7,40 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
+## 4.1.5
+
+> **January 2027 Patch** · `versionCode 40105`
+
+### What's New
+- **Home Pinned Videos:** Pin any video to a persistent local **Pinned Videos** shelf right on Home.
+- **PiP transport controls:** System PiP now includes **Previous, Play/Pause, and Next** by default on 3-action devices (all four controls including Audio-only on 4-action devices). Swap Previous for the Audio-only shortcut anytime in **Settings → Playback → PiP audio shortcut**.
+- **SponsorBlock auto-skip countdown:** Foreground videos show a cancellable countdown warning (`2–5s`) before auto-skipping, while **PiP, screen-off, and embedded** playback continue auto-skipping seamlessly. Music playback keeps manual tap-to-skip only.
+- **More comment actions & reply thread lines:** Dislike comments, open a commenter's channel, copy comment text, report comments (via Web Sign-In), and follow conversations with optional **thread lines** on replies.
+- **Long playlists & gliding Play All pill:** Playlists with over 100 videos now load completely, paired with a compact header and a gliding **Play all** pill as you scroll.
+- **Orvi Core branding & Matte default:** Matching Orvi Core launcher and notification icons (alternate icons retained) and **Matte** styling as the default for fresh installs while preserving existing Liquid Glass opt-in preferences.
+- **Kinetic download cards:** Updated download progress overlays with segmented progress indicators and improved fallback resolution selection (progressive MP4 & SDR VP9).
+
+### Improvements
+- **OrviTune floating album badge:** Single circular badge with live progress ring — tap to play/pause, long-press to open OrviTune, and drag to dismiss.
+- **OrviTune audio quality badge:** Centered between the seek bar and transport controls; auto-alternates between format and output device every `5s`, **tap anytime to toggle immediately**, and improved **BLE Audio** detection.
+- **Artwork, lyrics & transitions:** Sharper album covers with no redundant retries after fallback loads, upcoming cover prefetch, duration-aware synced lyrics with immediate seek highlight and concurrent request sharing, and earlier next-song audio preparation.
+- **Radio & performance:** Personalized automatic radio based on recent history (preserving manual queues/playlists), reduced queue lookups, off-main-thread cache warm-up, and fewer speculative Shorts thumbnail decodes on low-RAM / Battery Saver devices.
+- **Shared theme polish:** OrviTune glass controls and standard player circles follow the selected dock tint and theme; dock automatically hides on Settings screens while music keeps playing.
+- **Cleaner controls:** Removed **Ask AI** and its Gemini API key setting from the watch page, fullscreen, player menu, and Settings. Independent **Pitch** slider stays in OrviTune songs only.
+- **Live & audio upgrades:** Improved live stream source selection (including made-for-kids and church streams via `IOS_PRODUCER` HLS fallback), press-and-hold `2×` playback when rewound behind live edge, and cross-device **Stable Volume** processing (including Android 8 and older) with unused audio effects kept off the playback path.
+- **Auto-refresh:** Home and Subscriptions automatically refresh new content when returning after a while.
+
+### Fixes
+- Fixed **SponsorBlock auto-skip** silently pausing in PiP, screen-off, and embedded playback.
+- Fixed **Search** falsely hiding small/watched legitimate result batches as history shelves.
+- Fixed **Comment vote sync** to roll back optimistic like/dislike states on network failure, guarded against empty comment menus, and fixed reporting comments with long IDs (`>= 128` bytes).
+- Fixed **Comment composer** in landscape (instant keyboard, side-card alignment, portrait rotation reset, and safer `250ms` keyboard-switch debounce).
+- Fixed **Play Next + Shuffle (`#639`)** preserving playlist order/shuffle and full loading, plus long **OrviTune playlist memory usage (`#699`)** and **mini-pill like sync**.
+- Fixed **black watch page** after exiting landscape or upright fullscreen, **high-pitched audio** on video/short start with saved pitch, **HDR codec detection (`#641`)**, and **ended live stream card previews**.
+- Fixed **OrviTune session continuity** (tapping the active song card or returning via the app icon `#724` keeps/returns to OrviTune without reloading audio).
+- Fixed **Shorts** personal picks returning to the Shorts tab, stuck-small sizing when swiping during closing comments (`#686`), and initial bottom spacing on Android 10 and older.
+- Fixed **verification recovery dialog** to work in Release builds with clean non-debug copy, **Arabic startup crash**, **brand channel switching (`#668`)**, **Shorts-only / empty channels**, duplicate Hype cards on cached charts, and update prompt delivery on focus.
+
 ## 4.1.0
 
 ### What's New

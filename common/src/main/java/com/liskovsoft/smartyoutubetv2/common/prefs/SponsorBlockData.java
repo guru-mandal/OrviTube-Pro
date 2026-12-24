@@ -34,6 +34,7 @@ public class SponsorBlockData {
     private boolean mIsDontSkipSegmentAgainEnabled;
     private boolean mIsPaidContentNotificationEnabled;
     private long mIgnoredDurationMs;
+    private int mAutoSkipCountdownSeconds;
     private Map<String, Integer> mSegmentLocalizedMapping;
     private Map<String, Integer> mSegmentColorMapping;
     private Set<String> mAllCategories;
@@ -234,6 +235,15 @@ public class SponsorBlockData {
         persistState();
     }
 
+    public int getAutoSkipCountdownSeconds() {
+        return mAutoSkipCountdownSeconds;
+    }
+
+    public void setAutoSkipCountdownSeconds(int seconds) {
+        mAutoSkipCountdownSeconds = Math.max(2, Math.min(5, seconds));
+        persistState();
+    }
+
     public boolean isAltServerEnabled() {
         return GlobalPreferences.instance(mAppPrefs.getContext()).isContentBlockAltServerEnabled();
     }
@@ -257,6 +267,7 @@ public class SponsorBlockData {
         String excludedChannels = Helpers.parseStr(split, 9);
         mIsPaidContentNotificationEnabled = Helpers.parseBoolean(split, 10, false);
         mIgnoredDurationMs = Helpers.parseLong(split, 11, 5_000);
+        mAutoSkipCountdownSeconds = Math.max(2, Math.min(5, (int) Helpers.parseLong(split, 12, 3)));
 
         if (colorCategories != null) {
             String[] categoriesArr = Helpers.splitArray(colorCategories);
@@ -298,7 +309,7 @@ public class SponsorBlockData {
                 if (SponsorSegment.CATEGORY_FILLER.equals(segmentCategory)) {
                     mActions.add(SegmentAction.from(segmentCategory, ACTION_DO_NOTHING));
                 } else {
-                    mActions.add(SegmentAction.from(segmentCategory, ACTION_SKIP_WITH_TOAST));
+                    mActions.add(SegmentAction.from(segmentCategory, ACTION_SHOW_DIALOG));
                 }
             }
         }
@@ -312,7 +323,7 @@ public class SponsorBlockData {
         mAppPrefs.setData(SPONSOR_BLOCK_DATA, Helpers.mergeData(
                 mIsSponsorBlockEnabled, null, null, null,
                 null, null, actions, colorCategories, mIsDontSkipSegmentAgainEnabled,
-                excludedChannels, mIsPaidContentNotificationEnabled, mIgnoredDurationMs
+                excludedChannels, mIsPaidContentNotificationEnabled, mIgnoredDurationMs, mAutoSkipCountdownSeconds
         ));
     }
 }

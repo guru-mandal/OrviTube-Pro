@@ -111,6 +111,8 @@ final class Lyrics {
                     return size() > 20;
                 }
             });
+    /** Multiple screens (player, reel, downloads) requesting the same song share one provider race. */
+    private static final Map<String, List<Consumer<Song>>> sPending = new LinkedHashMap<>();
     private static OkHttpClient sClient;
 
     final String title;
@@ -256,27 +258,63 @@ final class Lyrics {
         return next;
     }
 
+    /** Last timed line at or before playback; equal timestamps choose the last matching line. */
+    static int lineAt(long[] times, long at) {
+        int low = 0, high = times.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (times[mid] <= at) low = mid + 1;
+            else high = mid;
+        }
+        return low - 1;
+    }
+
     /** {@code result} gets the song, its lyrics found, on the main thread, or null when no source has them. */
     static void fetch(@NonNull String videoId, String fallbackTitle, String fallbackArtist,
                       @NonNull Consumer<Song> result) {
-        Song known = sFound.get(videoId);
+        fetch(videoId, fallbackTitle, fallbackArtist, 0, result);
+    }
+
+    /** A known playback duration can recover synced lyrics when Music metadata has no length. */
+    static void fetch(@NonNull String videoId, String fallbackTitle, String fallbackArtist,
+                      int playbackSeconds, @NonNull Consumer<Song> result) {
+        String key = playbackSeconds > 0 ? videoId + "@" + playbackSeconds : videoId;
+        Handler main = new Handler(Looper.getMainLooper());
+        Song known;
+        synchronized (sPending) {
+            known = sFound.get(key);
+            if (known == null) {
+                List<Consumer<Song>> waiting = sPending.get(key);
+                if (waiting != null) {
+                    waiting.add(result);
+                    return;
+                }
+                waiting = new ArrayList<>();
+                waiting.add(result);
+                sPending.put(key, waiting);
+            }
+        }
         if (known != null) {
-            result.accept(known);
+            if (Looper.myLooper() == Looper.getMainLooper()) result.accept(known);
+            else main.post(() -> result.accept(known));
             return;
         }
-        Handler main = new Handler(Looper.getMainLooper());
         POOL.execute(() -> {
             Song found = null;
             try {
-                found = find(videoId, fallbackTitle, fallbackArtist);
+                found = find(videoId, fallbackTitle, fallbackArtist, playbackSeconds);
             } catch (Exception ignored) {
-                // no network, refused, changed answers: no lyrics
-            }
-            if (found != null) {
-                sFound.put(videoId, found);
+                // no network, refused, changed answers: no lyrics; a miss is never cached
             }
             Song answer = found;
-            main.post(() -> result.accept(answer));
+            main.post(() -> {
+                List<Consumer<Song>> waiting;
+                synchronized (sPending) {
+                    if (answer != null) sFound.put(key, answer);
+                    waiting = sPending.remove(key);
+                }
+                if (waiting != null) for (Consumer<Song> listener : waiting) listener.accept(answer);
+            });
         });
     }
 
@@ -303,7 +341,7 @@ final class Lyrics {
     }
 
     @Nullable
-    private static Song find(String videoId, String fallbackTitle, String fallbackArtist) {
+    private static Song find(String videoId, String fallbackTitle, String fallbackArtist, int playbackSeconds) {
         Track track = null;
         try {
             track = track(videoId);
@@ -312,7 +350,7 @@ final class Lyrics {
         }
         String artist = track != null ? track.artist : fallbackArtist.replaceFirst(" - Topic$", "");
         String title = cleanTitle(track != null ? track.title : fallbackTitle, artist);
-        int videoSeconds = track != null ? track.seconds : 0;
+        int videoSeconds = playbackSeconds > 0 ? playbackSeconds : track != null ? track.seconds : 0;
         boolean exact = track != null && track.audioTrack && videoSeconds > 0;
         LyricsSources.Recording recording = LyricsSources.identify(title, artist, videoSeconds, exact);
         if (recording == null && exact) {
@@ -320,14 +358,16 @@ final class Lyrics {
             // and all: "LEGACY" alone finds PIXY's solo song, not the collab
             title = track.title.trim();
         }
+        boolean matchingRecording = recording != null && videoSeconds > 0
+                && Math.abs(recording.seconds - videoSeconds) <= SAME_LENGTH_S;
+        // A mismatched recording must not stop other providers finding the actual video cut.
         LyricsSources.Query query = new LyricsSources.Query(title, artist,
-                recording != null ? recording.seconds : videoSeconds, recording != null ? recording.isrc : null);
-        boolean timedOk = (track != null && track.audioTrack) || (recording != null && videoSeconds > 0
-                && Math.abs(recording.seconds - videoSeconds) <= SAME_LENGTH_S);
+                matchingRecording ? recording.seconds : videoSeconds, matchingRecording ? recording.isrc : null);
+        boolean timedOk = (track != null && track.audioTrack) || matchingRecording;
         String lyricsId = track != null ? track.lyricsId : null;
         // No recording identified: the length the sources check theirs against is the video's own, so a
         // timed answer that passed that check fits this video too (a music video lrc.red does not know)
-        Song song = new Song(query, timedOk, recording == null && videoSeconds > 0, lyricsId);
+        Song song = new Song(query, timedOk, !matchingRecording && videoSeconds > 0, lyricsId);
 
         // Priority order; sources that are gone or want a key are left out (see LyricsSources)
         List<Future<Lyrics>> racing = new ArrayList<>();
@@ -361,10 +401,9 @@ final class Lyrics {
                     if (timed < 0 && song.timed(found)) timed = i;
                     if (plain < 0) plain = i;
                 }
-                // Words do when no timing can fit, or when LRCLIB, the one source that may still bring
-                // timing that fits a video no one identified, is in without it.
-                Future<Lyrics> lrclib = racing.get(LRCLIB_AT);
-                boolean wordsDo = !timedOk && (!song.videoLength || lrclib == null || lrclib.isDone());
+                // When the video length is known, let every provider that can verify its own
+                // timing finish before settling for plain words.
+                boolean wordsDo = !timedOk && !song.videoLength;
                 int pick = timed >= 0 ? timed : wordsDo ? plain : -1;
                 if (pick >= 0) {
                     long now = System.currentTimeMillis();
@@ -384,9 +423,9 @@ final class Lyrics {
             }
             // Asked only now, not raced: PaxSenix fetches Apple's 3 MB web player for a token, and
             // Genius scrapes a page, so Genius is kept for when everything else missed.
-            if (timedOk || plain < 0) {
+            if (timedOk || song.videoLength || plain < 0) {
                 Lyrics apple = song.answer(PAXSENIX, await(POOL.submit(() -> ask(song, PAXSENIX))));
-                if (apple != null && (apple.times != null || plain < 0)) {
+                if (apple != null && (song.timed(apple) || plain < 0)) {
                     return song.show(PAXSENIX);
                 }
             }
@@ -469,7 +508,7 @@ final class Lyrics {
 
         /** {@code lyrics} carry timing that is this video's. */
         boolean timed(Lyrics lyrics) {
-            return lyrics.times != null && (timedOk || videoLength && lyrics.sameLength);
+            return usableTiming(lyrics.times) && (timedOk || videoLength && lyrics.sameLength);
         }
 
         /** Keeps {@code provider}'s answer, and hands it back. */
@@ -483,6 +522,11 @@ final class Lyrics {
             shown = provider;
             return this;
         }
+    }
+
+    /** A provider with all zero/equal timestamps is not a synchronized lyric. */
+    static boolean usableTiming(@Nullable long[] times) {
+        return times != null && times.length > 1 && times[times.length - 1] > times[0];
     }
 
     /** These lyrics without their timing. */
@@ -678,7 +722,8 @@ final class Lyrics {
     static Lyrics parseLrc(String lrc, String title, String artist, String source) {
         List<Map.Entry<Long, String>> timed = new ArrayList<>();
         List<Long> pauses = new ArrayList<>();
-        for (String raw : lrc.split("\n")) {
+        for (String entry : lrc.split("\n")) {
+            String raw = entry.replace("\uFEFF", "").trim();
             Matcher stamp = STAMP.matcher(raw);
             List<Long> at = new ArrayList<>();
             int end = 0;

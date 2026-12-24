@@ -216,6 +216,10 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_auto_pip_summary),
                 () -> com.newtube.mobile.ui.playback.MiniPip.isAutoEnabled(context),
                 on -> com.newtube.mobile.ui.playback.MiniPip.setAutoEnabled(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_pip_audio_shortcut),
+                context.getString(R.string.mobile_pip_audio_shortcut_summary),
+                () -> com.newtube.mobile.ui.playback.MiniPip.preferAudioShortcut(context),
+                on -> com.newtube.mobile.ui.playback.MiniPip.setPreferAudioShortcut(context, on)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_background_play),
                 context.getString(R.string.mobile_settings_background_play_summary),
                 () -> backgroundPlay(context), on -> setBackgroundPlay(context, on)));
@@ -275,6 +279,11 @@ public final class PlayerPages {
         rows.add(doubleTap.bind(playerData::getSeekIncrementMs, playerData::setSeekIncrementMs));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_watch_page)));
+        // ORVITUBE(threads): the lines that show who answers whom on a replies page.
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_thread_lines),
+                context.getString(R.string.mobile_settings_thread_lines_summary),
+                () -> com.newtube.mobile.ui.playback.ThreadLines.isOn(context),
+                on -> com.newtube.mobile.ui.playback.ThreadLines.setOn(context, on)));
         // ORVITUBE(ambient): on by default in the dark theme, off in the light one.
         SettingsRow ambient = SettingsRow.toggle(context.getString(R.string.mobile_settings_ambient),
                 context.getString(R.string.mobile_settings_ambient_summary),
@@ -649,13 +658,10 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_volume_boost_summary),
                 () -> AudioPreferences.isVolumeBoostEnabled(context),
                 enabled -> AudioPreferences.setVolumeBoostEnabled(context, enabled)));
-        boolean compressor = android.os.Build.VERSION.SDK_INT >= 28; // ORVITUBE(issue #663): Android's compressor
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_stable_volume),
-                context.getString(compressor ? R.string.mobile_settings_stable_volume_summary
-                        : R.string.mobile_settings_stable_volume_summary_none),
-                () -> compressor && AudioPreferences.isStableVolumeEnabled(context),
-                enabled -> AudioPreferences.setStableVolumeEnabled(context, enabled))
-                .enabledWhen(() -> compressor)); // greyed out: Android 8 and older have no compressor
+                context.getString(R.string.mobile_settings_stable_volume_summary),
+                () -> AudioPreferences.isStableVolumeEnabled(context),
+                enabled -> AudioPreferences.setStableVolumeEnabled(context, enabled)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_dolby),
                 context.getString(AudioPreferences.decodesDolby() ? R.string.mobile_settings_dolby_summary
                         : R.string.mobile_settings_dolby_summary_none),
@@ -932,6 +938,12 @@ public final class PlayerPages {
         }
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_more)));
+        SettingsRow.Choice<Integer> countdown = SettingsRow.choice(context.getString(R.string.mobile_settings_auto_skip_countdown));
+        for (int seconds = 2; seconds <= 5; seconds++) {
+            countdown.option(context.getString(R.string.seek_interval_sec, String.valueOf(seconds)), seconds);
+        }
+        rows.add(countdown.bind(data::getAutoSkipCountdownSeconds, data::setAutoSkipCountdownSeconds)
+                .enabledWhen(data::isSponsorBlockEnabled));
         rows.add(SettingsRow.fromRadio(AppDialogUtil.createIgnoreShortSegmentsCategory(context),
                 context.getString(R.string.mobile_settings_segment_min)).enabledWhen(data::isSponsorBlockEnabled));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_segment_once),
@@ -1214,11 +1226,6 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_channel_tabs_summary),
                 () -> youTubeChannelTabs(context), on -> setYouTubeChannelTabs(context, on)));
 
-        // ORVITUBE(ask): the key Ask about this video sends to Gemini.
-        rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_gemini_key),
-                () -> context.getString(com.newtube.mobile.ui.playback.AskSheet.key(context).isEmpty()
-                        ? R.string.mobile_settings_gemini_key_unset : R.string.mobile_settings_gemini_key_set),
-                PlayerPages::editGeminiKey));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_shake_report),
                 context.getString(R.string.mobile_settings_shake_report_summary),
                 () -> com.newtube.mobile.ui.common.ShakeReport.isOn(context),

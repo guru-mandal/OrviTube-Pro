@@ -199,6 +199,29 @@ public class Media3PlayerController implements Player.Listener {
                     if (mAudioEffects != null) {
                         mAudioEffects.onSoundStarted(); // ORVITUBE(issue #655)
                     }
+                    mUnderruns = 0;
+                    NetPath.log("audio-track rate=" + audioTrackConfig.sampleRate + " enc=" + audioTrackConfig.encoding
+                            + " ch=" + audioTrackConfig.channelConfig + " buf=" + audioTrackConfig.bufferSize
+                            + " offload=" + audioTrackConfig.offload + " session=" + (mPlayer != null ? mPlayer.getAudioSessionId() : -1)
+                            + " vol=" + playerVolume() + " user=" + mUserVolume + " fade=" + mFadeGain
+                            + " loud=" + mLoudnessGain + " orig=" + mOriginalGain);
+                }
+
+                /** Sound reports in the release log: "no sound" and crackle reports come from phones we don't have. */
+                private int mUnderruns;
+
+                @Override
+                public void onAudioUnderrun(EventTime eventTime, int bufferSize, long bufferSizeMs,
+                        long elapsedSinceLastFeedMs) {
+                    if (++mUnderruns <= 5 || mUnderruns % 50 == 0) {
+                        NetPath.log("audio-underrun n=" + mUnderruns + " bufMs=" + bufferSizeMs
+                                + " sinceFeedMs=" + elapsedSinceLastFeedMs);
+                    }
+                }
+
+                @Override
+                public void onAudioSinkError(EventTime eventTime, Exception audioSinkError) {
+                    NetPath.log("audio-sink-error " + NetPath.trunc(String.valueOf(audioSinkError), 160));
                 }
 
                 @Override
@@ -665,8 +688,7 @@ public class Media3PlayerController implements Player.Listener {
     private long mSongSavedMs;
 
     /**
-     * ORVITUNE: where a OrviTune song opens, else 0: its saved position, past a skipped SponsorBlock
-     * segment it would open in (a music video's non-music intro).
+     * ORVITUNE: where a song opens, else 0: its saved position, without skipping any intro.
      */
     private long songStartMs() {
         mSongSavedMs = 0;
@@ -676,10 +698,7 @@ public class Media3PlayerController implements Player.Listener {
                 com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService
                         .instance(mContext).getByVideoId(video.videoId);
         mSongSavedMs = state != null ? Math.max(0, state.positionMs) : 0;
-        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController sponsor =
-                com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(mContext).getController(
-                        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController.class);
-        return sponsor != null ? sponsor.startAfterSkip(video, mSongSavedMs) : mSongSavedMs;
+        return mSongSavedMs; // Music plays from its original saved position; skips require a tap.
     }
 
     private void openMediaSource(@Nullable MediaSource mediaSource, String netPathType) {
@@ -704,6 +723,10 @@ public class Media3PlayerController implements Player.Listener {
         }
 
         resetPlayerState(); // same video-artifact fix as the legacy controller
+        Video sourceVideo = getVideo();
+        if (sourceVideo != null && (sourceVideo.isMusic || OrviTune.isMusic(sourceVideo))) {
+            mPlayer.setSkipSilenceEnabled(false);
+        }
         mSabrSourceActive = "sabr-vod".equals(netPathType);
 
         if (mTrackAdapter != null) {

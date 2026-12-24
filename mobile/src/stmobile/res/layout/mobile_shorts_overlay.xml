@@ -274,7 +274,7 @@
             android:id="@+id/mobile_shorts_like"
             style="@style/OrviTubeShortsAction"
             android:contentDescription="@string/mobile_watch_like"
-            android:src="@drawable/ic_orvitune_heart" />
+            android:src="@drawable/ic_shorts_mono_like" />
 
         <TextView
             android:id="@+id/mobile_shorts_like_count"
@@ -285,7 +285,7 @@
             android:id="@+id/mobile_shorts_dislike"
             style="@style/OrviTubeShortsAction"
             android:contentDescription="@string/mobile_watch_dislike"
-            android:src="@drawable/ic_orvitune_heart_broken" />
+            android:src="@drawable/ic_shorts_mono_dislike" />
 
         <TextView
             style="@style/OrviTubeShortsActionLabel"
@@ -306,7 +306,7 @@
             android:id="@+id/mobile_shorts_share"
             style="@style/OrviTubeShortsAction"
             android:contentDescription="@string/mobile_watch_share"
-            android:src="@drawable/ic_watch_share" />
+            android:src="@drawable/ic_shorts_mono_share" />
 
         <TextView
             style="@style/OrviTubeShortsActionLabel"

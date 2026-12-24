@@ -278,6 +278,10 @@
     <string name="mobile_comments_edit">Edit</string>
     <string name="mobile_comments_edited">Comment edited</string>
     <string name="mobile_comments_edit_failed">Couldn\'t edit the comment</string>
+    <string name="mobile_comments_report">Report</string>
+    <string name="mobile_comments_report_title">Report comment</string>
+    <string name="mobile_comments_reported">Report sent</string>
+    <string name="mobile_comments_report_failed">Couldn\'t report the comment</string>
     <string name="mobile_comments_delete_failed">Couldn\'t delete the comment</string>
     <plurals name="mobile_comments_replies">
         <item quantity="one">%1$d reply</item>
@@ -981,4 +985,21 @@
     <string name="mobile_notice_report">Report</string>
     <string name="mobile_notice_none">No active notice right now</string>
     <string name="mobile_notice_failed">Could not check notices right now</string>
+    <string name="mobile_settings_auto_skip_countdown">Auto-skip countdown</string>
+    <string name="mobile_auto_skip_countdown">Skipping %1$s in %2$d s</string>
+    <string name="mobile_auto_skip_cancel">Cancel</string>
+    <string name="mobile_auto_skip_now">Skip now</string>
+    <string name="mobile_debug_playback_signin">Verification required. Tap to sign in, then press Play to retry.</string>
+    <string name="mobile_pin_video">Pin video</string>
+    <string name="mobile_unpin_video">Unpin video</string>
+    <string name="mobile_pinned_videos">Pinned Videos</string>
+    <string name="mobile_video_pinned">Pinned to Home</string>
+    <string name="mobile_video_unpinned">Removed from Pinned Videos</string>
+    <string name="mobile_pip_audio_shortcut">PiP headphones shortcut</string>
+    <string name="mobile_pip_audio_shortcut_summary">Default: Previous, Play/Pause, Next. Turn on for Headphones, Play/Pause, Next. All four appear when supported.</string>
+    <string name="mobile_watch_related_unavailable">Up next is temporarily unavailable</string>
+    <string name="mobile_debug_verification_title">Account verification required</string>
+    <string name="mobile_debug_verification_signed_out">This Debug APK has its own signed-out session. Sign in separately, then return and press Play once.</string>
+    <string name="mobile_debug_verification_signed_in">The Debug APK has an account, but YouTube is still requesting verification. Re-sign in if needed, or wait and retry manually. The signed app is not affected.</string>
+    <string name="mobile_debug_verification_retry">Retry playback</string>
 </resources>

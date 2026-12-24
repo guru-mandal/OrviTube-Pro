@@ -140,12 +140,11 @@ public final class AppIcon {
     }
 
     /**
-     * The picked icon's mark, no background, as a notification's small icon. Stock Android draws its
-     * outline in one colour; phones that draw small icons in colour show the mark itself.
+     * Shared Orvi Core notification mark, separate from the selectable launcher backgrounds.
      */
     public static androidx.core.graphics.drawable.IconCompat notificationIcon(Context context) {
-        return androidx.core.graphics.drawable.IconCompat.createWithBitmap(android.graphics.BitmapFactory
-                .decodeResource(context.getApplicationContext().getResources(), mark(context)));
+        return androidx.core.graphics.drawable.IconCompat.createWithResource(
+                context.getApplicationContext(), R.drawable.ic_notification_play);
     }
 
     /** Puts the picked icon in {@code view}: its mark ({@code mark}, the brand pill) or the launcher icon. */

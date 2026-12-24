@@ -84,6 +84,7 @@ public final class OrviTune {
 
     static { // a song never lands in OrviTube's (YouTube's) History, only in OrviTune's own
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = OrviTune::isMusic;
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SponsorBlockController.sMusicPlayback = OrviTune::isMusic;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sStartOver =
                 video -> OrviTune.sApp != null && isMusic(video) && startOver(OrviTune.sApp); // issue #497
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnVolume =
@@ -876,6 +877,8 @@ public final class OrviTune {
     @Nullable private static String sFreshRadio;
     /** The last queue fetched, in order. */
     private static final List<String> sBatch = new java.util.ArrayList<>();
+    @Nullable private static String sLearningSong;
+    private static long sRadioRequest;
     /** Songs played lately (newest last): never picked as next again, so a radio can't bounce A, B, A, B. */
     private static final java.util.LinkedHashSet<String> PLAYED = new java.util.LinkedHashSet<>();
 
@@ -1018,6 +1021,7 @@ public final class OrviTune {
         if (video == null || video.videoId == null) return;
         sApp = activity.getApplicationContext();
         String id = video.videoId;
+        sLearningSong = id;
         loadAvoid(activity);
         noteSkip(activity, id);
         played(id);
@@ -1031,13 +1035,16 @@ public final class OrviTune {
         boolean refill = fresh || lastOfBatch(id) || upNext(video, true).isEmpty(); // or all that is left has played or was skipped
         if (!fresh && knowsSong && RADIO.contains(id) && !refill) return;
         String playlistId = video.playlistId;
+        final long request = refill ? ++sRadioRequest : sRadioRequest;
         run(activity, () -> MusicApi.radio(activity, id, playlistId), (queue, error) -> {
             if (queue == null || queue.isEmpty()) return;
             MusicApi.Item found = null;
-            if (refill) sBatch.clear();
+            boolean replaceBatch = refill && request == sRadioRequest && id.equals(sLearningSong);
+            if (replaceBatch) sBatch.clear();
             for (MusicApi.Item song : queue) {
+                if (song == null || song.videoId == null) continue;
                 RADIO.add(song.videoId);
-                if (refill) sBatch.add(song.videoId);
+                if (replaceBatch && !sBatch.contains(song.videoId)) sBatch.add(song.videoId);
                 if (song.videoId.equals(id)) {
                     if (found == null) found = song;
                     continue;
@@ -1045,12 +1052,17 @@ public final class OrviTune {
                 if (!ITEMS.containsKey(song.videoId)) ITEMS.put(song.videoId, song);
                 if (song.art != null && !ART.containsKey(song.videoId)) ART.put(song.videoId, song.art);
             }
-            if (refill && playMode(activity) == PLAY_MODES[1]) shuffleAfter(id);
-            // The next songs' covers onto the phone now: a skip, however quick, finds its cover there.
-            int ahead = 0;
-            for (Video next : upNext(video)) {
-                if (ahead++ == 6) break;
-                com.bumptech.glide.Glide.with(activity.getApplicationContext()).downloadOnly().load(art(next)).preload();
+            if (replaceBatch && playMode(activity) == PLAY_MODES[1]) shuffleAfter(id);
+            else if (replaceBatch && !fresh && (playlistId == null || playlistId.startsWith("RD"))) {
+                prioritizeRadio(activity, id);
+            }
+            // Prefetch a small number after the current song; stale radio responses do not use bandwidth.
+            if (replaceBatch) {
+                int ahead = 0;
+                for (Video next : upNext(video)) {
+                    if (ahead++ == 3) break;
+                    com.bumptech.glide.Glide.with(activity.getApplicationContext()).downloadOnly().load(art(next)).preload();
+                }
             }
             if (found == null) return;
             MusicApi.Item item = ITEMS.get(id);
@@ -1065,6 +1077,37 @@ public final class OrviTune {
             if (item.artistId == null) item.artistId = found.artistId;
             if (item.artist == null) item.artist = found.artist;
         });
+    }
+
+    /**
+     * Personalized radio only: gently prioritize familiar artists among the next six radio picks.
+     * Explicit Start radio, user queue, albums, playlists and shuffle keep their own ordering.
+     */
+    private static void prioritizeRadio(Context context, String id) {
+        int at = sBatch.indexOf(id);
+        if (at < 0 || at + 2 >= sBatch.size()) return;
+        List<MusicApi.Shelf> shelves = history(context);
+        if (shelves.isEmpty()) return;
+        java.util.Map<String, Integer> scores = new java.util.HashMap<>();
+        List<MusicApi.Item> recent = shelves.get(0).items;
+        for (int i = 0; i < Math.min(20, recent.size()); i++) {
+            String artist = recent.get(i).artist;
+            if (artist == null || artist.trim().isEmpty()) continue;
+            String key = artist.trim().toLowerCase(java.util.Locale.ROOT);
+            Integer previous = scores.get(key);
+            scores.put(key, (previous == null ? 0 : previous) + (20 - i));
+        }
+        if (scores.isEmpty()) return;
+        List<String> window = sBatch.subList(at + 1, Math.min(sBatch.size(), at + 7));
+        java.util.Collections.sort(window, (left, right) ->
+                Integer.compare(radioScore(right, scores), radioScore(left, scores)));
+    }
+
+    private static int radioScore(String id, java.util.Map<String, Integer> scores) {
+        MusicApi.Item item = ITEMS.get(id);
+        if (item == null || item.artist == null || AVOID.contains(id) || wasPlayed(id)) return 0;
+        Integer score = scores.get(item.artist.trim().toLowerCase(java.util.Locale.ROOT));
+        return score != null ? score : 0;
     }
 
     /** Convert to video: the song's video in OrviTube's player, picture on; it plays as a OrviTube video now. */
@@ -1307,6 +1350,11 @@ public final class OrviTune {
     /** Songs liked from the music player this run (YouTube Music's like, or signed out the phone's Liked music). */
     private static final java.util.Set<String> LIKED = new java.util.HashSet<>();
 
+    private static void notifyPillLike() {
+        OrviTuneMiniPill pill = sPill != null ? sPill.get() : null;
+        if (pill != null) pill.refreshLike();
+    }
+
     /** The song just opened: whether the account likes it on YouTube Music, signed out the phone's Liked music. */
     public static void checkLike(Activity a, @Nullable String videoId, Runnable changed) {
         if (videoId == null) return;
@@ -1314,6 +1362,7 @@ public final class OrviTune {
             if (liked == null) return;
             if (liked) LIKED.add(videoId); else LIKED.remove(videoId);
             changed.run();
+            notifyPillLike();
         });
     }
 
@@ -1335,6 +1384,7 @@ public final class OrviTune {
         boolean like = !LIKED.contains(videoId);
         if (like) LIKED.add(videoId); else LIKED.remove(videoId);
         changed.run();
+        notifyPillLike();
         run(a, () -> {
             CarMusic.like(a, videoId, song.title, song.artist != null ? song.artist : artist(song.subtitle), song.art, like);
             return true;
@@ -1342,6 +1392,7 @@ public final class OrviTune {
             if (ok == null) { // back as it was
                 if (like) LIKED.remove(videoId); else LIKED.add(videoId);
                 changed.run();
+                notifyPillLike();
             }
             com.newtube.mobile.ui.common.MobileSnackbar.show(a, ok == null ? R.string.orvitune_rate_failed
                     : like ? R.string.orvitune_liked_done : R.string.orvitune_unliked);
@@ -1379,6 +1430,16 @@ public final class OrviTune {
     public static String art(Video video) {
         String art = ART.get(video.videoId);
         return art != null ? art : "https://i.ytimg.com/vi/" + video.videoId + "/maxresdefault.jpg";
+    }
+
+    /** The full music player requests a display-sized version of the same album image. */
+    public static String playerArt(Video video, int size) {
+        String url = art(video);
+        if (url.startsWith("https://lh3.googleusercontent.com/")
+                || url.startsWith("https://yt3.googleusercontent.com/")) {
+            return MusicApi.sized(url, Math.min(1440, Math.max(720, size)));
+        }
+        return url;
     }
 
     @Nullable
@@ -1851,7 +1912,8 @@ public final class OrviTune {
     public static String playerLook(Context context) {
         int style = playerStyle(context);
         StringBuilder look = new StringBuilder().append(style).append(totalTime(context)).append(playerVolume(context))
-                .append(coverStyle(context));
+                .append(coverStyle(context))
+                .append(com.newtube.mobile.ui.common.Glass.isLiquid(context));
         if (style == STYLE_MINIMAL) {
             for (String option : new String[] {MIN_THEME, MIN_SEEK, MIN_TALL, MIN_HIDE_HANDLE}) look.append(minimal(context, option));
         }

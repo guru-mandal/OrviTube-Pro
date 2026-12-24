@@ -286,6 +286,22 @@ public class DownloadOptionsTest {
     }
 
     @Test
+    public void sparseFormatsKeepEveryPlayableHeight() {
+        FakeMediaFormat vp9 = new FakeMediaFormat("248", "video/webm; codecs=\"vp09.00.40.08\"", 1080, 2_000_000, 90_000_000);
+        FakeMediaFormat smaller = FakeMediaFormat.vp9("243", 360, 300_000, 1);
+        FakeMediaFormat avc = FakeMediaFormat.video("136", 720, 1_200_000, 60_000_000);
+        FakeMediaFormat progressive = FakeMediaFormat.video("18", 360, 500_000, 30_000_000);
+        List<MediaFormat> adaptive = Arrays.asList(avc, vp9, smaller, AAC,
+                FakeMediaFormat.opus("251", 140_000, 6_000_000));
+        List<DownloadOption> options = DownloadOptions.build(adaptive, Collections.singletonList(progressive));
+        assertEquals(4, options.size());
+        assertSame(vp9, options.get(0).video);
+        assertSame(avc, options.get(1).video);
+        assertTrue(options.get(2).isProgressive());
+        assertEquals(360, options.get(2).height);
+    }
+
+    @Test
     public void unknownLengthMakesTheTotalUnknown() {
         List<MediaFormat> adaptive = Arrays.asList(
                 FakeMediaFormat.video("137", 1080, 2_500_000, -1), AAC);

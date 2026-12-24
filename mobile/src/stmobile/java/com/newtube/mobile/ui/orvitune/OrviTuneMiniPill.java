@@ -86,6 +86,7 @@ final class OrviTuneMiniPill {
     private ValueAnimator mFolding;
     private int mScrolled;
     private boolean mFlight; // the music player is minimizing onto the pill
+    private boolean mSettingsHidden; // settings pages have no floating playback or navigation dock
     /** ORVITUNE(resume): the pill shows the saved song, nothing in the player. */
     private boolean mResuming;
     @Nullable
@@ -256,6 +257,31 @@ final class OrviTuneMiniPill {
         mPlayer = null;
     }
 
+    /** Settings is a full page; playback and listening history continue without the dock. */
+    void setSettingsHidden(boolean hidden) {
+        if (mSettingsHidden == hidden) return;
+        mSettingsHidden = hidden;
+        if (hidden) {
+            if (mFolding != null) mFolding.cancel();
+            mFold = mFoldTo = 0f;
+            mScrolled = 0;
+            land();
+            showVideo(null, false);
+            mPill.removeCallbacks(mTick);
+            mPill.setVisibility(View.GONE);
+            mNavGlass.setVisibility(View.INVISIBLE); // retain its measured position for restoration
+            mTab.setVisibility(View.GONE);
+            mSearch.setVisibility(View.GONE);
+            mActivity.findViewById(R.id.orvitune_nav_lens).setVisibility(View.GONE);
+            OrviTune.setPill(null, null, null);
+            padList();
+        } else {
+            mNavGlass.setVisibility(View.VISIBLE);
+            place();
+            sync(); // restore the current song, even if it changed in Settings
+        }
+    }
+
     /** A new page: the bar comes back. */
     void unfold() {
         fold(false);
@@ -292,6 +318,7 @@ final class OrviTuneMiniPill {
      * 0 ends it: back up, or the handoff done.
      */
     void fly(float f, @Nullable Video video, boolean playing, boolean carried) {
+        if (mSettingsHidden) return;
         if (f <= 0f || video == null) {
             land();
             refresh();
@@ -332,14 +359,18 @@ final class OrviTuneMiniPill {
                 ? R.drawable.ic_orvitune_heart_filled : R.drawable.ic_orvitune_heart);
     }
 
+    void refreshLike() {
+        showLike();
+    }
+
     private void fill(Video video, boolean playing) {
         if (!Objects.equals(video.videoId, mVideoId)) {
             if (mVideoId != null && mPill.isShown()) mRing.lap();
             mVideoId = video.videoId;
             mVideo = video;
-            showLike();
             if (OrviTune.miniLike(mActivity)) OrviTune.checkLike(mActivity, mVideoId, this::showLike);
         }
+        showLike();
         if (OrviTune.miniLike(mActivity) == (mNext.getVisibility() == View.GONE)) place(); // the switch in Settings flipped
         boolean changed = !android.text.TextUtils.equals(mTitle.getText(), video.title);
         mTitle.setText(video.title);
@@ -571,6 +602,13 @@ final class OrviTuneMiniPill {
     }
 
     private boolean refresh() {
+        if (mSettingsHidden) {
+            Video video = MiniPlayerBridge.getVideo();
+            if (video != null && OrviTune.isMusic(video) && OrviTune.musicPlayer(mActivity)) {
+                OrviTune.remember(mActivity, video);
+            }
+            return false; // player callbacks must not show the dock in Settings
+        }
         if (mFlight) return true; // the player is landing here: fly() keeps the pill up
         Video video = MiniPlayerBridge.getVideo();
         boolean music = video != null && OrviTune.isMusic(video) && OrviTune.musicPlayer(mActivity);
@@ -621,6 +659,7 @@ final class OrviTuneMiniPill {
     }
 
     private void fold(boolean fold) {
+        if (mSettingsHidden) return;
         if (fold && (YouTubeMode.isOn(mActivity) || !chipFitsFolded())) return;
         float to = fold ? 1f : 0f;
         if (mFolding != null && mFolding.isRunning()) {
@@ -658,6 +697,7 @@ final class OrviTuneMiniPill {
 
     /** Lays the pill, the bar and the two circles out for {@link #mFold}. */
     private void place() {
+        if (mSettingsHidden) return;
         View parent = (View) mNavGlass.getParent();
         if (mNavGlass.getHeight() == 0 || parent.getWidth() == 0) return;
         float f = mFold;

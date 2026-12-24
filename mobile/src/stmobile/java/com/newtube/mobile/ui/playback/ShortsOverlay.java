@@ -496,7 +496,7 @@ final class ShortsOverlay {
     }
 
     void setLiked(boolean liked) {
-        mLikeIcon.setImageResource(liked ? R.drawable.ic_orvitune_heart_filled : R.drawable.ic_orvitune_heart);
+        mLikeIcon.setImageResource(liked ? R.drawable.ic_shorts_mono_like_fill : R.drawable.ic_shorts_mono_like);
     }
 
     void setSubscribed(boolean subscribed) {
@@ -684,6 +684,10 @@ final class ShortsOverlay {
             showPeek(dir);
         }
         mVideo.animate().cancel();
+        // Issue #686: that cancel also stops the swell back from closed comments halfway; left
+        // there, every short after it played in that smaller box.
+        mVideo.setScaleX(1f);
+        mVideo.setScaleY(1f);
         mVideo.setTranslationY(mPeekVideo != null ? dy : dy * RUBBER_BAND);
     }
 
@@ -1014,7 +1018,12 @@ final class ShortsOverlay {
         if (!mActive) {
             return;
         }
-        for (int step : new int[] {1, -1, 2, 3}) {
+        android.app.ActivityManager am = (android.app.ActivityManager) mOverlay.getContext()
+                .getSystemService(Context.ACTIVITY_SERVICE);
+        boolean light = com.newtube.mobile.ui.common.BatterySaver.lite() || (am != null && am.isLowRamDevice());
+        // The next and previous portraits stay warm on every phone; avoid two speculative
+        // decodes under memory pressure without changing swipe playback or the active preloader.
+        for (int step : light ? new int[] {1, -1} : new int[] {1, -1, 2, 3}) {
             Video video = neighbour(step);
             if (video != null && video.videoId != null) {
                 portrait(mOverlay.getContext(), video.videoId).preload();

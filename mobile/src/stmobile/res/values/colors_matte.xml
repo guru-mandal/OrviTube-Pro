@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="orvitube_matte_nav">#FFF2F2F2</color>
+    <color name="orvitube_matte_action">#FFE7E7E9</color>
+    <color name="orvitube_matte_selected">#FFE0E0E2</color>
+    <color name="orvitube_matte_press">#24000000</color>
+    <color name="orvitube_matte_edge">#22000000</color>
+    <color name="orvitube_matte_icon_active">#FF151515</color>
+    <color name="orvitube_matte_icon_idle">#FF606166</color>
+</resources>

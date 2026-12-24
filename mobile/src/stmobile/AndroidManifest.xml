@@ -112,7 +112,7 @@
         tools:targetApi="33"
         android:banner="@drawable/orvitube_tv_banner"
         android:theme="@style/Theme.NewTube"
-        android:icon="@drawable/ic_orvitube_mark_default"
+        android:icon="@mipmap/app_icon"
         tools:replace="android:name,android:theme,android:icon">
 
         <!-- TV autostart (boot, screen on, charger, shutdown...) for the remote control service,

@@ -1207,6 +1207,10 @@ public class MobileSearchActivity extends MobileActivity
                 mFrostOut.end(); // results came before the old ones finished leaving: they go now
             }
             int incoming = group.getVideos() != null ? group.getVideos().size() : 0;
+            if (isHistoryShelf(group)) {
+                NetPath.log("search-results sid=" + mSubmitSequence + " history shelf dropped in=" + incoming);
+                return;
+            }
             List<Video> shown = withShortsBlock(group.getVideos()); // ORVITUBE(shorts)
             int shortsHidden = incoming - (shown != null ? shown.size() : 0);
             if (group.getAction() != VideoGroup.ACTION_REMOVE && group.getAction() != VideoGroup.ACTION_SYNC) {
@@ -1263,6 +1267,30 @@ public class MobileSearchActivity extends MobileActivity
                 }
             }
         });
+    }
+
+    /**
+     * ORVITUBE(issue #644): signed in, results come with a "Previously watched" shelf: the account's
+     * history, most of it nothing to do with the query (Rick Astley under "arijit singh"). The TV
+     * shows it as its own titled row; the phone's one list made it look like results. Known by every
+     * card being watched (its title is translated); the results shelf before it is never all watched.
+     */
+    private boolean isHistoryShelf(VideoGroup group) {
+        if (group.getAction() == VideoGroup.ACTION_REMOVE || group.getAction() == VideoGroup.ACTION_SYNC
+                || mVideos.isEmpty() || group.getVideos() == null || group.getVideos().size() < 4) {
+            return false;
+        }
+        // Only drop a distinct titled secondary shelf where every card is already watched;
+        // never drop untitled result pages or small batches that happen to be watched.
+        if (TextUtils.isEmpty(group.getTitle())) {
+            return false;
+        }
+        for (Video video : group.getVideos()) {
+            if (video == null || video.percentWatched <= 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void appendNew(List<Video> videos) {

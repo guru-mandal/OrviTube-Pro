@@ -111,8 +111,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
-        OrviTuneSongCache.warmUp(this);
         setContentView(R.layout.activity_orvitune);
+        // Cache bookkeeping is warmed without blocking the first layout.
+        OrviTuneSongCache.warmUp(this);
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of OrviTube's blur
         // The mini card reorders its last host through ViewManager; Back from here is OrviTube.
         ViewManager.instance(this).register(OrviTuneActivity.class, OrviTuneActivity.class,
@@ -279,9 +280,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
 
         Menu menu = mNav.getMenu();
         menu.add(Menu.NONE, HOME, 0, R.string.orvitune_home).setIcon(R.drawable.ic_nav_home);
-        menu.add(Menu.NONE, EXPLORE, 1, R.string.orvitune_explore).setIcon(R.drawable.ic_orvitune_explore);
-        menu.add(Menu.NONE, LIBRARY, 2, R.string.orvitune_library).setIcon(R.drawable.ic_orvitune_library);
-        menu.add(Menu.NONE, SEARCH, 3, R.string.orvitune_search).setIcon(R.drawable.ic_mobile_search);
+        menu.add(Menu.NONE, EXPLORE, 1, R.string.orvitune_explore).setIcon(R.drawable.ic_orvitune_nav_explore);
+        menu.add(Menu.NONE, LIBRARY, 2, R.string.orvitune_library).setIcon(R.drawable.ic_orvitune_nav_library);
+        menu.add(Menu.NONE, SEARCH, 3, R.string.orvitune_search).setIcon(R.drawable.ic_orvitune_nav_search);
         // OrviTube's own bar: its lens, glow, drag and tab-name setting (Settings > Tabs, OrviTube's).
         mNavBar = new GlassNavBar(this, findViewById(R.id.orvitune_nav_glass), mNav,
                 findViewById(R.id.orvitune_nav_lens), new GlassNavBar.Listener() {
@@ -574,7 +575,10 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     private void show(Page page, boolean reload) {
         mGeneration++; // a load still out for the page before lands nowhere (Home's rows came in under Settings)
         if (!reload && activeSelection() != null) activeSelection().stop(); // another page: not the picked rows
-        if (mPill != null) mPill.unfold(); // a new page: the bar comes back
+        if (mPill != null) {
+            mPill.setSettingsHidden(page.settings != 0);
+            mPill.unfold(); // a new non-settings page: the bar comes back
+        }
         boolean pushed = !mStack.isEmpty();
         syncPull();
         if (!reload) mSwipe.setRefreshing(false);
@@ -1872,6 +1876,19 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         Haptics.click(mList);
         if (mSuggestions.getVisibility() == View.VISIBLE) closeSuggestions(); // a suggested song or artist picked
         if (item.playable()) {
+            // A tap on the currently playing song should expand its existing session,
+            // not rebuild its queue or reload its audio (which can dip the volume).
+            com.liskovsoft.smartyoutubetv2.common.app.models.data.Video activeSong = MiniPlayerBridge.getVideo();
+            androidx.media3.exoplayer.ExoPlayer activePlayer = MiniPlayerBridge.getPlayer();
+            if (item.videoId != null && activeSong != null && item.videoId.equals(activeSong.videoId)
+                    && OrviTune.isMusic(activeSong) && OrviTune.musicPlayer(this)
+                    && activePlayer != null && activePlayer.getPlayWhenReady()
+                    && (activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_READY
+                    || activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_BUFFERING)) {
+                MiniPlayerBridge.setMiniBounds(null);
+                MiniPlayerBridge.expand(this);
+                return;
+            }
             // The player grows its cover out of the tapped card's (startOpenMorph).
             View tapped = tappedAt(getWindow().getDecorView(), mTapX, mTapY);
             if (tapped != null) com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(tapped.findViewById(R.id.orvitune_art));
