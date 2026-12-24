@@ -160,6 +160,15 @@ public final class MiniPip {
         return false;
     }
 
+    public static boolean preferAudioShortcut(Context context) {
+        return context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
+                .getBoolean("pip_audio_shortcut", true);
+    }
+    public static void setPreferAudioShortcut(Context context, boolean enabled) {
+        context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
+                .edit().putBoolean("pip_audio_shortcut", enabled).apply();
+    }
+
     /** Re-arm (or disarm) the window's auto-enter and refresh the PiP window's action. */
     public void update() {
         if (!supported(mHost)) {
@@ -167,7 +176,7 @@ public final class MiniPip {
         }
         boolean playing = canFloat();
         Rational aspect = aspect();
-        String shown = playing + "|" + aspect + "|" + mPinned;
+        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost);
         if (shown.equals(mShown)) {
             return;
         }
@@ -397,12 +406,14 @@ public final class MiniPip {
     @RequiresApi(Build.VERSION_CODES.O)
     private PictureInPictureParams params(boolean autoEnter, Rational aspect) {
         List<RemoteAction> actions = new ArrayList<>();
-        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+        boolean all = mHost.getMaxNumPictureInPictureActions() >= 4;
+        boolean audioFirst = preferAudioShortcut(mHost);
+        if (all || audioFirst) actions.add(audioOnly());
+        if (all || !audioFirst) actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
                 R.drawable.ic_player_previous, R.string.mobile_player_previous));
         actions.add(playPause());
         actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
                 R.drawable.ic_player_next, R.string.mobile_player_next));
-        if (mHost.getMaxNumPictureInPictureActions() >= 4) actions.add(0, audioOnly());
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)
                 .setActions(actions);

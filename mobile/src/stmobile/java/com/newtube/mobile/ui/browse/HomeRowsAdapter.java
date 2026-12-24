@@ -73,6 +73,21 @@ final class HomeRowsAdapter extends RecyclerView.Adapter<HomeRowsAdapter.RowHold
         notifyDataSetChanged();
     }
 
+    /** Local header update: do not reset the network feed or its scroll state. */
+    void submitSingleShelf(String title, List<Video> videos) {
+        boolean hadRow = !mRows.isEmpty();
+        List<Row> rows = new ArrayList<>();
+        if (!videos.isEmpty()) {
+            Row row = new Row(title);
+            row.videos.addAll(videos);
+            rows.add(row);
+        }
+        mRows = rows;
+        if (!hadRow && !rows.isEmpty()) notifyItemInserted(0);
+        else if (hadRow && rows.isEmpty()) notifyItemRemoved(0);
+        else if (hadRow) notifyItemChanged(0);
+    }
+
     /** Cards in rows [0, row]: the feed position the grid's paging logic expects. */
     int cardsThrough(int row) {
         int cards = 0;

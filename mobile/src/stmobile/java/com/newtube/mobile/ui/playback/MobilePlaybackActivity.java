@@ -388,6 +388,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private ImageView mWatchSaveIcon;
     private TextView mWatchSaveLabel;
     private View mWatchDownload;
+    private View mWatchPin;
+    private ImageView mWatchPinIcon;
+    private TextView mWatchPinLabel;
+    private String mDebugVerificationVideo;
     private ImageView mWatchDownloadIcon;
     private TextView mWatchDownloadLabel;
     private ImageView mWatchAvatar;
@@ -1435,6 +1439,9 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchSaveIcon = findViewById(R.id.mobile_watch_save_icon);
         mWatchSaveLabel = findViewById(R.id.mobile_watch_save_label);
         mWatchDownload = findViewById(R.id.mobile_watch_download);
+        mWatchPin = findViewById(R.id.mobile_watch_pin);
+        mWatchPinIcon = findViewById(R.id.mobile_watch_pin_icon);
+        mWatchPinLabel = findViewById(R.id.mobile_watch_pin_label);
         mWatchDownloadIcon = findViewById(R.id.mobile_watch_download_icon);
         mWatchDownloadLabel = findViewById(R.id.mobile_watch_download_label);
         mWatchAvatar = findViewById(R.id.mobile_watch_avatar);
@@ -2182,6 +2189,15 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         // Download: the quality picker, or the download's own menu once it is on the device.
+        if (mWatchPin != null) mWatchPin.setOnClickListener(v -> {
+            Video video = getVideo();
+            if (!com.newtube.mobile.ui.common.PinnedVideos.canPin(video)) return;
+            boolean pinned = com.newtube.mobile.ui.common.PinnedVideos.toggle(this, video);
+            Haptics.tick(v);
+            updatePinButton(video);
+            com.newtube.mobile.ui.common.MobileSnackbar.show(this, getString(
+                    pinned ? R.string.mobile_video_pinned : R.string.mobile_video_unpinned));
+        });
         mWatchDownload.setOnClickListener(v -> onDownloadTapped());
         mWatchDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         DownloadRegistry.instance(this).addListener(mDownloadsListener);
@@ -2992,6 +3008,7 @@ public class MobilePlaybackActivity extends MobileActivity
     protected void onResume() {
         super.onResume();
         WatchLook.arrangeWatchButtons(this); // a new order from Settings > Player buttons, the activity kept
+        updatePinButton(getVideo());
         if (mOrviTune != null && mOrviTune.isShown() && !MiniPlayerBridge.isActive()
                 && mOrviTune.stale(this)) {
             updateOrviTune(getVideo()); // ORVITUNE: back from Customize with another Player style
@@ -4805,12 +4822,14 @@ public class MobilePlaybackActivity extends MobileActivity
                             R.string.mobile_player_next)));
         } else {
             java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
-            actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
+            boolean all = getMaxNumPictureInPictureActions() >= 4;
+            boolean audioFirst = MiniPip.preferAudioShortcut(this);
+            if (all || audioFirst) actions.add(buildAudioOnlyAction());
+            if (all || !audioFirst) actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
                     R.string.mobile_player_previous));
             actions.add(buildPlayPauseAction());
             actions.add(buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
                     R.string.mobile_player_next));
-            if (getMaxNumPictureInPictureActions() >= 4) actions.add(0, buildAudioOnlyAction());
             builder.setActions(actions);
         }
 
@@ -5210,7 +5229,8 @@ public class MobilePlaybackActivity extends MobileActivity
         // pushed twice each. Only a new play/pause icon or shape is worth a push there.
         if (mIsInPip) {
             String shown = (mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded)
-                    + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive());
+                    + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive())
+                    + "/" + MiniPip.preferAudioShortcut(this);
             if (shown.equals(mPipParamsShown)) {
                 return;
             }
@@ -11034,11 +11054,30 @@ public class MobilePlaybackActivity extends MobileActivity
         mNoticeView.setVisibility(View.VISIBLE);
         mNoticeView.setFocusable(true);
         mNoticeView.setClickable(true);
-        mNoticeView.setOnClickListener(v -> {
-            com.newtube.mobile.ui.common.Haptics.tick(v);
-            com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start();
-        });
-        syncPlayPauseWithSpinner(); // after sign-in, Play is the explicit retry affordance
+        mNoticeView.setOnClickListener(v -> showDebugVerificationDialog());
+        syncPlayPauseWithSpinner();
+        Video video = getVideo();
+        if (video != null && !TextUtils.equals(mDebugVerificationVideo, video.videoId)
+                && mIsResumed && !mIsInPip && !isFinishing() && !isDestroyed()) {
+            mDebugVerificationVideo = video.videoId;
+            showDebugVerificationDialog();
+        }
+    }
+
+    private void showDebugVerificationDialog() {
+        if (isFinishing() || isDestroyed() || mIsInPip) return;
+        boolean signed = com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned();
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(R.string.mobile_debug_verification_title)
+                .setMessage(signed ? R.string.mobile_debug_verification_signed_in : R.string.mobile_debug_verification_signed_out)
+                .setPositiveButton(R.string.action_signin, (dialog, which) ->
+                        com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start())
+                .setNeutralButton(R.string.mobile_debug_verification_retry, (dialog, which) -> {
+                    if (mPresenter != null && mNoticeView != null && mNoticeView.getVisibility() == View.VISIBLE) {
+                        mPresenter.onPlayClicked();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     /**
@@ -14938,6 +14977,19 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /** ORVITUBE(music): the Music pill shows for videos YouTube Music has, and only those. */
+    private void updatePinButton(@Nullable Video video) {
+        if (mWatchPin == null) return;
+        boolean available = com.newtube.mobile.ui.common.PinnedVideos.canPin(video);
+        mWatchPin.setVisibility(available && WatchLook.isShown(this, "mobile_watch_pin") ? View.VISIBLE : View.GONE);
+        boolean pinned = available && com.newtube.mobile.ui.common.PinnedVideos.contains(this, video.videoId);
+        mWatchPinIcon.setImageResource(pinned ? R.drawable.ic_watch_pin_filled : R.drawable.ic_watch_pin_outline);
+        mWatchPin.setSelected(pinned);
+        int label = pinned ? R.string.mobile_unpin_video : R.string.mobile_pin_video;
+        mWatchPin.setContentDescription(getString(label));
+        mWatchPinIcon.setContentDescription(getString(label));
+        mWatchPinLabel.setText(label);
+    }
+
     private void updateMusicPill(@Nullable Video video) {
         String videoId = video != null ? video.videoId : null;
         if (mWatchMusic == null || Helpers.equals(videoId, mMusicPillVideoId)) {
@@ -16078,6 +16130,7 @@ public class MobilePlaybackActivity extends MobileActivity
             maybeShowLoadingStill(item);
             showAudioCover(item); // ORVITUBE(audio-only): the next video's thumbnail
             updateMusicPill(item);
+            updatePinButton(item);
             updateOrviTune(item);
         });
 

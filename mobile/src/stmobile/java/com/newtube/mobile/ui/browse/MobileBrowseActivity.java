@@ -214,6 +214,8 @@ public class MobileBrowseActivity extends MobileActivity
 
     // ORVITUBE(home-rows): Home drawn as SmartTube's shelves (HomeLayout), mirroring mAdapter's list.
     private HomeRowsAdapter mRows;
+    private HomeRowsAdapter mPinnedRows;
+    private String mPinnedSnapshot;
     private androidx.recyclerview.widget.ConcatAdapter mFeedAdapter;
     /** ORVITUBE(feed segment): All | Videos | Shorts on Subscriptions and pinned channels. */
     private ShortsSegment mSegment;
@@ -1513,6 +1515,7 @@ public class MobileBrowseActivity extends MobileActivity
             }
         });
         mRows = new HomeRowsAdapter(this::onVideoClicked, this::onVideoLongClicked);
+        mPinnedRows = new HomeRowsAdapter(this::onVideoClicked, this::onPinnedLongClick);
 
         // Channel rows (rare on Home, possible in some sections) span the whole grid width
         // when landscape/tablet layouts use 2+ columns; so does the strip above the cards.
@@ -1534,8 +1537,8 @@ public class MobileBrowseActivity extends MobileActivity
             mContentGrid.scrollToPosition(0);
         });
         mSegment.setOnSearch(this::searchHistory);
-        mFeedAdapter = new androidx.recyclerview.widget.ConcatAdapter(mStrip, mSegment, mAdapter);
-        mRowsFeedAdapter = new androidx.recyclerview.widget.ConcatAdapter(mStrip, mRows);
+        mFeedAdapter = new androidx.recyclerview.widget.ConcatAdapter(mStrip, mSegment, mPinnedRows, mAdapter);
+        mRowsFeedAdapter = new androidx.recyclerview.widget.ConcatAdapter(mStrip, mPinnedRows, mRows);
         mContentGrid.setAdapter(mFeedAdapter);
         // SCROLL-JANK FIX: the grid's own bounds never depend on item content (cards size themselves
         // to the fixed column width), so skip the full requestLayout on every adapter change; and keep
@@ -2775,6 +2778,7 @@ public class MobileBrowseActivity extends MobileActivity
      * You sub-screen with a back arrow and its name.
      */
     private void onYouPanelToggled() {
+        syncPinnedShelf();
         showNav();
         if (mYouShowing) {
             mPreview.stop(); // the You panel covers the feed: a card's preview would play on, unseen
@@ -3677,7 +3681,8 @@ public class MobileBrowseActivity extends MobileActivity
     // ---------------------------------------------------------------------------------
 
     private int stripRows() {
-        return (mStrip != null ? mStrip.getItemCount() : 0) + (mSegment != null ? mSegment.getItemCount() : 0);
+        return (mStrip != null ? mStrip.getItemCount() : 0) + (mSegment != null ? mSegment.getItemCount() : 0)
+                + (mPinnedRows != null ? mPinnedRows.getItemCount() : 0);
     }
 
     /**
@@ -3896,11 +3901,38 @@ public class MobileBrowseActivity extends MobileActivity
         mContentGrid.setAdapter(rows ? mRowsFeedAdapter : mFeedAdapter);
     }
 
+    private void syncPinnedShelf() {
+        if (mPinnedRows == null) return;
+        boolean show = mCurrentSectionId == MediaGroup.TYPE_HOME && mHomeChip == null
+                && mSubsChannel == null && !mYouShowing;
+        String raw = show ? com.newtube.mobile.ui.common.PinnedVideos.snapshot(this) : "[]";
+        if (java.util.Objects.equals(raw, mPinnedSnapshot)) return;
+        mPinnedSnapshot = raw;
+        mPinnedRows.submitSingleShelf(getString(R.string.mobile_pinned_videos),
+                com.newtube.mobile.ui.common.PinnedVideos.videos(raw));
+    }
+
+    private boolean onPinnedLongClick(Video video) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(video.getTitle())
+                .setItems(new CharSequence[] {getString(R.string.mobile_unpin_video), getString(R.string.mobile_menu_more)},
+                        (dialog, which) -> {
+                            if (which == 0) {
+                                if (com.newtube.mobile.ui.common.PinnedVideos.contains(this, video.videoId)) {
+                                    com.newtube.mobile.ui.common.PinnedVideos.toggle(this, video);
+                                }
+                                syncPinnedShelf();
+                            } else onVideoLongClicked(video);
+                        }).show();
+        return true;
+    }
+
     /** Which strip the current section shows: chips on Home and its topics, avatars on Subscriptions. */
     private void updateStrip() {
         if (mStrip == null) {
             return;
         }
+        syncPinnedShelf();
         applyHomeLayout();
         updateSegment();
         if (isHomeChip(mCurrentSectionId)) {
@@ -4336,6 +4368,7 @@ public class MobileBrowseActivity extends MobileActivity
     private void loadHomeChip(Video chip) {
         loadSubsChannel(chip);
         mHomeChip = chip; // after: the filter's reset clears it
+        syncPinnedShelf();
     }
 
     /** Subscriptions narrowed to one channel: its uploads replace the feed, newest first. */
@@ -4995,6 +5028,7 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onResume() {
         super.onResume();
+        syncPinnedShelf();
         if (isHomeChip(mCurrentSectionId) && !mYouShowing) loadHomeChips(true);
         finishNavLens();
         if (mVeiled > 0f && (mVeil == null || !mVeil.isRunning() || mVeiled == 1f)) {

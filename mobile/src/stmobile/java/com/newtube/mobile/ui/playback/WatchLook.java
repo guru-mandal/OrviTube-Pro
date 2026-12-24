@@ -81,7 +81,7 @@ public final class WatchLook {
     public static final String KEY_ORDER = "watch_button_order";
     /** Layout id names, in the layouts' own order; Like stands for its Like / Dislike pill. */
     public static final String[] WATCH_BUTTONS = {"mobile_watch_like", "mobile_watch_save", "mobile_watch_share",
-            "mobile_watch_music", "mobile_watch_download"};
+            "mobile_watch_music", "mobile_watch_download", "mobile_watch_pin"};
 
     public static java.util.List<String> watchOrder(Context context) {
         return order(context, KEY_ORDER, WATCH_BUTTONS);
@@ -155,7 +155,7 @@ public final class WatchLook {
                 // #400: a button hidden in Settings > Player buttons. Music and Download come and go
                 // with the video, so their own code checks isShown too.
                 if (!isShown(activity, name)) v.setVisibility(android.view.View.GONE);
-                else if (!"mobile_watch_music".equals(name) && !"mobile_watch_download".equals(name)) {
+                else if (!"mobile_watch_music".equals(name) && !"mobile_watch_download".equals(name) && !"mobile_watch_pin".equals(name)) {
                     v.setVisibility(android.view.View.VISIBLE);
                 }
             }

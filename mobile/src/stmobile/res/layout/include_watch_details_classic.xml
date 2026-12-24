@@ -348,6 +348,29 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/mobile_watch_pin"
+            style="@style/MobileWatchIconPill"
+            android:paddingHorizontal="14dp"
+            android:visibility="gone">
+            <ImageView
+                android:id="@+id/mobile_watch_pin_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@string/mobile_pin_video"
+                android:src="@drawable/ic_watch_pin_outline"
+                android:tint="@color/mobile_color_on_surface" />
+            <TextView
+                android:id="@+id/mobile_watch_pin_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/mobile_pin_video"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="14sp"
+                android:visibility="visible" />
+        </LinearLayout>
+
     </LinearLayout>
 
     </com.newtube.mobile.ui.common.ShadeScrollView>

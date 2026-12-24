@@ -216,6 +216,10 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_auto_pip_summary),
                 () -> com.newtube.mobile.ui.playback.MiniPip.isAutoEnabled(context),
                 on -> com.newtube.mobile.ui.playback.MiniPip.setAutoEnabled(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_pip_audio_shortcut),
+                context.getString(R.string.mobile_pip_audio_shortcut_summary),
+                () -> com.newtube.mobile.ui.playback.MiniPip.preferAudioShortcut(context),
+                on -> com.newtube.mobile.ui.playback.MiniPip.setPreferAudioShortcut(context, on)));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_background_play),
                 context.getString(R.string.mobile_settings_background_play_summary),
                 () -> backgroundPlay(context), on -> setBackgroundPlay(context, on)));

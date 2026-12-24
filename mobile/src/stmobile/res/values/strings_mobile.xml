@@ -990,4 +990,15 @@
     <string name="mobile_auto_skip_cancel">Cancel</string>
     <string name="mobile_auto_skip_now">Skip now</string>
     <string name="mobile_debug_playback_signin">Verification required. Tap to sign in, then press Play to retry.</string>
+    <string name="mobile_pin_video">Pin video</string>
+    <string name="mobile_unpin_video">Unpin video</string>
+    <string name="mobile_pinned_videos">Pinned Videos</string>
+    <string name="mobile_video_pinned">Pinned to Home</string>
+    <string name="mobile_video_unpinned">Removed from Pinned Videos</string>
+    <string name="mobile_pip_audio_shortcut">PiP headphones shortcut</string>
+    <string name="mobile_pip_audio_shortcut_summary">On three-button devices, show Headphones, Play/Pause, Next. Turn off for Previous, Play/Pause, Next. All four appear when supported.</string>
+    <string name="mobile_debug_verification_title">Account verification required</string>
+    <string name="mobile_debug_verification_signed_out">This Debug APK has its own signed-out session. Sign in separately, then return and press Play once.</string>
+    <string name="mobile_debug_verification_signed_in">The Debug APK has an account, but YouTube is still requesting verification. Re-sign in if needed, or wait and retry manually. The signed app is not affected.</string>
+    <string name="mobile_debug_verification_retry">Retry playback</string>
 </resources>
