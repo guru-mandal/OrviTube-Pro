@@ -13293,8 +13293,8 @@ public class MobilePlaybackActivity extends MobileActivity
             });
         }
         addFineSpeed(list, current);
-        addFinePitch(list);
         if (orviTuneSong()) { // a song keeps its own controls and speed memory
+            addFinePitch(list);
             content.findViewById(R.id.speed_sheet_more).setVisibility(View.GONE);
         }
 
