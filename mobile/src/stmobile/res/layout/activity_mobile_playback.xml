@@ -596,12 +596,13 @@
                         android:contentDescription="@string/mobile_watch_share"
                         android:src="@drawable/ic_watch_share" />
 
-                    <!-- ORVITUBE(ask): Ask about this video from fullscreen too (AskSheet). -->
+                    <!-- ORVITUBE(ask): hidden (requires user's own Gemini API key). -->
                     <com.newtube.mobile.ui.playback.PlayerButton
                         android:id="@+id/mobile_player_ask"
                         style="@style/MobilePlayerAction"
                         android:contentDescription="@string/mobile_ask"
-                        android:src="@drawable/ic_watch_ask" />
+                        android:src="@drawable/ic_watch_ask"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 

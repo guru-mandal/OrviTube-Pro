@@ -438,7 +438,7 @@ final class ButtonsPreview extends View {
         fixed(canvas, R.drawable.ic_player_fullscreen_exit, w - 68, row, 24, 20, "mobile_player_fullscreen");
         seekBar(canvas, 52, w - 59, h - 65);
         String[] actions = {"mobile_player_like", "mobile_player_dislike", "mobile_player_comments",
-                "mobile_player_chat", "mobile_player_download", "mobile_player_share", "mobile_player_ask"};
+                "mobile_player_chat", "mobile_player_download", "mobile_player_share"};
         int[] icons = {R.drawable.ic_watch_thumb_up_outline, R.drawable.ic_watch_thumb_down_outline,
                 R.drawable.ic_watch_comment, R.drawable.ic_watch_chat, R.drawable.ic_watch_download,
                 R.drawable.ic_watch_share, R.drawable.ic_watch_ask};
