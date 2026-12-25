@@ -1697,12 +1697,14 @@ public final class OrviTunePlayerSkin {
             mLineRow.setVisibility(lineRowVisibility(mMode));
             if (mGlacier) sizeGlacier(land);
             mButtonRow.requestLayout();
-            ((FadeImage) mArt).setFeather(!land && !mCard && !mMinimal);
-            ((FadeImage) mArt).setFade(land || mCard ? 0f : 1f);
-            ((FadeFrame) mCanvas).plain = land || mCard; // a card sideways: nothing fades into the page
+            boolean mergeArt = !mCard && !mMinimal;
+            ((FadeImage) mArt).setFeather(mergeArt);
+            ((FadeImage) mArt).setSoftEdgesOnly(land && mergeArt);
+            ((FadeImage) mArt).setFade(mCard ? 0f : 1f);
+            ((FadeFrame) mCanvas).plain = land || mCard; // a video/canvas sideways keeps its crisp frame
             mCanvas.invalidate();
             if (mVideoSong || mCanvasClip != null) videoAtFoot(!canvasTall());
-            mArtRest = land || mCard ? 20 * dp : 0f;
+            mArtRest = mCard ? 20 * dp : 0f;
             mArt.invalidateOutline();
             if (!land) {
                 mRoot.findViewById(R.id.orvitune_player_handle).setTranslationX(0f);
@@ -2014,9 +2016,72 @@ public final class OrviTunePlayerSkin {
         mRoot.findViewById(R.id.orvitune_player_scrim).animate().alpha(mDim).setDuration(700).start();
     }
 
+    /**
+     * Trims baked solid pillarbox bars (common on 16:9 YouTube thumbnails wrapping a square cover)
+     * so the album art fills its box and blends cleanly into the ambient background.
+     */
+    private android.graphics.drawable.Drawable trimPillarbox(android.graphics.drawable.Drawable art) {
+        int w = art.getIntrinsicWidth(), h = art.getIntrinsicHeight();
+        if (w <= 0 || h <= 0 || w <= h * 1.2f) return art;
+        if (art instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap bmp = ((android.graphics.drawable.BitmapDrawable) art).getBitmap();
+            if (bmp == null || bmp.isRecycled()) return art;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                    && bmp.getConfig() == android.graphics.Bitmap.Config.HARDWARE) return art;
+        }
+        int sw = 64, sh = 36;
+        android.graphics.Bitmap small = android.graphics.Bitmap.createBitmap(sw, sh, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Rect bounds = art.copyBounds();
+        art.setBounds(0, 0, sw, sh);
+        art.draw(new android.graphics.Canvas(small));
+        art.setBounds(bounds);
+        int leftEdge = small.getPixel(0, sh / 2);
+        int rightEdge = small.getPixel(sw - 1, sh / 2);
+        if (colorDiff(leftEdge, rightEdge) > 28) {
+            small.recycle();
+            return art;
+        }
+        int maxBar = sw / 4; // up to 25% per side (a 16:9 frame around a square has ~21.9% per side)
+        int bar = 0;
+        for (int x = 0; x < maxBar; x++) {
+            if (!flatColumn(small, x, sh, leftEdge) || !flatColumn(small, sw - 1 - x, sh, rightEdge)) break;
+            bar = x + 1;
+        }
+        small.recycle();
+        if (bar < 6) return art; // less than ~9.4% per side: not a pillarbox
+        int cropX = Math.round(w * (bar / (float) sw));
+        int cropW = w - 2 * cropX;
+        if (cropW < Math.round(h * 0.85f) || cropW >= w) return art;
+        int outH = Math.min(h, 1080);
+        int outW = Math.max(1, Math.round(cropW * (outH / (float) h)));
+        android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(outW, outH, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        float scale = outH / (float) h;
+        c.scale(scale, scale);
+        c.translate(-cropX, 0);
+        art.setBounds(0, 0, w, h);
+        art.draw(c);
+        art.setBounds(bounds);
+        return new android.graphics.drawable.BitmapDrawable(mRoot.getResources(), out);
+    }
+
+    private static boolean flatColumn(android.graphics.Bitmap bmp, int x, int h, int ref) {
+        for (int y = 2; y < h - 2; y++) {
+            if (colorDiff(bmp.getPixel(x, y), ref) > 20) return false;
+        }
+        return true;
+    }
+
+    private static int colorDiff(int a, int b) {
+        return Math.max(Math.abs(Color.red(a) - Color.red(b)),
+                Math.max(Math.abs(Color.green(a) - Color.green(b)),
+                        Math.abs(Color.blue(a) - Color.blue(b))));
+    }
+
     /** The new cover is here: in from the side the songs move from, unless it is the first one. */
     private void showArt(@Nullable android.graphics.drawable.Drawable art) {
         if (art == null) return;
+        art = trimPillarbox(art);
         int w = art.getIntrinsicWidth(), h = art.getIntrinsicHeight();
         // taller than square: a square, cropped a little. A video song: always the square, its picture
         // centred in it (a wide thumbnail's short box pinned the video to the top).
@@ -4180,7 +4245,7 @@ public final class OrviTunePlayerSkin {
         if (disc()) mArtCorner = mArt.getHeight() / 2f * (1f - clamped) + 8 * density / scale * clamped;
         ((FadeImage) mArt).straighten(clamped); // a record turns upright on its way
         mArt.invalidateOutline();
-        ((FadeImage) mArt).setFade(mLand || mCard ? 0f : 1f - clamped); // its melting foot firms up into a tile
+        ((FadeImage) mArt).setFade(mCard ? 0f : 1f - clamped); // its melting foot firms up into a tile
         if (mFrom != null) { // out of a card: the cover grows from it, the name fades in with the page
             mArt.setAlpha(1f);
             text.setAlpha(Math.max(0f, 1f - 2.5f * f));
@@ -4260,7 +4325,7 @@ public final class OrviTunePlayerSkin {
         mArt.setTranslationY(0f);
         mArtCorner = 0f;
         mArt.invalidateOutline();
-        ((FadeImage) mArt).setFade(mLand || mCard ? 0f : 1f);
+        ((FadeImage) mArt).setFade(mCard ? 0f : 1f);
         ((FadeImage) mArt).straighten(0f);
         mArt.setAlpha(1f);
         View text = (View) mTitle.getParent();
@@ -5126,6 +5191,7 @@ public final class OrviTunePlayerSkin {
         }
 
         private boolean mFeather;
+        private boolean mSoftEdgesOnly;
         private final Paint mEdge = new Paint();
         private final android.graphics.RectF mDrawn = new android.graphics.RectF();
         private final android.graphics.RectF mEdged = new android.graphics.RectF();
@@ -5136,6 +5202,14 @@ public final class OrviTunePlayerSkin {
         public void setFeather(boolean feather) {
             mFeather = feather;
             mEdge.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            invalidate();
+        }
+
+        /** Landscape immersive mode: blend all 4 edges symmetrically without erasing the bottom half. */
+        void setSoftEdgesOnly(boolean softEdgesOnly) {
+            if (mSoftEdgesOnly == softEdgesOnly) return;
+            mSoftEdgesOnly = softEdgesOnly;
+            mEdgedFade = -1f;
             invalidate();
         }
 
@@ -5224,7 +5298,7 @@ public final class OrviTunePlayerSkin {
             }
             int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
             super.onDraw(canvas);
-            canvas.drawRect(0, 0, getWidth(), getHeight(), mMask);
+            if (!mSoftEdgesOnly) canvas.drawRect(0, 0, getWidth(), getHeight(), mMask);
             if (mFeather && getDrawable() != null && mFade > 0f) feather(canvas);
             canvas.restoreToCount(layer);
         }
@@ -5241,8 +5315,8 @@ public final class OrviTunePlayerSkin {
                 mEdgedFade = mFade;
                 int clear = Math.round(0xFF * (1f - mFade)) << 24;
                 int[] in = {clear, 0xFF000000};
-                float v = mDrawn.height() * 0.22f;
-                float h = mDrawn.width() * 0.14f;
+                float v = mDrawn.height() * (mSoftEdgesOnly ? 0.18f : 0.22f);
+                float h = mDrawn.width() * (mSoftEdgesOnly ? 0.18f : 0.14f);
                 mEdges[0] = new LinearGradient(0, mDrawn.top, 0, mDrawn.top + v, in, null, Shader.TileMode.CLAMP);
                 mEdges[1] = new LinearGradient(0, mDrawn.bottom, 0, mDrawn.bottom - v, in, null, Shader.TileMode.CLAMP);
                 mEdges[2] = new LinearGradient(mDrawn.left, 0, mDrawn.left + h, 0, in, null, Shader.TileMode.CLAMP);
