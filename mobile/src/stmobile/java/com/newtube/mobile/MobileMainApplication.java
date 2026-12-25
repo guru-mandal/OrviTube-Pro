@@ -770,10 +770,12 @@ public class MobileMainApplication extends MainApplication {
         // Issue #470: channels open with YouTube's tabs when Settings > Feeds asks for them.
         com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setYouTubeChannelTabs(
                 com.newtube.mobile.ui.settings.PlayerPages.youTubeChannelTabs(this));
+        com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setAvatarSink((id, name, url) ->
+                com.newtube.mobile.ui.common.ChannelAvatars.put(this, id, name, url.replaceFirst("=s\\d+-", "=s176-")));
         // Issue #656: Home goes on from where the last open left it, not YouTube's same first page.
         android.content.SharedPreferences home = getSharedPreferences(HOME_PREFS, MODE_PRIVATE);
         if (System.currentTimeMillis() - home.getLong("at", 0) < HOME_RESUME_MS) {
-            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("next", null));
+            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("page", null));
         }
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeFeedOff(!com.newtube.mobile.ui.settings.AppPages.homeFeed(this)); // issue #545
 
@@ -1197,7 +1199,7 @@ public class MobileMainApplication extends MainApplication {
         String homeNext = com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.getWebHomeNext();
         if (level == TRIM_MEMORY_UI_HIDDEN && homeNext != null) { // issue #656: the next open goes on from here
             getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit()
-                    .putString("next", homeNext).putLong("at", System.currentTimeMillis()).apply();
+                    .remove("next").putString("page", homeNext).putLong("at", System.currentTimeMillis()).apply();
         }
 
         if (level >= TRIM_MEMORY_RUNNING_LOW) {

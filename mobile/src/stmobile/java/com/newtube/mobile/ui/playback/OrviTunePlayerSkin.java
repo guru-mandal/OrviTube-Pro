@@ -1587,7 +1587,8 @@ public final class OrviTunePlayerSkin {
                 height = foot - under;
                 top = under;
             } else if (foot > height) {
-                top = foot - height;
+                // Best part off, no pill to sit on: in the middle, or the gap above it was half the screen.
+                top = com.newtube.mobile.ui.orvitune.OrviTune.bestPart(mRoot.getContext()) || foot - under < height ? foot - height : under + (foot - under - height) / 2;
             }
         }
         boolean glide = mArtGlide;
@@ -4366,16 +4367,30 @@ public final class OrviTunePlayerSkin {
     }
 
     /** The queue scrolled down: a swipe down scrolls it back, it doesn't minimize the player. */
-    /** A swipe from (rawX, rawY) is the page's own: a game's board plays swipes, a scrolled queue scrolls back. */
+    /** A swipe from (rawX, rawY) is the page's own: a game's board plays swipes, a scrolled queue, lyrics or games list scrolls back. */
     boolean holdsSwipeDown(float rawX, float rawY) {
         if (mMode == GAMES) {
-            if (mGamesPage == null || !mGamesPage.hasGame()) return false;
-            View field = mGamesPage.findViewById(R.id.game_field);
-            int[] at = new int[2];
-            field.getLocationOnScreen(at);
-            return rawX >= at[0] && rawX < at[0] + field.getWidth() && rawY >= at[1] && rawY < at[1] + field.getHeight();
+            if (mGamesPage == null) return false;
+            if (mGamesPage.hasGame()) {
+                View field = mGamesPage.findViewById(R.id.game_field);
+                return isOver(field, field.getHeight(), rawX, rawY);
+            }
+            return scrollsBack(mGamesPage.findViewById(R.id.game_picker), rawX, rawY);
         }
-        return mMode == QUEUE && mQueueList.canScrollVertically(-1);
+        if (mMode == QUEUE) return scrollsBack(mQueueList, rawX, rawY);
+        return (mMode == LYRICS || mMode == FULL) && scrollsBack(mLyricsScroll, rawX, rawY);
+    }
+
+    private static boolean scrollsBack(View list, float rawX, float rawY) {
+        // The lyrics run on under the controls: only the part that shows is theirs.
+        int height = list instanceof LyricsScroll ? ((LyricsScroll) list).room() : list.getHeight();
+        return list.canScrollVertically(-1) && isOver(list, height, rawX, rawY);
+    }
+
+    private static boolean isOver(View view, int height, float rawX, float rawY) {
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        return rawX >= at[0] && rawX < at[0] + view.getWidth() && rawY >= at[1] && rawY < at[1] + height;
     }
 
     /** The tapped card's cover on screen: the opening page grows its own out of it (follow, 1 to 0). */

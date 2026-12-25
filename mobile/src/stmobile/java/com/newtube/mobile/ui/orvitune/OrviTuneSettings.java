@@ -417,7 +417,7 @@ final class OrviTuneSettings {
                     });
             card.addView(divider());
         }
-        // Songs download as sound only: the two AAC qualities YouTube has for a song.
+        // Songs download as sound only: the track streaming plays, or YouTube's smallest.
         int[] values = {com.newtube.mobile.downloads.AutoDownload.AUDIO, com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW};
         String[] qualityLabels = {getString(R.string.orvitune_stream_high), getString(R.string.orvitune_stream_low)};
         String[] qualityNotes = {getString(R.string.orvitune_download_high_summary), getString(R.string.orvitune_download_low_summary)};

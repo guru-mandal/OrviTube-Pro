@@ -4944,6 +4944,9 @@ public class MobilePlaybackActivity extends MobileActivity
                     ? com.newtube.mobile.ui.orvitune.OrviTune.maxAudioBitrate(this) : Integer.MAX_VALUE);
         }
         if (!music) {
+            if (mContainer != null) {
+                mContainer.setDragStartBoundView(mVideoArea); // videos: drag starts on the video area only
+            }
             if (mOrviTune != null) {
                 mOrviTune.dropVideo(); // a OrviTube video gets its picture back
                 mOrviTune.hide();
@@ -4969,6 +4972,9 @@ public class MobilePlaybackActivity extends MobileActivity
         setPortraitFull(false);
         if (!isLandscape()) applySystemBarsForOrientation(Configuration.ORIENTATION_PORTRAIT);
         mOrviTune.show();
+        if (mContainer != null) {
+            mContainer.setDragStartBoundView(null); // OrviTune: swipe down anywhere on the player minimizes
+        }
         ViewCompat.requestApplyInsets(findViewById(android.R.id.content));
         if (com.newtube.mobile.ui.orvitune.OrviTune.isVideoSong(item)) {
             if (mAudioOnly) setAudioOnly(false, false); // a video song is watched
