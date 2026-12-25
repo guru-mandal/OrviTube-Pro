@@ -7,6 +7,15 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
+## 4.1.7
+
+> **Bug Fixes** · `versionCode 40107`
+
+### Fixes
+- **Landscape cover art blend:** Restored soft 4-edge blending in landscape Immersive mode instead of forcing a rounded card box.
+- **Pillarbox bar trim:** Automatically trims baked solid side bars on 16:9 YouTube thumbnails wrapping square album art.
+- **Hidden drag handle:** Visually hides the top handle bar in OrviTune while keeping tap, swipe-down, and Back minimize gestures intact.
+
 ## 4.1.6
 
 > **Orvi Core Update** · `versionCode 40106`

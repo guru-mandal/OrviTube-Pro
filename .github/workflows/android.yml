@@ -23,6 +23,13 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      - name: Cache Robolectric Maven artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.m2/repository
+          key: m2-robolectric-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            m2-robolectric-${{ runner.os }}-
       - name: Permanent signing key (main only)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
