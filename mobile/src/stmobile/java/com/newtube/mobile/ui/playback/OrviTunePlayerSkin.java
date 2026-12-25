@@ -101,6 +101,13 @@ public final class OrviTunePlayerSkin {
 
         /** ORVITUNE(video song): the picture goes back to the video player's own view. */
         void videoBack();
+
+        /** ORVITUNE(lyrics): shows a sheet over the page (the host's own way, for landscape and hidden bars). */
+        default void sheet(com.google.android.material.bottomsheet.BottomSheetDialog dialog) {
+            dialog.getBehavior().setSkipCollapsed(true);
+            dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            dialog.show();
+        }
     }
 
     private static final long TICK_MS = 250; // the sung line keeps up
@@ -171,6 +178,19 @@ public final class OrviTunePlayerSkin {
     @Nullable private android.graphics.drawable.GradientDrawable mLyricsOn;
     @Nullable
     private Lyrics mLyrics;
+    /** The lyrics page's row over the bar: whose lyrics these are, and translate or romanize. */
+    private final View mLyricsRow;
+    private final TextView mLyricsBy;
+    /** What the lyrics' sources have for this song; null until asked (saved and add-on lyrics come without it). */
+    @Nullable private Lyrics.Song mSong;
+    @Nullable private LyricsSheet.Chooser mChooser;
+    /** The chooser was tapped and waits for {@link #mSong}. */
+    private boolean mChooserAsked;
+    /** The language the lines are shown translated to, "" for none; and the translation being fetched. */
+    private String mTranslation = "";
+    private boolean mTranslating;
+    @Nullable private Lyrics mTranslatingOf;
+    private String mTranslatingTo = "";
     /** The menu's Lyrics offset, this song's: a positive one lights each line sooner. */
     private long mLyricsOffset;
     private boolean mLyricsAsked;
@@ -288,6 +308,9 @@ public final class OrviTunePlayerSkin {
         mLineRow = mRoot.findViewById(R.id.orvitune_player_line_row);
         mLineRipple = mLineRow.getBackground();
         mLine = mRoot.findViewById(R.id.orvitune_player_line);
+        mLyricsRow = mRoot.findViewById(R.id.orvitune_player_lyrics_row);
+        mLyricsBy = mRoot.findViewById(R.id.orvitune_player_lyrics_by);
+        mLyricsBy.setPaintFlags(mLyricsBy.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         mLyricsScroll = mRoot.findViewById(R.id.orvitune_player_lyrics_scroll);
         mLyricLines = mRoot.findViewById(R.id.orvitune_player_lyrics_lines);
         mHeadLike = mRoot.findViewById(R.id.orvitune_player_head_like);
@@ -483,6 +506,8 @@ public final class OrviTunePlayerSkin {
         });
         mRoot.findViewById(R.id.orvitune_player_focus).setOnClickListener(v -> setFocus(!mFocus));
         mLyricLines.setOnClickListener(v -> setMode(mMode == FULL ? LYRICS : FULL)); // a tap: the whole page, and back
+        mLyricsBy.setOnClickListener(v -> chooseLyrics());
+        bounce(mRoot.findViewById(R.id.orvitune_player_lyrics_options), this::openLyricsOptions);
         mLyricsScroll.setOnTouchListener((v, event) -> {
             mTouchedAt = android.os.SystemClock.uptimeMillis(); // reading ahead: the sung line waits
             return false;
@@ -2181,6 +2206,8 @@ public final class OrviTunePlayerSkin {
         mLyricsHeld = true;
         mLyricsHeldAt = android.os.SystemClock.uptimeMillis();
         mLyrics = null;
+        mSong = null;
+        closeChooser();
         mLyricsAsked = false;
         mLyricsOffset = 0;
         mLyricsLookupSeconds = (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0));
@@ -2201,10 +2228,11 @@ public final class OrviTunePlayerSkin {
             return;
         }
         showLyrics();
-        fetchLyrics(mRoot.getContext(), id, video.getTitle(), video.getAuthor(), mLyricsLookupSeconds, lyrics -> {
+        fetchLyrics(mRoot.getContext(), id, video.getTitle(), video.getAuthor(), mLyricsLookupSeconds, (lyrics, song) -> {
             if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
             mLyricsAsked = true;
             mLyrics = lyrics;
+            mSong = song;
             if (lyrics == null) mLyricsMissRetryAt = android.os.SystemClock.uptimeMillis() + TuneRecoveryPolicy.LYRICS_RETRY_MS;
             showLyrics();
         });
@@ -2212,16 +2240,16 @@ public final class OrviTunePlayerSkin {
 
     /** ORVITUNE(add-ons): the song's lyrics from an add-on that has them, else from the usual sources; null: none. */
     private static void fetchLyrics(Context context, String id, @Nullable String name, @Nullable String author,
-                                    androidx.core.util.Consumer<Lyrics> result) {
+                                    java.util.function.BiConsumer<Lyrics, Lyrics.Song> result) {
         fetchLyrics(context, id, name, author, 0, result);
     }
 
     private static void fetchLyrics(Context context, String id, @Nullable String name, @Nullable String author,
-                                    int playbackSeconds, androidx.core.util.Consumer<Lyrics> result) {
+                                    int playbackSeconds, java.util.function.BiConsumer<Lyrics, Lyrics.Song> result) {
         Context app = context.getApplicationContext();
         String title = name != null ? name : "", artist = author != null ? author : "";
         Runnable usual = () -> Lyrics.fetch(id, title, artist, playbackSeconds,
-                song -> result.accept(song != null ? song.lyrics(song.shown) : null));
+                song -> result.accept(song != null ? song.lyrics(song.shown) : null, song));
         if (!com.newtube.mobile.ui.orvitune.OrviTuneAddons.hasLyrics(app)) {
             usual.run();
             return;
@@ -2239,12 +2267,12 @@ public final class OrviTunePlayerSkin {
             Lyrics lyrics = found;
             main.post(() -> {
                 if (lyrics != null && Lyrics.usableTiming(lyrics.times)) {
-                    result.accept(lyrics);
+                    result.accept(lyrics, null);
                 } else if (lyrics != null) {
                     // An add-on's plain words should not block a synchronized provider.
                     Lyrics.fetch(id, title, artist, playbackSeconds, song -> {
                         Lyrics synced = song != null ? song.lyrics(song.shown) : null;
-                        result.accept(synced != null && Lyrics.usableTiming(synced.times) ? synced : lyrics.untimed());
+                        result.accept(synced != null && Lyrics.usableTiming(synced.times) ? synced : lyrics.untimed(), song);
                     });
                 } else usual.run();
             });
@@ -2258,7 +2286,7 @@ public final class OrviTunePlayerSkin {
 
     /** The player's own lyrics search (same sources and cache), answered on the main thread. */
     public static void findLyrics(Context context, String videoId, @Nullable String title, @Nullable String artist, LyricsResult result) {
-        fetchLyrics(context, videoId, title, artist, lyrics -> {
+        fetchLyrics(context, videoId, title, artist, (lyrics, song) -> {
             boolean any = lyrics != null && !lyrics.lines.isEmpty();
             result.accept(any ? lyrics.lines : null, any ? lyrics.times : null);
         });
@@ -2276,7 +2304,7 @@ public final class OrviTunePlayerSkin {
         if (video == null || video.videoId == null) return;
         java.io.File file = lyricsFile(context.getApplicationContext(), video.videoId);
         fetchLyrics(context, video.videoId, video.getTitle(), video.getAuthor(),
-                (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0)), lyrics -> {
+                (int) Math.max(0, Math.round(video.getDurationMs() / 1000.0)), (lyrics, song) -> {
                     if (lyrics == null || lyrics.lines.isEmpty()) return;
                     StringBuilder out = new StringBuilder(lyrics.times != null ? "T" : "U")
                             .append(lyrics.source != null ? lyrics.source : "").append('\n');
@@ -2335,19 +2363,24 @@ public final class OrviTunePlayerSkin {
         mLine.setTypeface(OrviTune.lyricsTypeface(context)); // the sung line over the bar too (issue #614)
         mLyricsMotion = OrviTune.lyricsMotion(context);
         mRomanized = OrviTune.romanizedLyrics(context);
+        mTranslation = OrviTune.lyricsTranslation(context);
         if (mLyrics == null || mLyrics.lines.isEmpty()) {
             mLyricLines.addView(lyricLine(context.getString(mLyricsAsked
                     ? R.string.orvitune_lyrics_none : R.string.orvitune_lyrics_finding), 22, 0x99FFFFFF));
         } else if (mLyrics.times == null) {
-            TextView text = lyricLine(mLyrics.text(mRomanized), 22, 0xE6FFFFFF);
+            TextView text = lyricLine(mLyrics.text(mRomanized, mTranslation), 22, 0xE6FFFFFF);
             text.setLineSpacing(0, 1.25f);
             mLyricLines.addView(text);
         } else {
             for (int i = 0; i < mLyrics.lines.size(); i++) {
-                TextView line = lyricLine(mLyrics.text(i, mRomanized), 30, 0x59FFFFFF);
+                TextView line = lyricLine(mLyrics.text(i, mRomanized, mTranslation), 30, 0x59FFFFFF);
                 line.setPadding(0, 0, 0, Math.round(20 * density));
                 final int index = i;
                 line.setOnClickListener(v -> { // seek uses the current offset, even after it was adjusted
+                    if (mMode == FULL) { // the whole page's tap: back to the controls
+                        setMode(LYRICS);
+                        return;
+                    }
                     if (mLyrics == null || mLyrics.times == null || index >= mLyrics.times.length) return;
                     long at = Math.max(0, mLyrics.times[index] - mLyricsOffset);
                     mControls.seek(at);
@@ -2358,12 +2391,7 @@ public final class OrviTunePlayerSkin {
                 mLyricLines.addView(line);
             }
         }
-        if (mLyrics != null && mLyrics.source != null && !mLyrics.source.isEmpty()) {
-            TextView source = lyricLine(context.getString(R.string.mobile_lyrics_source, mLyrics.source), 14, 0x99FFFFFF);
-            source.setTypeface(com.newtube.mobile.ui.common.AppFont.regular(source.getContext()));
-            source.setPadding(0, Math.round(12 * density), 0, 0);
-            mLyricLines.addView(source);
-        }
+        translateLyrics(); // the row over the bar with it
         mLineRow.setVisibility(lineRowVisibility(mMode));
         // While they load, the line over the bar says so; then the sung line takes over (or it goes).
         if (lyricsLoading()) showLine(context.getString(R.string.orvitune_lyrics_coming));
@@ -2371,6 +2399,196 @@ public final class OrviTunePlayerSkin {
         followLyrics(mControls.position());
         if (mLyricsAsked && (mLyrics == null || mLyrics.lines.isEmpty()) && mMode == NORMAL) offerGames();
         else if (mLyrics != null && mLyrics.times == null && !mLyrics.lines.isEmpty() && mMode == NORMAL) offerPlainLyrics();
+    }
+
+    // --- ORVITUNE(lyrics): whose they are, another source's, translated or romanized
+
+    private boolean lyricsOpen() {
+        return isShown() && (mMode == LYRICS || mMode == FULL);
+    }
+
+    /** The row over the bar: the lyrics page's alone. Without lyrics it keeps its room, so the controls stay put. */
+    private void showLyricsRow() {
+        boolean any = mLyrics != null && !mLyrics.lines.isEmpty();
+        mLyricsRow.setVisibility(mMode != LYRICS ? View.GONE : any ? View.VISIBLE : View.INVISIBLE);
+        if (!any) return;
+        Context context = mRoot.getContext();
+        mLyricsBy.setText(mChooserAsked ? context.getString(R.string.mobile_lyrics_provider_fetching)
+                : mTranslating ? context.getString(R.string.orvitune_lyrics_translating)
+                : mLyrics.source == null || mLyrics.source.isEmpty() ? context.getString(R.string.mobile_lyrics_provider_choose)
+                : context.getString(R.string.orvitune_lyrics_by, mLyrics.source));
+    }
+
+    @Nullable
+    private android.app.Activity host() {
+        Context host = mRoot.getContext();
+        while (host instanceof android.content.ContextWrapper && !(host instanceof android.app.Activity)) {
+            host = ((android.content.ContextWrapper) host).getBaseContext();
+        }
+        return host instanceof android.app.Activity ? (android.app.Activity) host : null;
+    }
+
+    /** The provider list. Saved and add-on lyrics came without the sources' own: those are asked now. */
+    private void chooseLyrics() {
+        if (mSong != null) {
+            openChooser(mSong, true);
+            return;
+        }
+        if (mChooserAsked || mVideo == null || mVideoId == null) return;
+        String id = mVideoId;
+        String title = mVideo.getTitle(), artist = mVideo.getAuthor();
+        mChooserAsked = true;
+        showLyricsRow();
+        Lyrics.fetch(id, title != null ? title : "", artist != null ? artist : "", mLyricsLookupSeconds, song -> {
+            if (!id.equals(mVideoId) || !mChooserAsked) return;
+            mChooserAsked = false;
+            showLyricsRow();
+            if (!lyricsOpen()) return;
+            if (song == null) com.newtube.mobile.ui.common.MobileSnackbar.show(mRoot.getContext(), R.string.mobile_lyrics_none);
+            else openChooser(song, false);
+        });
+    }
+
+    /** {@code current}: the lyrics on the page are {@code song}'s own, so its provider is marked. */
+    private void openChooser(Lyrics.Song song, boolean current) {
+        android.app.Activity host = host();
+        if (host == null || host.isFinishing()) return;
+        closeChooser();
+        mChooser = new LyricsSheet.Chooser(host, song, mControls::sheet, () -> {
+            mSong = song;
+            mLyrics = song.lyrics(song.shown);
+            mLyricsAsked = true;
+            showLyrics();
+        }, null);
+        mChooser.markCurrent = current;
+        mChooser.open();
+    }
+
+    private void closeChooser() {
+        mChooserAsked = false;
+        if (mChooser != null) mChooser.close();
+        mChooser = null;
+    }
+
+    /** Fetches the lyrics' translation when one is wanted and the page is open; the lines take it when it comes. */
+    private void translateLyrics() {
+        Lyrics lyrics = mLyrics;
+        String language = mTranslation;
+        boolean wanted = !language.isEmpty() && lyrics != null && !lyrics.lines.isEmpty()
+                && !lyrics.translated(language) && lyricsOpen();
+        if (wanted && mTranslating && lyrics == mTranslatingOf && language.equals(mTranslatingTo)) {
+            showLyricsRow();
+            return;
+        }
+        mTranslating = wanted;
+        mTranslatingOf = lyrics;
+        mTranslatingTo = language;
+        showLyricsRow();
+        if (!wanted) return;
+        lyrics.translate(language, ok -> {
+            if (lyrics != mLyrics || !language.equals(mTranslation)) return;
+            mTranslating = false;
+            showLyricsRow();
+            if (ok) retextLyrics();
+            else if (lyricsOpen()) {
+                com.newtube.mobile.ui.common.MobileSnackbar.show(mRoot.getContext(), R.string.orvitune_lyrics_translate_failed);
+            }
+        });
+    }
+
+    /** The lines on the page again, romanized and translated as the settings say now. */
+    private void retextLyrics() {
+        setLyricTexts();
+        dimLine(mSung);
+        mSung = -2;
+        mRoot.postOnAnimation(() -> followLyrics(mControls.position()));
+    }
+
+    private void setLyricTexts() {
+        mRomanized = OrviTune.romanizedLyrics(mRoot.getContext());
+        mTranslation = OrviTune.lyricsTranslation(mRoot.getContext());
+        if (mLyrics == null || mLyrics.lines.isEmpty()) return;
+        if (mLyrics.times == null) {
+            ((TextView) mLyricLines.getChildAt(0)).setText(mLyrics.text(mRomanized, mTranslation));
+            return;
+        }
+        for (int i = 0; i < mLyricLines.getChildCount(); i++) {
+            ((TextView) mLyricLines.getChildAt(i)).setText(mLyrics.text(i, mRomanized, mTranslation));
+        }
+    }
+
+    private static final String[] TRANSLATIONS = {"en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur", "ar",
+            "es", "fr", "de", "it", "pt", "ru", "uk", "pl", "nl", "ro", "tr", "fa", "iw", "ja", "ko",
+            "zh-Hans", "zh-Hant", "vi", "id", "th"};
+
+    /** Romanized lyrics on or off, and the language to translate to. */
+    private void openLyricsOptions() {
+        android.app.Activity host = host();
+        if (host == null || host.isFinishing()) return;
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                Haptics.watch(new com.google.android.material.bottomsheet.BottomSheetDialog(host));
+        View content = LayoutInflater.from(host).inflate(R.layout.sheet_mobile_quality, null);
+        sheet.setContentView(content);
+        ((TextView) content.findViewById(R.id.quality_sheet_quality_title)).setText(R.string.orvitune_lyrics_options);
+        LinearLayout list = content.findViewById(R.id.quality_sheet_quality_list);
+        if (Romanizer.AVAILABLE) {
+            LinearLayout row = optionRow(list, host.getString(R.string.mobile_settings_romanized_lyrics),
+                    host.getString(R.string.mobile_settings_romanized_lyrics_summary));
+            row.findViewById(R.id.quality_row_check).setVisibility(View.GONE);
+            com.newtube.mobile.ui.common.GlassSwitch knob = com.newtube.mobile.ui.common.GlassSwitch.addToRow(row,
+                    OrviTune.romanizedLyrics(host), Math.round(23 * host.getResources().getDisplayMetrics().density));
+            row.setOnClickListener(v -> {
+                boolean on = !knob.isChecked();
+                knob.setChecked(on);
+                OrviTune.setRomanizedLyrics(host, on);
+                retextLyrics();
+            });
+        }
+        View heading = optionRow(list, host.getString(R.string.orvitune_lyrics_translate),
+                host.getString(R.string.orvitune_lyrics_translate_summary));
+        heading.findViewById(R.id.quality_row_check).setVisibility(View.GONE);
+        heading.setClickable(false);
+        heading.setFocusable(false);
+        String chosen = OrviTune.lyricsTranslation(host);
+        java.util.List<String[]> languages = new java.util.ArrayList<>();
+        for (String code : TRANSLATIONS) {
+            Locale locale = Locale.forLanguageTag(code);
+            String name = locale.getDisplayName(), own = locale.getDisplayName(locale);
+            languages.add(new String[] {name.substring(0, 1).toUpperCase() + name.substring(1),
+                    own.equalsIgnoreCase(name) ? null : own, code});
+        }
+        java.util.Collections.sort(languages, (a, b) -> a[0].compareToIgnoreCase(b[0]));
+        languages.add(0, new String[] {host.getString(R.string.orvitune_lyrics_translate_off), null, ""});
+        for (String[] language : languages) {
+            View row = optionRow(list, language[0], language[1]);
+            boolean current = language[2].equals(chosen);
+            row.findViewById(R.id.quality_row_check).setVisibility(current ? View.VISIBLE : View.INVISIBLE);
+            row.setSelected(current);
+            row.setOnClickListener(v -> {
+                sheet.dismiss();
+                OrviTune.setLyricsTranslation(host, language[2]);
+                retextLyrics();
+                translateLyrics();
+            });
+        }
+        mControls.sheet(sheet);
+    }
+
+    private static LinearLayout optionRow(LinearLayout list, String name, @Nullable String summary) {
+        Context context = list.getContext();
+        LinearLayout row = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.item_mobile_quality_row, list, false);
+        android.text.SpannableStringBuilder label = new android.text.SpannableStringBuilder(name);
+        if (summary != null) {
+            label.append('\n').append(summary);
+            label.setSpan(new android.text.style.RelativeSizeSpan(0.87f), name.length(), label.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            label.setSpan(new android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(
+                    context, R.color.mobile_color_on_surface_secondary)), name.length(), label.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        ((TextView) row.findViewById(R.id.quality_row_label)).setText(label);
+        list.addView(row);
+        return row;
     }
 
     private boolean mPlainHint;
@@ -2657,7 +2875,7 @@ public final class OrviTunePlayerSkin {
             mSung = sung;
             return;
         }
-        CharSequence karaoke = mWordLyrics && sung < mLyricLines.getChildCount() ? mLyrics.sung(sung, now, 0xFFFFFFFF, mRomanized) : null;
+        CharSequence karaoke = mWordLyrics && sung < mLyricLines.getChildCount() ? mLyrics.sung(sung, now, 0xFFFFFFFF, mRomanized, mTranslation) : null;
         if (karaoke != null) ((TextView) mLyricLines.getChildAt(sung)).setText(karaoke);
         if (sung == mSung && !mInBreak) return;
         lyricsLook();
@@ -2692,7 +2910,7 @@ public final class OrviTunePlayerSkin {
         }
         if (line.getScaleX() != 1f) line.animate().scaleX(1f).scaleY(1f).setDuration(320).start();
         if (line.getShadowRadius() > 0f) line.setShadowLayer(0f, 0f, 0f, 0);
-        if (mLyrics != null && mLyrics.words != null && index < mLyrics.lines.size()) line.setText(mLyrics.text(index, mRomanized));
+        if (mLyrics != null && mLyrics.words != null && index < mLyrics.lines.size()) line.setText(mLyrics.text(index, mRomanized, mTranslation));
     }
 
     private boolean mInBreak;
@@ -2889,6 +3107,8 @@ public final class OrviTunePlayerSkin {
             padPageTop();
         }
         mLineRow.setVisibility(lineRowVisibility(mode));
+        if (from == LYRICS || from == FULL) showLyricsRow();
+        else translateLyrics(); // the page opens: lyrics that came in while it was closed (the row with it)
         boolean full = mode == FULL;
         mHeadMore.setImageResource(full ? R.drawable.ic_watch_share : R.drawable.ic_orvitune_more);
         mHeadMore.setContentDescription(mRoot.getContext().getString(full ? R.string.orvitune_share : R.string.orvitune_more));
@@ -3500,6 +3720,7 @@ public final class OrviTunePlayerSkin {
 
     /** Off the screen for good (the style changed): the video song's picture back, the clip let go. */
     void release() {
+        closeChooser();
         mReleased = true;
         if (mArtRetry != null) mRoot.removeCallbacks(mArtRetry);
         mArtRetry = null;
@@ -3727,6 +3948,10 @@ public final class OrviTunePlayerSkin {
             pill.setGlassShown(false);
             pill.setBackground(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp));
         }
+        // The lyrics page's translate button.
+        View options = mRoot.findViewById(R.id.orvitune_player_lyrics_options);
+        ((GlassView) options.getParent()).setGlassShown(false);
+        options.setBackground(ripple(fill(0x33FFFFFF, 0x2EFFFFFF, 22 * dp, dp)));
         // The bar: a wave up to a round thumb; padded by the thumb so a drag lands where it is drawn.
         int thumb = Math.round(GlowSeek.THUMB_DP * dp);
         mSeek.setPadding(thumb, 0, thumb, 0);
