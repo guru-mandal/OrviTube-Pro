@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ORVITUBE(launch): a solid red play with a glass copy that slides out behind it, down and right. 480 ms in all (LaunchSplash). -->
+<!-- ORVITUBE(launch): a solid red Orvi Core mark with a soft glass copy sliding out behind it. 480 ms in all (LaunchSplash). -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
@@ -8,98 +8,70 @@
             android:height="240dp"
             android:viewportWidth="240"
             android:viewportHeight="240">
-            <group android:name="ghost" android:pivotX="128" android:pivotY="120" android:translateX="-8"
-                android:scaleX="0.72" android:scaleY="0.72">
-                <path android:name="ghost_path" android:pathData="@string/splash_play_path" android:fillAlpha="0"
-                    android:strokeAlpha="0" android:strokeWidth="1.6" android:strokeLineJoin="round">
-                    <aapt:attr name="android:fillColor">
-                        <gradient android:type="linear" android:startX="96" android:startY="78" android:endX="168" android:endY="162"
-                            android:startColor="@color/splash_tile_top" android:endColor="@color/splash_tile_bottom" />
-                    </aapt:attr>
-                    <aapt:attr name="android:strokeColor">
-                        <gradient android:type="linear" android:startX="96" android:startY="78" android:endX="168" android:endY="162">
-                            <item android:color="@color/splash_rim_lit" android:offset="0" />
-                            <item android:color="@color/splash_rim_dim" android:offset="0.55" />
-                            <item android:color="@color/splash_rim_far" android:offset="1" />
-                        </gradient>
-                    </aapt:attr>
-                </path>
+            <group android:name="ghost" android:pivotX="120" android:pivotY="120"
+                android:scaleX="1.0" android:scaleY="1.0">
+                <group android:scaleX="1.8" android:scaleY="1.8" android:translateX="78.6" android:translateY="76.8">
+                    <path android:name="ghost_arc" android:pathData="M35,8 A20,20 0,1 0,35,40"
+                        android:fillColor="#00000000" android:strokeColor="@color/splash_rim_lit"
+                        android:strokeAlpha="0" android:strokeWidth="6" android:strokeLineCap="round" />
+                    <path android:name="ghost_play" android:pathData="M20,12 L39,24 L20,36 Z"
+                        android:fillColor="@color/splash_rim_lit" android:fillAlpha="0" />
+                </group>
             </group>
-            <group android:name="play" android:pivotX="128" android:pivotY="120" android:translateX="-8"
-                android:scaleX="0.72" android:scaleY="0.72">
-                <path android:name="play_path" android:pathData="@string/splash_play_path" android:fillAlpha="0"
-                    android:fillColor="#FFFF453A" />
+            <group android:name="mark" android:pivotX="120" android:pivotY="120"
+                android:scaleX="0.65" android:scaleY="0.65">
+                <group android:scaleX="1.8" android:scaleY="1.8" android:translateX="78.6" android:translateY="76.8">
+                    <path android:name="arc_path" android:pathData="M35,8 A20,20 0,1 0,35,40"
+                        android:fillColor="#00000000" android:strokeColor="#FFE32435"
+                        android:strokeAlpha="0" android:strokeWidth="6" android:strokeLineCap="round" />
+                    <path android:name="play_path" android:pathData="M20,12 L39,24 L20,36 Z"
+                        android:fillColor="#FFE32435" android:fillAlpha="0" />
+                </group>
             </group>
         </vector>
     </aapt:attr>
     <target android:name="ghost">
         <aapt:attr name="android:animation">
             <set>
-            <objectAnimator
-                android:duration="320"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="translateX"
-                android:startOffset="120"
-                android:valueFrom="-8"
-                android:valueTo="-1" />
-            <objectAnimator
-                android:duration="320"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="translateY"
-                android:startOffset="120"
-                android:valueFrom="0"
-                android:valueTo="7" />
+                <objectAnimator android:duration="320" android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateX" android:startOffset="120" android:valueFrom="0" android:valueTo="8" />
+                <objectAnimator android:duration="320" android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY" android:startOffset="120" android:valueFrom="0" android:valueTo="8" />
             </set>
         </aapt:attr>
     </target>
-    <target android:name="ghost_path">
+    <target android:name="ghost_arc">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="320" android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="strokeAlpha" android:startOffset="120" android:valueFrom="0" android:valueTo="0.45" />
+        </aapt:attr>
+    </target>
+    <target android:name="ghost_play">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="320" android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="fillAlpha" android:startOffset="120" android:valueFrom="0" android:valueTo="0.45" />
+        </aapt:attr>
+    </target>
+    <target android:name="mark">
         <aapt:attr name="android:animation">
             <set>
-            <objectAnimator
-                android:duration="320"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="fillAlpha"
-                android:startOffset="120"
-                android:valueFrom="0"
-                android:valueTo="1" />
-            <objectAnimator
-                android:duration="320"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="strokeAlpha"
-                android:startOffset="120"
-                android:valueFrom="0"
-                android:valueTo="1" />
+                <objectAnimator android:duration="260" android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleX" android:valueFrom="0.65" android:valueTo="1" />
+                <objectAnimator android:duration="260" android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="scaleY" android:valueFrom="0.65" android:valueTo="1" />
             </set>
         </aapt:attr>
     </target>
-    <target android:name="play">
+    <target android:name="arc_path">
         <aapt:attr name="android:animation">
-            <set>
-            <objectAnimator
-                android:duration="260"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="scaleX"
-                android:valueFrom="0.432"
-                android:valueTo="0.72" />
-            <objectAnimator
-                android:duration="260"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="scaleY"
-                android:valueFrom="0.432"
-                android:valueTo="0.72" />
-            </set>
+            <objectAnimator android:duration="260" android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" />
         </aapt:attr>
     </target>
     <target android:name="play_path">
         <aapt:attr name="android:animation">
-            <set>
-            <objectAnimator
-                android:duration="260"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="fillAlpha"
-                android:valueFrom="0"
-                android:valueTo="1" />
-            </set>
+            <objectAnimator android:duration="260" android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" />
         </aapt:attr>
     </target>
 </animated-vector>

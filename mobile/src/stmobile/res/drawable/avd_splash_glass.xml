@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ORVITUBE(launch): the launch animation (LaunchSplash), the same for every app icon - a rounded glass
-     tile settles in, the red play pops inside it and a light sheen crosses the glass. 480 ms in all. -->
+<!-- ORVITUBE(launch): the default launch animation (LaunchSplash) — the Orvi Core red rounded tile
+     settles in, the white open orbit and play mark pop inside it, and a light sheen crosses the
+     tile. 480 ms in all. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
@@ -23,10 +24,10 @@
                     android:strokeWidth="1.2">
                     <aapt:attr name="android:fillColor">
                         <gradient
-                            android:endColor="@color/splash_tile_bottom"
+                            android:endColor="#FFCB1A2B"
                             android:endX="176"
                             android:endY="176"
-                            android:startColor="@color/splash_tile_top"
+                            android:startColor="#FFF03242"
                             android:startX="64"
                             android:startY="64"
                             android:type="linear" />
@@ -38,26 +39,39 @@
                             android:startX="64"
                             android:startY="64"
                             android:type="linear">
-                            <item android:color="@color/splash_rim_lit" android:offset="0" />
-                            <item android:color="@color/splash_rim_dim" android:offset="0.55" />
-                            <item android:color="@color/splash_rim_far" android:offset="1" />
+                            <item android:color="#66FFFFFF" android:offset="0" />
+                            <item android:color="#22FFFFFF" android:offset="0.55" />
+                            <item android:color="#08FFFFFF" android:offset="1" />
                         </gradient>
                     </aapt:attr>
                 </path>
             </group>
-            <!-- The play symbol at half size, its optical centre (128,120) moved to the tile's centre. -->
+            <!-- Orvi Core open orbit and play glyph centered at (120, 120). -->
             <group
-                android:name="play"
-                android:pivotX="128"
+                android:name="mark"
+                android:pivotX="120"
                 android:pivotY="120"
-                android:scaleX="0.3"
-                android:scaleY="0.3"
-                android:translateX="-8">
-                <path
-                    android:name="play_path"
-                    android:fillAlpha="0"
-                    android:fillColor="#FFFF453A"
-                    android:pathData="@string/splash_play_path" />
+                android:scaleX="0.72"
+                android:scaleY="0.72">
+                <group
+                    android:scaleX="1.35"
+                    android:scaleY="1.35"
+                    android:translateX="88.95"
+                    android:translateY="87.6">
+                    <path
+                        android:name="arc_path"
+                        android:fillColor="#00000000"
+                        android:pathData="M35,8 A20,20 0,1 0,35,40"
+                        android:strokeAlpha="0"
+                        android:strokeColor="#FFFFFFFF"
+                        android:strokeLineCap="round"
+                        android:strokeWidth="6" />
+                    <path
+                        android:name="play_path"
+                        android:fillAlpha="0"
+                        android:fillColor="#FFFFFFFF"
+                        android:pathData="M20,12 L39,24 L20,36 Z" />
+                </group>
             </group>
             <group android:name="glass">
                 <clip-path android:pathData="@string/splash_tile_path" />
@@ -71,7 +85,7 @@
                                 android:startY="120"
                                 android:type="linear">
                                 <item android:color="#00FFFFFF" android:offset="0" />
-                                <item android:color="@color/splash_sheen" android:offset="0.5" />
+                                <item android:color="#3DFFFFFF" android:offset="0.5" />
                                 <item android:color="#00FFFFFF" android:offset="1" />
                             </gradient>
                         </aapt:attr>
@@ -118,8 +132,8 @@
             </set>
         </aapt:attr>
     </target>
-    <!-- 110-350 ms: the play pops in. -->
-    <target android:name="play">
+    <!-- 110-350 ms: the Orvi Core mark pops in. -->
+    <target android:name="mark">
         <aapt:attr name="android:animation">
             <set>
                 <objectAnimator
@@ -127,16 +141,27 @@
                     android:interpolator="@android:interpolator/fast_out_slow_in"
                     android:propertyName="scaleX"
                     android:startOffset="110"
-                    android:valueFrom="0.3"
-                    android:valueTo="0.5" />
+                    android:valueFrom="0.72"
+                    android:valueTo="1" />
                 <objectAnimator
                     android:duration="240"
                     android:interpolator="@android:interpolator/fast_out_slow_in"
                     android:propertyName="scaleY"
                     android:startOffset="110"
-                    android:valueFrom="0.3"
-                    android:valueTo="0.5" />
+                    android:valueFrom="0.72"
+                    android:valueTo="1" />
             </set>
+        </aapt:attr>
+    </target>
+    <target android:name="arc_path">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="240"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="strokeAlpha"
+                android:startOffset="110"
+                android:valueFrom="0"
+                android:valueTo="1" />
         </aapt:attr>
     </target>
     <target android:name="play_path">
@@ -150,7 +175,7 @@
                 android:valueTo="1" />
         </aapt:attr>
     </target>
-    <!-- 160-480 ms: a sheen crosses the glass. -->
+    <!-- 160-480 ms: a sheen crosses the tile. -->
     <target android:name="sheen">
         <aapt:attr name="android:animation">
             <objectAnimator
