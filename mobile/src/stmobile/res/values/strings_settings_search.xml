@@ -57,4 +57,7 @@
 
     <!-- issue #757 -->
     <string name="mobile_settings_search_kw_links">url default app browser share supported whatsapp telegram</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_search_kw_renderer">textureview surfaceview texture surface render output hdr stutter</string>
 </resources>

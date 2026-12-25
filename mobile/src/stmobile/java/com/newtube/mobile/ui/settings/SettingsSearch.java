@@ -73,6 +73,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_customize, R.string.mobile_settings_search_kw_customize},
             {R.string.mobile_settings_country, R.string.mobile_settings_search_kw_country},
             {R.string.mobile_settings_links, R.string.mobile_settings_search_kw_links},
+            {R.string.mobile_settings_renderer, R.string.mobile_settings_search_kw_renderer},
             {R.string.mobile_settings_start_screen, R.string.mobile_settings_search_kw_start_screen},
             {R.string.mobile_settings_interface_size, R.string.mobile_settings_search_kw_interface_size},
             {R.string.mobile_settings_tabs, R.string.mobile_settings_search_kw_tabs},

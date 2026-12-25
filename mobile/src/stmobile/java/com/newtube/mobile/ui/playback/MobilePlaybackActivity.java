@@ -4993,7 +4993,11 @@ public class MobilePlaybackActivity extends MobileActivity
                 return mPlayer;
             }
             @Override public void videoBack() {
-                if (mPlayer != null && mSessionSurface != null) mPlayer.setVideoSurface(mSessionSurface);
+                if (mPlayer != null && mHdrOutput && mHdrSurface != null) {
+                    mPlayer.setVideoSurfaceView(mHdrSurface); // the texture is hidden over it
+                } else if (mPlayer != null && mSessionSurface != null) {
+                    mPlayer.setVideoSurface(mSessionSurface);
+                }
             }
             @Override public long duration() {
                 return mExoPlayerController != null ? mExoPlayerController.getDurationMs() : 0;
@@ -7931,7 +7935,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private void updateHdrOutput() {
         // Shorts stay on the texture (SDR): the SurfaceView fought the overlay's glass, peek and paging
         boolean want = mPlayer != null && mHdrTrack && mMorphFraction == 0f && !MiniPlayerBridge.isActive()
-                && (mShorts == null || !mShorts.isActive());
+                && (mShorts == null || !mShorts.isActive())
+                // a video song draws in OrviTune's own card: taking its picture left it, and the next video, black
+                && !(com.newtube.mobile.ui.orvitune.OrviTune.isMusic(getVideo())
+                && com.newtube.mobile.ui.orvitune.OrviTune.isVideoSong(getVideo()));
         if (want == mHdrOutput) {
             return;
         }
@@ -7952,7 +7959,9 @@ public class MobilePlaybackActivity extends MobileActivity
             // ORVITUBE(issue #396): the frost can't read a SurfaceView, so say why the buttons went clear,
             // and that it's HDR when it is (issue #568). Each message once a run.
             int why = mHdrVideo ? R.string.mobile_frost_off_hdr_toast : R.string.mobile_frost_off_toast;
-            if (com.newtube.mobile.ui.common.Glass.isPlayerFrost(this) && sFrostOffShown.add(why)) {
+            if (com.newtube.mobile.ui.common.Glass.isPlayerFrost(this)
+                    && com.newtube.mobile.player.VideoRenderer.get(this) != com.newtube.mobile.player.VideoRenderer.SURFACE // picked: known
+                    && sFrostOffShown.add(why)) {
                 com.newtube.mobile.ui.common.MobileSnackbar.show(this, getString(why));
             }
             mPlayer.setVideoSurfaceView(mHdrSurface);
@@ -8079,6 +8088,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mHighFpsOnTexture = false;
         mHdrVideo = false;
         mSlowReports = 0;
+        int renderer = com.newtube.mobile.player.VideoRenderer.get(this); // ORVITUBE(issue #740): a pick beats the rules below
         for (androidx.media3.common.Tracks.Group group : tracks.getGroups()) {
             if (group.getType() != androidx.media3.common.C.TRACK_TYPE_VIDEO) {
                 continue;
@@ -8091,6 +8101,11 @@ public class MobilePlaybackActivity extends MobileActivity
                 if (com.liskovsoft.smartyoutubetv2.common.exoplayer.selector
                         .TrackSelectorUtil.isHdrFormat(format.id, format.codecs)) {
                     mHdrVideo = true;
+                }
+                if (renderer != com.newtube.mobile.player.VideoRenderer.AUTO) {
+                    return renderer == com.newtube.mobile.player.VideoRenderer.SURFACE;
+                }
+                if (mHdrVideo) {
                     return true;
                 }
                 if (format.frameRate > 30.5f) {
@@ -11980,7 +11995,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private void applyScrubQuality() {
         int height = com.newtube.mobile.ui.settings.PlayerPages.seekPreviewQuality(this, isShortsMode());
         androidx.media3.common.Format format = mPlayer.getVideoFormat();
-        if (height > 0 && mExoPlayerController != null && !mHdrOutput
+        if (height > 0 && mExoPlayerController != null
+                && (!mHdrOutput || com.newtube.mobile.player.VideoRenderer.get(this) == com.newtube.mobile.player.VideoRenderer.SURFACE)
                 && (format == null || !androidx.media3.common.ColorInfo.isTransferHdr(format.colorInfo))) {
             mExoPlayerController.holdVideoQuality(height);
         }

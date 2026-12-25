@@ -1034,4 +1034,10 @@
     <string name="mobile_settings_links_some">On for %1$d of %2$d addresses. Tap to add the rest</string>
     <string name="mobile_settings_links_off">Off. Tap, then add every address. If the YouTube app still opens them, turn off its supported links too</string>
     <string name="mobile_settings_links_choose">Choose in Android settings whether YouTube links from other apps open here</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_renderer">Video renderer</string>
+    <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR and high frame rates, TextureView for the rest</string>
+    <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
+    <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
 </resources>
