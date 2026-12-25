@@ -7,6 +7,33 @@ OrviTube changes, followed by the original MeeTube release history.<br>
 
 </div>
 
+## 4.1.6
+
+> **Orvi Core Update** · `versionCode 40106`
+
+### What's New
+- **Community Posts on Subscriptions:** Toggle your subscribed channels' latest posts right inside the Subscriptions feed (`Settings → Customization → Bars`), sorted by upload date via `NewUploads`.
+- **OrviTune Opus Downloads:** Songs now download as `.ogg` Opus with embedded cover art and metadata tags (`artist`, `album`, `label`, `year`, with description fetch for direct downloads); Premium accounts keep 256 kbps AAC.
+- **OrviTune Lyrics Upgrades:** Pick your lyrics provider, translate lyrics into 32 languages, toggle romanization (Android 10+), and tap fullscreen lyrics to return to controls.
+- **First-run Setup Wizard:** New 6-step welcome setup for fresh installs that detects phone RAM/CPU/display refresh rate to recommend effects (`Light` / `Balanced` / `Full`), theme, watch preferences, OrviTune player preset, and optional sign-in. Reopen anytime in `Settings → General → Run setup again`.
+- **Video Renderer & Open YouTube Links:** Pick `Automatic` / `TextureView` / `SurfaceView` in `Settings → Player → Video quality → Video renderer`, and open Android App Links settings from `Settings → General → Open YouTube links in OrviTube`.
+- **Keep Search Glow On:** Optional switch to keep the Siri-style edge glow active until search results load (off by default, both OrviTube and OrviTune Search).
+
+### Improvements
+- **Orvi Core Launch Splash:** Replaced all 5 `LaunchSplash` animations with the official **Orvi Core** open-orbit and play logo.
+- **OrviTune Landscape Polish:** Restored the audio quality badge in landscape, moved the **Best part** pill neatly centered below the cover art, collapsed empty lyrics spacing, and tightened right-column proportions.
+- **Cleaner OrviTune Controls:** Removed the redundant outer **Back to Video** pill (`Convert to video` remains available inside the 3-dot menu).
+- **Backup Import Safety:** Importing a backup now asks for confirmation first, and corrupt or invalid zip files no longer overwrite the existing backup.
+- **Swipe-down to Minimize:** Swipe down anywhere on the OrviTune player to minimize while scrolled lyrics, queue, and games continue scrolling normally.
+
+### Fixes
+- **Home & Channel Avatars:** Home alternates topics and loads fresh pages instead of repeating one topic; missing channel avatars load across screens via `BrowseServiceGates.avatarSink`.
+- **Saved Mixes:** Saved Mixes now open and play from the first video instead of showing a blank page.
+- **Subscriptions No-Reload Switch:** Picking another channel swaps only the video list without reloading the entire page.
+- **Video-Song HDR Black Screen:** Fixed video-song SurfaceView transitions and restored `videoBack()` to `mHdrSurface` when active.
+- **Crash & Freeze Fixes:** Fixed Subscriptions → Home crash in Rows mode with community posts on, Home Rows loading animation debug crash, and Settings freeze when opening Playlists or Channels.
+- **OrviTune Cover Alignment:** With **Best part** disabled, wide album covers center properly instead of dropping over the song title.
+
 ## 4.1.5
 
 > **January 2027 Patch** · `versionCode 40105`
