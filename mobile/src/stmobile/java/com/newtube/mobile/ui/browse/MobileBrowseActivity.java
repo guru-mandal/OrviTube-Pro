@@ -265,6 +265,7 @@ public class MobileBrowseActivity extends MobileActivity
         updateAccountRow();
         // ORVITUBE(issue #678): the old account's channels and RSS Shorts, and any still on their way
         com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction, mRssShortsAction, mPostsAction);
+        com.newtube.mobile.ui.common.NewUploads.set(null);
         mPosts = new ArrayList<>();
         mPostsAt = -POSTS_EVERY_MS;
         mRssShorts = null;
@@ -3782,7 +3783,8 @@ public class MobileBrowseActivity extends MobileActivity
             }
         }
         if (allSubs && filter == ShortsSegment.ALL && mPostsShown) {
-            return FeedPosts.mix(shown, mPosts, java.util.Collections.emptyMap(), false);
+            return FeedPosts.mix(shown, mPosts, com.newtube.mobile.ui.common.NewUploads.dates(),
+                    com.liskovsoft.sharedutils.rx.RxHelper.isAnyActionRunning(mRssShortsAction));
         }
         return shown;
     }
@@ -3894,6 +3896,7 @@ public class MobileBrowseActivity extends MobileActivity
                 com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance().getContentService()
                         .getRssUploadsObserve(ids.toArray(new String[0])),
                 group -> runOnUiThread(() -> {
+                    com.newtube.mobile.ui.common.NewUploads.set(group.getMediaItems());
                     com.liskovsoft.sharedutils.helpers.Helpers.removeIf(group.getMediaItems(), item -> !item.isShorts());
                     mRssShorts = VideoGroup.from(group).getVideos();
                     if (isAllSubs() && !isDestroyed()) {

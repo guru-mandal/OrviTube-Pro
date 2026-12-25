@@ -1044,4 +1044,8 @@
     <!-- issue #662 -->
     <string name="mobile_settings_subs_posts">Community posts on Subscriptions</string>
     <string name="mobile_settings_subs_posts_summary">Show your channels\' latest posts between the videos</string>
+
+    <!-- issue #611 -->
+    <string name="mobile_settings_search_glow_keep">Keep search glow on</string>
+    <string name="mobile_settings_search_glow_keep_summary">The search glow stays until the results are in, instead of fading right away</string>
 </resources>
