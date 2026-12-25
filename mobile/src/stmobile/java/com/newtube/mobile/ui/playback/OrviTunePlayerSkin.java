@@ -626,6 +626,7 @@ public final class OrviTunePlayerSkin {
             }
         }
         if (mGlacier) applyGlacier();
+        else mRoot.findViewById(R.id.orvitune_player_handle).setBackground(null); // hide visually; tap, swipe down & Back still minimize
         if (mMinimal) applyMinimal();
     }
 
