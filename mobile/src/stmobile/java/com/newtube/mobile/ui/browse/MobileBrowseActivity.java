@@ -502,7 +502,7 @@ public class MobileBrowseActivity extends MobileActivity
         // cold start until granted; the framework itself stops showing the dialog after two
         // denials, so no extra bookkeeping (and no custom rationale UI) is needed.
         // ORVITUBE(setup): not right after the setup asked.
-        if (Build.VERSION.SDK_INT >= 33 && !com.newtube.mobile.ui.settings.MobileSetupActivity.askedNotifications(this)
+        if (Build.VERSION.SDK_INT >= 33 && !com.newtube.mobile.ui.settings.MobileSetupActivity.askedNotifications()
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_POST_NOTIFICATIONS);
         }

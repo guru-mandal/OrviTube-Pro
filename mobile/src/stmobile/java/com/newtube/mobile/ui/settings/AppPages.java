@@ -125,7 +125,7 @@ public final class AppPages {
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_general), rows);
     }
 
-    private static String linksState(Context context) {
+    static String linksState(Context context) {
         if (android.os.Build.VERSION.SDK_INT < 31) { // links ask which app to use there, and no app can read the answer
             return context.getString(R.string.mobile_settings_links_choose);
         }
@@ -152,7 +152,7 @@ public final class AppPages {
                 : context.getString(R.string.mobile_settings_links_on);
     }
 
-    private static void openLinkSettings(Context context) {
+    static void openLinkSettings(Context context) {
         android.net.Uri app = android.net.Uri.parse("package:" + context.getPackageName());
         try {
             if (android.os.Build.VERSION.SDK_INT >= 31) {

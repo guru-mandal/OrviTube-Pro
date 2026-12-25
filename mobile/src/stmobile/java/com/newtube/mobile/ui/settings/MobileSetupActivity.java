@@ -453,7 +453,7 @@ public class MobileSetupActivity extends MobileActivity {
 
         int[] tiers = {EffectsTier.FULL, EffectsTier.BALANCED, EffectsTier.LIGHT};
         int[] texts = {R.string.setup_tier_full_text, R.string.setup_tier_balanced_text, R.string.setup_tier_light_text};
-        int[] pictures = {Tiles.FX_GLASS, Tiles.FX_FROST, Tiles.SOLID};
+        int[] pictures = {Tiles.FX_GLASS, Tiles.FX_FROST, Tiles.FX_PROGRESS};
         View[] cards = new View[tiers.length];
         for (int i = 0; i < tiers.length; i++) {
             int tier = tiers[i];
