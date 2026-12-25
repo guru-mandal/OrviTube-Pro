@@ -1032,6 +1032,9 @@ public final class OrviTunePlayerSkin {
 
     /** This song's Best part is known (and not used yet): the pill shows whenever the player page does. */
     private boolean mBestPartReady;
+    @Nullable private ViewGroup mBestPartHome;
+    private int mBestPartHomeIndex = -1;
+    @Nullable private ViewGroup.LayoutParams mBestPartHomeParams;
 
     private int pillAway() {
         boolean pinned = mBare || mFocus && mMode == NORMAL; // Focus pins the column's height as bare does
@@ -1687,10 +1690,10 @@ public final class OrviTunePlayerSkin {
             for (int i = 0; i < ((ViewGroup) mButtonRow).getChildCount(); i++) { // the glass buttons a little smaller
                 sizeView(((ViewGroup) ((ViewGroup) mButtonRow).getChildAt(i)).getChildAt(0), Math.round((land ? 40 : 48) * dp));
             }
-            // tighter vertical gaps in landscape so Best part, title, seek, audio badge, transport, volume & tools balance cleanly
+            // tighter vertical gaps in landscape so title, seek, audio badge, transport, volume & tools balance cleanly
             ((ViewGroup.MarginLayoutParams) mButtonRow.getLayoutParams()).topMargin = Math.round((land ? 8 : 16) * dp);
             ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.orvitune_player_info).getLayoutParams()).topMargin = Math.round((land ? 6 : 10) * dp);
-            ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.orvitune_player_best_part).getLayoutParams()).bottomMargin = Math.round((land ? 6 : 10) * dp);
+            placeBestPart(land);
             mLineRow.setVisibility(lineRowVisibility(mMode));
             if (mGlacier) sizeGlacier(land);
             mButtonRow.requestLayout();
@@ -1703,7 +1706,9 @@ public final class OrviTunePlayerSkin {
             mArt.invalidateOutline();
             if (!land) {
                 mRoot.findViewById(R.id.orvitune_player_handle).setTranslationX(0f);
-                mRoot.findViewById(R.id.orvitune_player_best_part).setTranslationX(0f);
+                View bp = mRoot.findViewById(R.id.orvitune_player_best_part);
+                bp.setTranslationX(0f);
+                bp.setTranslationY(0f);
                 if (mGlacier) ((View) mRoot.findViewById(R.id.orvitune_player_more).getParent()).setTranslationX(0f);
                 ViewGroup.MarginLayoutParams art = (ViewGroup.MarginLayoutParams) mArt.getLayoutParams();
                 art.width = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -1730,6 +1735,29 @@ public final class OrviTunePlayerSkin {
      * Issue #610: on a short landscape screen (or a big display size) the column was taller than the
      * screen and its bottom row, the tools, sat off it. It shrinks to fit instead, around its middle.
      */
+    private void placeBestPart(boolean land) {
+        if (mCard && mGlacier) return; // Glacier already sits Best part beside its top bar
+        View bestPart = mRoot.findViewById(R.id.orvitune_player_best_part);
+        if (mBestPartHome == null && bestPart.getParent() instanceof ViewGroup && bestPart.getParent() != mRoot) {
+            mBestPartHome = (ViewGroup) bestPart.getParent();
+            mBestPartHomeIndex = mBestPartHome.indexOfChild(bestPart);
+            mBestPartHomeParams = bestPart.getLayoutParams();
+        }
+        if (mBestPartHome == null) return;
+        if (land && bestPart.getParent() != mRoot) {
+            ((ViewGroup) bestPart.getParent()).removeView(bestPart);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.TOP | android.view.Gravity.START);
+            mRoot.addView(bestPart, lp);
+        } else if (!land && bestPart.getParent() == mRoot) {
+            mRoot.removeView(bestPart);
+            bestPart.setTranslationX(0f);
+            bestPart.setTranslationY(0f);
+            mBestPartHome.addView(bestPart, Math.min(mBestPartHomeIndex, mBestPartHome.getChildCount()), mBestPartHomeParams);
+        }
+    }
+
     private void fitLandColumn() {
         int height = mControlsColumn.getHeight();
         Insets bars = bars();
@@ -1894,7 +1922,8 @@ public final class OrviTunePlayerSkin {
         // The handle over the card, not the screen's middle (it ran into the title on the right); the card under it.
         View handle = mRoot.findViewById(R.id.orvitune_player_handle);
         int top = handle.getTop() + Math.round(handle.getTranslationY()) + handle.getHeight() + Math.round(14 * dp);
-        int bottom = bars.bottom + Math.round(12 * dp);
+        boolean bestUnderArt = !(mCard && mGlacier);
+        int bottom = bars.bottom + Math.round((bestUnderArt ? 52 : 12) * dp);
         int box = Math.max(0, Math.min(height - top - bottom, half - Math.round(56 * dp)));
         float shape = cardShape();
         int side = Math.round(box / Math.max(1f, shape)), artHeight = Math.round(box * Math.min(1f, shape)); // whole, wide or tall
@@ -1907,6 +1936,19 @@ public final class OrviTunePlayerSkin {
             if (mCard) mRoot.findViewById(R.id.orvitune_player_best_part).setTranslationX(x + side / 2f - width / 2f);
         } else {
             handle.setTranslationX(x + side / 2f - (handle.getLeft() + handle.getWidth() / 2f));
+        }
+        if (bestUnderArt) {
+            View bestPart = mRoot.findViewById(R.id.orvitune_player_best_part);
+            if (bestPart.getParent() == mRoot) {
+                bestPart.setTranslationX(x + side / 2f - (bestPart.getLeft() + bestPart.getWidth() / 2f));
+                bestPart.setTranslationY(y + artHeight + Math.round(12 * dp) - bestPart.getTop());
+                bestPart.post(() -> {
+                    if (mLand && bestPart.getParent() == mRoot) {
+                        bestPart.setTranslationX(x + side / 2f - (bestPart.getLeft() + bestPart.getWidth() / 2f));
+                        bestPart.setTranslationY(y + artHeight + Math.round(12 * dp) - bestPart.getTop());
+                    }
+                });
+            }
         }
         ViewGroup.MarginLayoutParams art = (ViewGroup.MarginLayoutParams) mArt.getLayoutParams();
         if (art.width != side || art.height != artHeight || art.leftMargin != x || art.topMargin != y) {
@@ -4187,7 +4229,7 @@ public final class OrviTunePlayerSkin {
         mRoot.findViewById(R.id.orvitune_player_handle).setAlpha(gone);
         mBackToVideo.setAlpha(gone);
         View bestPart = mRoot.findViewById(R.id.orvitune_player_best_part);
-        if (mCard && mGlacier) bestPart.setAlpha(gone);
+        if (bestPart.getParent() == mRoot || (mCard && mGlacier)) bestPart.setAlpha(gone);
         ground(Math.max(0f, 1f - 1.5f * f));
     }
 
