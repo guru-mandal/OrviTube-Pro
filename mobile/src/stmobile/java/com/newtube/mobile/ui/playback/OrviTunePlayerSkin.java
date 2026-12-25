@@ -3036,8 +3036,7 @@ public final class OrviTunePlayerSkin {
     }
 
     private void updateBackToVideo(@Nullable String videoId) {
-        mBackToVideo.setVisibility(mMode == NORMAL && OrviTune.canReturnToVideo(videoId)
-                ? View.VISIBLE : View.GONE);
+        mBackToVideo.setVisibility(View.GONE); // available inside the 3-dot menu
     }
 
     /**
