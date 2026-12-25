@@ -667,6 +667,7 @@ public final class DownloadJob {
         SongTags tags = null;
         String picture = null;
         if (DownloadFolder.embedsCover(mContext)) {
+            DownloadDescription.fetch(mContext, mItem.videoId); // the label, the year and each artist
             tags = SongTags.of(mContext, mItem);
             byte[] jpeg = cover(mItem.thumbPath, squareCover());
             picture = jpeg != null ? android.util.Base64.encodeToString(OggOpus.picture(jpeg), android.util.Base64.NO_WRAP) : null;
