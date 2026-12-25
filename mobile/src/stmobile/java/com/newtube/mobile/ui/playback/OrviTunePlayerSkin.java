@@ -1681,14 +1681,17 @@ public final class OrviTunePlayerSkin {
             showExtras();
             mRoot.findViewById(R.id.orvitune_player_format_space).setVisibility(land || mMode != NORMAL ? View.GONE : View.INVISIBLE);
             // smaller transport, so the column fits the short side
-            sizeView(mRoot.findViewById(R.id.orvitune_player_previous), Math.round((land ? 64 : 96) * dp));
-            sizeView(mRoot.findViewById(R.id.orvitune_player_next), Math.round((land ? 64 : 96) * dp));
-            sizeView(mPlay, Math.round((land ? 84 : 124) * dp));
+            sizeView(mRoot.findViewById(R.id.orvitune_player_previous), Math.round((land ? 58 : 96) * dp));
+            sizeView(mRoot.findViewById(R.id.orvitune_player_next), Math.round((land ? 58 : 96) * dp));
+            sizeView(mPlay, Math.round((land ? 76 : 124) * dp));
             for (int i = 0; i < ((ViewGroup) mButtonRow).getChildCount(); i++) { // the glass buttons a little smaller
                 sizeView(((ViewGroup) ((ViewGroup) mButtonRow).getChildAt(i)).getChildAt(0), Math.round((land ? 40 : 48) * dp));
             }
-            // under the volume, spread across the right half; a little closer to it so a phone's short side holds it all
-            ((ViewGroup.MarginLayoutParams) mButtonRow.getLayoutParams()).topMargin = Math.round((land ? 10 : 16) * dp);
+            // tighter vertical gaps in landscape so Best part, title, seek, audio badge, transport, volume & tools balance cleanly
+            ((ViewGroup.MarginLayoutParams) mButtonRow.getLayoutParams()).topMargin = Math.round((land ? 8 : 16) * dp);
+            ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.orvitune_player_info).getLayoutParams()).topMargin = Math.round((land ? 6 : 10) * dp);
+            ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.orvitune_player_best_part).getLayoutParams()).bottomMargin = Math.round((land ? 6 : 10) * dp);
+            mLineRow.setVisibility(lineRowVisibility(mMode));
             if (mGlacier) sizeGlacier(land);
             mButtonRow.requestLayout();
             ((FadeImage) mArt).setFeather(!land && !mCard && !mMinimal);
@@ -1719,6 +1722,7 @@ public final class OrviTunePlayerSkin {
         page.leftMargin = land ? bars.left : 0;
         mPage.setLayoutParams(page);
         mRoot.post(this::fitArt);
+        mRoot.post(this::fitLandColumn);
         padPage();
     }
 
@@ -2712,7 +2716,7 @@ public final class OrviTunePlayerSkin {
         // Games: its room always (two lines, fixed), so the board is one size whatever the song is.
         if (mode == GAMES) return timed() ? View.VISIBLE : View.INVISIBLE;
         if (mode == QUEUE) return timed() ? View.VISIBLE : View.GONE;
-        return mode != NORMAL ? View.GONE : timed() || lyricsLoading() || mPlainHint ? View.VISIBLE : View.INVISIBLE;
+        return mode != NORMAL ? View.GONE : timed() || lyricsLoading() || mPlainHint ? View.VISIBLE : mLand ? View.GONE : View.INVISIBLE;
     }
 
     private TextView lyricLine(CharSequence text, int sp, int color) {
@@ -3419,7 +3423,7 @@ public final class OrviTunePlayerSkin {
             return;
         }
         mRoot.findViewById(R.id.orvitune_player_volume_row).setVisibility(mFocus || !volume ? View.GONE : View.VISIBLE);
-        mRoot.findViewById(R.id.orvitune_player_info).setVisibility(mLand || !format ? View.GONE : View.VISIBLE);
+        mRoot.findViewById(R.id.orvitune_player_info).setVisibility(!format ? View.GONE : View.VISIBLE);
         mRoot.findViewById(R.id.orvitune_player_focus).setVisibility(mLand || !(volume || format) ? View.GONE : View.VISIBLE);
         setBare(!volume && !format && !mLand && mMode == NORMAL);
         commentsChanged();
