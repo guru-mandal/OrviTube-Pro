@@ -2827,7 +2827,7 @@ public final class OrviTunePlayerSkin {
         mLyricsRecoveryPending = true;
         long generation = mLyricsGeneration;
         String id = mVideoId;
-        fetchLyrics(mRoot.getContext(), id, mVideo.getTitle(), mVideo.getAuthor(), seconds, lyrics -> {
+        fetchLyrics(mRoot.getContext(), id, mVideo.getTitle(), mVideo.getAuthor(), seconds, (lyrics, song) -> {
             if (mReleased || generation != mLyricsGeneration || !id.equals(mVideoId)) return;
             mLyricsRecoveryPending = false;
             if (lyrics == null) {
@@ -2837,6 +2837,7 @@ public final class OrviTunePlayerSkin {
             }
             if (Lyrics.usableTiming(lyrics.times)) {
                 mLyrics = lyrics;
+                mSong = song;
                 mLyricsHeld = false;
                 endPlainHint();
                 showLyrics();
