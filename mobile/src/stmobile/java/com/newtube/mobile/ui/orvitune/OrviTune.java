@@ -1782,6 +1782,15 @@ public final class OrviTune {
         prefs(context).edit().putBoolean("romanized_lyrics", on).apply();
     }
 
+    /** The language OrviTune's lyrics are translated to under each line, "" (the default) for none. */
+    public static String lyricsTranslation(Context context) {
+        return prefs(context).getString("lyrics_translation", "");
+    }
+
+    public static void setLyricsTranslation(Context context, String language) {
+        prefs(context).edit().putString("lyrics_translation", language).apply();
+    }
+
     /** How the sung line lights (Customize's Lyrics animation, issue #441). */
     public static final int LYRICS_CLASSIC = 0, LYRICS_FADE = 1, LYRICS_GROW = 2, LYRICS_GLOW = 3, LYRICS_FOCUS = 4;
 
@@ -2023,7 +2032,7 @@ public final class OrviTune {
         }
     }
 
-    /** What a song's Download takes, always sound only: High (AAC 128 kbps) or Low (AAC 48 kbps). */
+    /** What a song's Download takes, always sound only: High (the track streaming plays, DownloadOptions.song) or Low (AAC 48 kbps). */
     static int downloadQuality(Context context) {
         return prefs(context).getInt("download_quality", 0) == com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW
                 ? com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW : com.newtube.mobile.downloads.AutoDownload.AUDIO;

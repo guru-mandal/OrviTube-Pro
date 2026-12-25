@@ -417,7 +417,7 @@ final class OrviTuneSettings {
                     });
             card.addView(divider());
         }
-        // Songs download as sound only: the two AAC qualities YouTube has for a song.
+        // Songs download as sound only: the track streaming plays, or YouTube's smallest.
         int[] values = {com.newtube.mobile.downloads.AutoDownload.AUDIO, com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW};
         String[] qualityLabels = {getString(R.string.orvitune_stream_high), getString(R.string.orvitune_stream_low)};
         String[] qualityNotes = {getString(R.string.orvitune_download_high_summary), getString(R.string.orvitune_download_low_summary)};
@@ -1166,6 +1166,11 @@ final class OrviTuneSettings {
                 v -> com.newtube.mobile.ui.search.SiriGlow.setEnabled(mActivity,
                         !com.newtube.mobile.ui.search.SiriGlow.enabled(mActivity))),
                 () -> com.newtube.mobile.ui.search.SiriGlow.enabled(mActivity));
+        pictured(Tiles.SEARCH_GLOW, row(card, 0, getString(R.string.mobile_settings_search_glow_keep), getString(R.string.mobile_settings_search_glow_keep_summary),
+                com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity), false,
+                v -> com.newtube.mobile.ui.search.SiriGlow.setKeeps(mActivity,
+                        !com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity))),
+                () -> com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity));
         pictured(Tiles.TYPING_GLOW, row(card, 0, getString(R.string.mobile_settings_typing_glow), getString(R.string.mobile_settings_typing_glow_summary),
                 com.newtube.mobile.ui.search.GlowEditText.enabled(mActivity), false,
                 v -> com.newtube.mobile.ui.search.GlowEditText.setEnabled(mActivity,

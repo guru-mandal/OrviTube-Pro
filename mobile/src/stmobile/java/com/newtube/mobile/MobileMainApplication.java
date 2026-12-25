@@ -282,7 +282,12 @@ public class MobileMainApplication extends MainApplication {
         // dark-only app (so nothing changes colour on update). "Upgrading" is read off this
         // migrations file BEFORE the one-shot migrations below write to it: every version since
         // 2026-07 leaves an entry on its first launch (ThemeMode.isExistingInstall).
-        ThemeMode.init(this, ThemeMode.isExistingInstall(this, migrations));
+        boolean existingInstall = ThemeMode.isExistingInstall(this, migrations);
+        ThemeMode.init(this, existingInstall);
+        // The marker outlives a restore, which drops the migrations file: no second setup after one.
+        if (!existingInstall && com.newtube.mobile.ui.settings.MobileSetupActivity.markOffered(this)) {
+            com.newtube.mobile.ui.settings.MobileSetupActivity.setDue(this, true); // ORVITUBE(setup)
+        }
         com.newtube.mobile.ui.common.AppFont.applyTo(this, getTheme()); // ORVITUBE(font): views built on the app context
         com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.MainUISettingsPresenter.setPhoneTopRows(
                 (context, presenter) -> {
@@ -770,10 +775,12 @@ public class MobileMainApplication extends MainApplication {
         // Issue #470: channels open with YouTube's tabs when Settings > Feeds asks for them.
         com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setYouTubeChannelTabs(
                 com.newtube.mobile.ui.settings.PlayerPages.youTubeChannelTabs(this));
+        com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setAvatarSink((id, name, url) ->
+                com.newtube.mobile.ui.common.ChannelAvatars.put(this, id, name, url.replaceFirst("=s\\d+-", "=s176-")));
         // Issue #656: Home goes on from where the last open left it, not YouTube's same first page.
         android.content.SharedPreferences home = getSharedPreferences(HOME_PREFS, MODE_PRIVATE);
         if (System.currentTimeMillis() - home.getLong("at", 0) < HOME_RESUME_MS) {
-            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("next", null));
+            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("page", null));
         }
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeFeedOff(!com.newtube.mobile.ui.settings.AppPages.homeFeed(this)); // issue #545
 
@@ -1197,7 +1204,7 @@ public class MobileMainApplication extends MainApplication {
         String homeNext = com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.getWebHomeNext();
         if (level == TRIM_MEMORY_UI_HIDDEN && homeNext != null) { // issue #656: the next open goes on from here
             getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit()
-                    .putString("next", homeNext).putLong("at", System.currentTimeMillis()).apply();
+                    .remove("next").putString("page", homeNext).putLong("at", System.currentTimeMillis()).apply();
         }
 
         if (level >= TRIM_MEMORY_RUNNING_LOW) {

@@ -1027,4 +1027,25 @@
     <string name="mobile_settings_new_ring">New video ring</string>
     <string name="mobile_settings_new_ring_accent">Accent colour</string>
     <string name="mobile_settings_new_ring_google">Google rainbow</string>
+
+    <!-- issue #757 -->
+    <string name="mobile_settings_links">Open YouTube links in OrviTube</string>
+    <string name="mobile_settings_links_on">On. YouTube links from other apps open here</string>
+    <string name="mobile_settings_links_some">On for %1$d of %2$d addresses. Tap to add the rest</string>
+    <string name="mobile_settings_links_off">Off. Tap, then add every address. If the YouTube app still opens them, turn off its supported links too</string>
+    <string name="mobile_settings_links_choose">Choose in Android settings whether YouTube links from other apps open here</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_renderer">Video renderer</string>
+    <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR and high frame rates, TextureView for the rest</string>
+    <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
+    <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
+
+    <!-- issue #662 -->
+    <string name="mobile_settings_subs_posts">Community posts on Subscriptions</string>
+    <string name="mobile_settings_subs_posts_summary">Show your channels\' latest posts between the videos</string>
+
+    <!-- issue #611 -->
+    <string name="mobile_settings_search_glow_keep">Keep search glow on</string>
+    <string name="mobile_settings_search_glow_keep_summary">The search glow stays until the results are in, instead of fading right away</string>
 </resources>

@@ -191,7 +191,7 @@ public class MobileSearchActivity extends MobileActivity
                 }));
         setupChips();
         if (savedInstanceState == null) {
-            getWindow().getDecorView().post(() -> SiriGlow.play(this)); // ORVITUBE(search glow)
+            getWindow().getDecorView().post(() -> SiriGlow.play(this, mVideos.isEmpty())); // ORVITUBE(search glow)
         }
         // Clear the query, keep editing: focus stays, history rows replace the suggestions.
         mClearButton.setOnClickListener(v -> {
@@ -749,6 +749,7 @@ public class MobileSearchActivity extends MobileActivity
         mTagAdapter.clearTags();
         (segmentChips() ? mChipTrack : (View) mChips.getParent()).setVisibility(View.VISIBLE);
         syncChips();
+        com.newtube.mobile.ui.common.ChannelAvatars.search(this, normalized);
         mPresenter.onSearch(normalized);
     }
 
@@ -1444,6 +1445,7 @@ public class MobileSearchActivity extends MobileActivity
                 if (mFrostOut != null) {
                     mSkeleton.setAlpha(0f); // it fades in as they blur away
                 }
+                SiriGlow.hold(this); // issue #611
             }
             NetPath.log("search-results sid=" + mSubmitSequence + " cleared");
         });
@@ -1484,6 +1486,9 @@ public class MobileSearchActivity extends MobileActivity
                 return; // NEWTUBE(shorts): another page is on its way - still loading
             }
             mLoading = show;
+            if (!show && mSubmittedQuery != null) {
+                SiriGlow.end(this);
+            }
             showMoreSpinner();
             if (show || mSkeleton.getVisibility() != View.VISIBLE) {
                 setSkeletonVisible(show && mVideos.isEmpty());

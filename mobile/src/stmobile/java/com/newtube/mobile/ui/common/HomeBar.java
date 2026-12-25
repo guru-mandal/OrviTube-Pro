@@ -11,6 +11,7 @@ public final class HomeBar {
     private static final String KEY_CAST = "home_cast_button";
     private static final String KEY_CHIPS = "home_chips";
     private static final String KEY_BELL = "home_bell_button";
+    private static final String KEY_SUBS_POSTS = "subs_community_posts";
 
     private HomeBar() {
     }
@@ -38,5 +39,14 @@ public final class HomeBar {
 
     public static void setChipsShown(Context context, boolean shown) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_CHIPS, shown).apply();
+    }
+
+    /** Issue #662: community posts between the videos of Subscriptions. Off by default. */
+    public static boolean subsPostsShown(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SUBS_POSTS, false);
+    }
+
+    public static void setSubsPostsShown(Context context, boolean shown) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SUBS_POSTS, shown).apply();
     }
 }
