@@ -138,7 +138,7 @@ public final class NavLens extends View {
     private static Boolean sHighEnd;
 
     /** The fastest core's top clock in kHz, 0 when sysfs will not say. */
-    private static long maxCpuKhz() {
+    public static long maxCpuKhz() {
         long max = 0;
         for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
             java.io.File f = new java.io.File("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq");

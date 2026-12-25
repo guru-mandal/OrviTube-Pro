@@ -80,6 +80,11 @@ public final class AppPages {
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_links),
                 () -> linksState(context), page -> openLinkSettings(page.requireContext())));
 
+        // ORVITUBE(setup): reopen the first-run setup anytime.
+        rows.add(SettingsRow.action(context.getString(R.string.setup_again),
+                context.getString(R.string.setup_again_summary),
+                page -> page.startActivity(new android.content.Intent(page.requireContext(), MobileSetupActivity.class))));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));
