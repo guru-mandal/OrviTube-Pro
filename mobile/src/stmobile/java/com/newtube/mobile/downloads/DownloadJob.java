@@ -600,8 +600,11 @@ public final class DownloadJob {
             return null;
         }
         String artist = mItem.author != null ? mItem.author.replaceFirst(" - Topic$", "") : null;
-        return FastJoin.tags(mItem.title, artist, cover(mItem.thumbPath,
-                mItem.song || mItem.author != null && mItem.author.endsWith(" - Topic")));
+        return FastJoin.tags(mItem.title, artist, cover(mItem.thumbPath, squareCover()));
+    }
+
+    private boolean squareCover() {
+        return mItem.song || mItem.author != null && mItem.author.endsWith(" - Topic");
     }
 
     /**
