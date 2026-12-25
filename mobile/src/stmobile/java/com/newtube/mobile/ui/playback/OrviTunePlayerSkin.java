@@ -1749,9 +1749,9 @@ public final class OrviTunePlayerSkin {
             android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     android.view.Gravity.TOP | android.view.Gravity.START);
-            mRoot.addView(bestPart, lp);
+            ((ViewGroup) mRoot).addView(bestPart, lp);
         } else if (!land && bestPart.getParent() == mRoot) {
-            mRoot.removeView(bestPart);
+            ((ViewGroup) mRoot).removeView(bestPart);
             bestPart.setTranslationX(0f);
             bestPart.setTranslationY(0f);
             mBestPartHome.addView(bestPart, Math.min(mBestPartHomeIndex, mBestPartHome.getChildCount()), mBestPartHomeParams);
