@@ -901,6 +901,12 @@ public final class AppPages {
                 () -> com.newtube.mobile.ui.common.HomeBar.chipsShown(context),
                 on -> com.newtube.mobile.ui.common.HomeBar.setChipsShown(context, on)), Tiles.FX_TOP_BAR));
 
+        // ORVITUBE(issue #662): community posts between the videos of Subscriptions; off by default.
+        rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_subs_posts),
+                context.getString(R.string.mobile_settings_subs_posts_summary),
+                () -> com.newtube.mobile.ui.common.HomeBar.subsPostsShown(context),
+                on -> com.newtube.mobile.ui.common.HomeBar.setSubsPostsShown(context, on)), Tiles.FX_TOP_BAR));
+
         // ORVITUBE(fixed bars): the top bar and the nav bar stay put while a list scrolls.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_fixed_top),
                 context.getString(R.string.mobile_settings_fixed_top_summary),

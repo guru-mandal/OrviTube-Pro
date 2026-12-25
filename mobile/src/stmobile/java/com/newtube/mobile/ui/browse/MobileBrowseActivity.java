@@ -264,7 +264,9 @@ public class MobileBrowseActivity extends MobileActivity
     private void onAccountSwitched() {
         updateAccountRow();
         // ORVITUBE(issue #678): the old account's channels and RSS Shorts, and any still on their way
-        com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction, mRssShortsAction);
+        com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction, mRssShortsAction, mPostsAction);
+        mPosts = new ArrayList<>();
+        mPostsAt = -POSTS_EVERY_MS;
         mRssShorts = null;
         mRssShortsAt = -10 * 60_000;
         mSeenOnRefresh.clear();
@@ -317,6 +319,12 @@ public class MobileBrowseActivity extends MobileActivity
     private final java.util.Map<String, Video> mShortTiles = new java.util.HashMap<>();
     private final java.util.Map<String, Video> mShortRows = new java.util.HashMap<>();
     @Nullable private io.reactivex.rxjava3.disposables.Disposable mRssShortsAction;
+    /** Issue #662: the channels' latest community posts as cards, newest first; see loadPosts. */
+    private List<Video> mPosts = new ArrayList<>();
+    private long mPostsAt = -POSTS_EVERY_MS;
+    private static final long POSTS_EVERY_MS = 15 * 60_000;
+    private boolean mPostsShown;
+    @Nullable private io.reactivex.rxjava3.disposables.Disposable mPostsAction;
     // ORVITUBE(issue #87): Video holds its group weakly; keep the strip's menu context alive.
     @Nullable private VideoGroup mSubsChannelsGroup;
     @Nullable private VideoGroup mSubsMenuGroup;
@@ -687,6 +695,7 @@ public class MobileBrowseActivity extends MobileActivity
             // until it answers (issue #384: dropping them crashed with a channel picked).
             com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction);
             mRssShortsAt = -10 * 60_000; // the channels' answer asks RSS again for new Shorts
+            mPostsAt = -POSTS_EVERY_MS;
             mShortTiles.clear();
             mShortRows.clear();
             loadSubsChannels();
@@ -1486,6 +1495,11 @@ public class MobileBrowseActivity extends MobileActivity
             }
         };
         mAdapter.showAvatars(); // ORVITUBE(card avatars, issue #6)
+        // Issue #662: a post's likes and comments open on its channel's posts page, at that post
+        java.util.function.Consumer<com.liskovsoft.mediaserviceinterfaces.data.CommunityPost> openPost = post ->
+                com.newtube.mobile.ui.channel.MobileChannelPostsActivity.open(this, post.authorChannelId, post.author, post.id);
+        mAdapter.setPosts(new com.newtube.mobile.ui.channel.CommunityPostAdapter(
+                run -> com.newtube.mobile.ui.channel.MobileChannelPostsActivity.openLink(this, run), openPost, openPost));
         mStrip = new FeedStrip(this::onStripPicked, findViewById(R.id.mobile_blur_target));
         mStrip.setOnAllLongPressed(() -> {
             if (mSubsChannels != null && !mSubsChannels.isEmpty()) {
@@ -1588,7 +1602,8 @@ public class MobileBrowseActivity extends MobileActivity
         // Next cards' thumbnails decoded before they scroll in (no grey card + fade on a fling).
         com.newtube.mobile.ui.common.FeedThumbnailPreloader.attach(mContentGrid, position -> {
             int card = mRowsShown ? -1 : position - stripRows();
-            return card >= 0 && card < mAdapter.getItemCount() ? mAdapter.getCurrentList().get(card) : null;
+            Video next = card >= 0 && card < mAdapter.getItemCount() ? mAdapter.getCurrentList().get(card) : null;
+            return next == null || next.communityPost != null ? null : next;
         }, true);
         mContentGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -3766,6 +3781,9 @@ public class MobileBrowseActivity extends MobileActivity
                 shown.add(video);
             }
         }
+        if (allSubs && filter == ShortsSegment.ALL && mPostsShown) {
+            return FeedPosts.mix(shown, mPosts, java.util.Collections.emptyMap(), false);
+        }
         return shown;
     }
 
@@ -4143,6 +4161,7 @@ public class MobileBrowseActivity extends MobileActivity
             List<Video> channels = phoneChannels();
             if (!sameChannels(channels, mSubsChannels)) {
                 mRssShortsAt = 0;
+                mPostsAt = -POSTS_EVERY_MS;
                 setSubsChannels(channels);
             }
             return;
@@ -4326,8 +4345,41 @@ public class MobileBrowseActivity extends MobileActivity
             updateStrip();
             if (isAllSubs()) {
                 loadRssShorts();
+                loadPosts();
             }
         }
+    }
+
+    /**
+     * Issue #662: the latest community posts of the subscribed channels, if Settings has them on.
+     */
+    private void loadPosts() {
+        mPostsShown = com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this);
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!mPostsShown || mSubsChannels == null || now - mPostsAt < POSTS_EVERY_MS
+                || com.liskovsoft.sharedutils.rx.RxHelper.isAnyActionRunning(mPostsAction)) {
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        for (Video channel : mSubsChannels) {
+            if (channel.channelId != null && ids.size() < 100) {
+                ids.add(channel.channelId);
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        mPostsAt = now;
+        mPostsAction = com.liskovsoft.sharedutils.rx.RxHelper.execute(
+                com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance().getCommunityService()
+                        .getLatestPostsObserve(ids),
+                page -> runOnUiThread(() -> {
+                    mPosts = FeedPosts.cards(page.posts);
+                    if (isAllSubs() && !isDestroyed()) {
+                        submitGrid();
+                    }
+                }),
+                error -> android.util.Log.w("MobileBrowse", "Community posts: " + error));
     }
 
     private void loadHomeChips() {
@@ -5181,6 +5233,9 @@ public class MobileBrowseActivity extends MobileActivity
                 + (unseen == 0 ? "" : ", " + getResources().getQuantityString(R.plurals.mobile_new_uploads_summary, unseen, unseen)));
         ((View) mCastButton.getParent().getParent()).setVisibility(castShown || bellShown || searchOnTop ? View.VISIBLE : View.GONE);
         updateStrip();
+        if (isAllSubs() && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
+            submitGrid(); // issue #662: switched in Settings
+        }
         if (mYouShowing && mYouHistoryAdapter != null) {
             loadYouHistory(); // back from a video: it pops into the History row
         }
@@ -5607,7 +5662,7 @@ public class MobileBrowseActivity extends MobileActivity
         mPreview.release();
         mNavHandler.removeCallbacks(mNavRebuild);
         mNavHandler.removeCallbacks(mRunwayCheck);
-        com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsAction, mSubsChannelsAction, mRssShortsAction, mYouHistoryAction,
+        com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsAction, mSubsChannelsAction, mRssShortsAction, mPostsAction, mYouHistoryAction,
                 mHomeChipsAction, mSubsMenuAction);
         cancelFeedSwap(); // NEWTUBE(feed-swap)
         mContentGrid.removeCallbacks(mRestoreItemAnimator);
@@ -5919,6 +5974,7 @@ public class MobileBrowseActivity extends MobileActivity
                         cancelFeedSwap();
                         mCurrentVideos.clear();
                         mCurrentVideos.addAll(mAdapter.getCurrentList());
+                        com.liskovsoft.sharedutils.helpers.Helpers.removeIf(mCurrentVideos, card -> card.communityPost != null); // segmented() adds them
                         mAwaitingFreshContent = true;
                     }
                     if (emptyReplace && FeedSwapWarmup.keepScreenOnClear(mAwaitingFreshContent, swapPending)) {
@@ -6179,6 +6235,7 @@ public class MobileBrowseActivity extends MobileActivity
         markLiveChannels();
         if (isAllSubs()) {
             loadRssShorts();
+            loadPosts();
         }
         List<Video> list = segmented(mCurrentVideos);
         // ORVITUBE(issue #309): Shorts on Subscriptions hid every loaded card, and with nothing to

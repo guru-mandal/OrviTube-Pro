@@ -1040,4 +1040,8 @@
     <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR and high frame rates, TextureView for the rest</string>
     <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
     <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
+
+    <!-- issue #662 -->
+    <string name="mobile_settings_subs_posts">Community posts on Subscriptions</string>
+    <string name="mobile_settings_subs_posts_summary">Show your channels\' latest posts between the videos</string>
 </resources>
