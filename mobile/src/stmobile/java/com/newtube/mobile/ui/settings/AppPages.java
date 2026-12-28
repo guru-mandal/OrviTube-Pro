@@ -1613,6 +1613,7 @@ public final class AppPages {
                 context.getString(R.string.mobile_settings_search_history_off_summary),
                 searchData::isSearchHistoryDisabled, off -> {
                     searchData.setSearchHistoryDisabled(off);
+                    if (off) SettingsSearch.forgetAll(context);
                     if (off) {
                         MediaServiceManager.instance().clearSearchHistory();
                     }
@@ -1624,6 +1625,7 @@ public final class AppPages {
                         R.string.mobile_settings_clear_search_history_body, R.string.mobile_settings_clear,
                         () -> {
                             MediaServiceManager.instance().clearSearchHistory();
+                            SettingsSearch.forgetAll(context);
                             MobileSnackbar.show(context, R.string.mobile_settings_cleared);
                         })));
 

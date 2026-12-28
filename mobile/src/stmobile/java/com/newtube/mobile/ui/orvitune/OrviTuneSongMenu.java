@@ -463,6 +463,13 @@ public final class OrviTuneSongMenu {
             OrviTune.queue(a, item, true);
             MobileSnackbar.show(a, R.string.orvitune_queued_next);
         });
+        if (com.newtube.mobile.ui.party.Party.takesSongs() && !OrviTuneLocal.is(item.videoId)) {
+            row(content, R.drawable.ic_player_queue, a.getString(R.string.party_add), null, () -> {
+                popup.dismiss();
+                com.newtube.mobile.ui.party.Party.addSong(item.videoId, item.title,
+                        item.artist != null ? item.artist : item.subtitle);
+            });
+        }
         row(content, R.drawable.ic_player_queue, a.getString(R.string.orvitune_add_queue), null, () -> {
             popup.dismiss();
             OrviTune.queue(a, item, false);

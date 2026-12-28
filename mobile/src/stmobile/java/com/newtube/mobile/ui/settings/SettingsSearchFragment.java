@@ -98,6 +98,10 @@ public final class SettingsSearchFragment extends Fragment {
             hideKeyboard();
             requireActivity().getOnBackPressedDispatcher().onBackPressed();
         });
+        mInput.setOnLongClickListener(v -> {
+            showRecentSearches();
+            return true;
+        });
         mClear.setOnClickListener(v -> {
             mInput.setText("");
             mInput.requestFocus();
@@ -162,6 +166,7 @@ public final class SettingsSearchFragment extends Fragment {
         mInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 hideKeyboard(); // the results are already there
+                if (mSearch != null && !mSearch.find(mQuery).isEmpty()) SettingsSearch.remember(requireContext(), mQuery);
                 return true;
             }
             return false;
@@ -212,7 +217,23 @@ public final class SettingsSearchFragment extends Fragment {
         }
     }
 
+    private void showRecentSearches() {
+        List<String> recent = SettingsSearch.recent(requireContext());
+        if (recent.isEmpty()) return;
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.orvi_recent_settings_searches)
+                .setItems(recent.toArray(new String[0]), (dialog, which) -> {
+                    mInput.setText(recent.get(which));
+                    mInput.setSelection(mInput.length());
+                    hideKeyboard();
+                })
+                .setNeutralButton(R.string.orvi_clear_settings_searches, (dialog, which) -> {
+                    for (String query : recent) SettingsSearch.forget(requireContext(), query);
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
     private void open(@NonNull SettingsSearch.Entry entry) {
+        SettingsSearch.remember(requireContext(), mQuery);
         hideKeyboard();
         if (getActivity() instanceof MobileSettingsActivity) {
             ((MobileSettingsActivity) getActivity()).openResult(this, entry);

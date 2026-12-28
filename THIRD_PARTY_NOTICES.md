@@ -126,3 +126,7 @@ The former in-app contributor list is preserved here as part of OrviTube's sourc
 - **jaakkopasanen** — AutoEq headphone correction profiles.
 
 All original copyright and license notices remain applicable; these acknowledgments do not transfer authorship.
+
+
+### January 2027 integration
+The Party sync/relay and compatible regression tests are adapted from MeeTube v3.9.0 (commit e209d8bcf46d830ca2e6121e366a6d9b9aeb2f5f), under GPL-3.0. Original copyright and license remain applicable.

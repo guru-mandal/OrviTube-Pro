@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_recent_settings_searches">Recent settings searches</string>
+    <string name="orvi_clear_settings_searches">Clear recent searches</string>
+    <string name="orvi_party_not_configured">Orvi Party relay is not configured in this build.</string>
+    <string name="orvi_party_chat_latest">Jump to the newest message</string>
+</resources>

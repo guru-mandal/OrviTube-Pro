@@ -186,6 +186,8 @@ public final class SettingsPages {
                 null, DEARROW).summary(() -> PlayerPages.deArrowSummary(context)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_other)));
+        rows.add(SettingsRow.action(R.drawable.ic_about_groups, context.getString(R.string.party_title), null,
+                page -> com.newtube.mobile.ui.party.PartyChat.open(page.requireContext())));
         rows.add(SettingsRow.page(R.drawable.ic_settings_backup, context.getString(R.string.mobile_settings_backup),
                 context.getString(R.string.mobile_settings_backup_summary), BACKUP));
         rows.add(SettingsRow.page(R.drawable.ic_settings_storage, context.getString(R.string.mobile_settings_storage),

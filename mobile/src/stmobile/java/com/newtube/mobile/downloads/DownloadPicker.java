@@ -105,10 +105,8 @@ public final class DownloadPicker {
                 com.newtube.mobile.player.VideoCodec.forDownloads(context));
         sSubtitles = info.getSubtitles();
         sDescription = info.getDescription();
-        if (options.isEmpty()) {
-            MobileSnackbar.show(context, R.string.mobile_download_unavailable);
-            return;
-        }
+        // A song can offer only an Opus audio track and no video/AAC options.
+        // Resolve its audio preset before treating the general options list as empty.
 
         // The format info carries the canonical title/author; the card may only have a partial one.
         String title = video.getTitle() != null ? video.getTitle() : info.getTitle();
@@ -138,6 +136,10 @@ public final class DownloadPicker {
             return;
         }
 
+        if (options.isEmpty()) {
+            MobileSnackbar.show(context, R.string.mobile_download_unavailable);
+            return;
+        }
         showOptions(context, video, title, author, thumb, options, lengthMs(info), 0, 0);
     }
 

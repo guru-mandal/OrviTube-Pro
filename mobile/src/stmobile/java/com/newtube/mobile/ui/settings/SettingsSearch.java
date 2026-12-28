@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.settings;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -459,5 +460,46 @@ final class SettingsSearch {
         }
         map[0] = from;
         return out.toString();
+    }
+    private static final int MAX_RECENT = 5;
+    private static SharedPreferences prefs(Context context) { return context.getSharedPreferences("orvi_settings_search", Context.MODE_PRIVATE); }
+
+    static List<String> recent(@NonNull Context context) {
+        String saved = prefs(context).getString("recent", "");
+        return saved.isEmpty() || SearchData.instance(context).isSearchHistoryDisabled()
+                ? new ArrayList<>() : new ArrayList<>(Arrays.asList(saved.split("\n")));
+    }
+
+    static void remember(@NonNull Context context, @NonNull String query) {
+        if (!query.trim().isEmpty() && !SearchData.instance(context).isSearchHistoryDisabled()) {
+            save(context, withNewest(recent(context), query));
+        }
+    }
+
+    static void forget(@NonNull Context context, @NonNull String query) {
+        List<String> recent = recent(context);
+        recent.remove(query);
+        save(context, recent);
+    }
+
+    /** With the search history (Privacy: Clear search history, Don't keep search history). */
+    static void forgetAll(@NonNull Context context) {
+        save(context, Collections.emptyList());
+    }
+
+    private static void save(Context context, List<String> recent) {
+        prefs(context).edit().putString("recent", String.join("\n", recent)).apply();
+    }
+
+    /** {@code query} first, the same words once, the oldest dropped. */
+    static List<String> withNewest(List<String> recent, String query) {
+        List<String> result = new ArrayList<>();
+        result.add(query.trim());
+        for (String old : recent) {
+            if (result.size() < MAX_RECENT && !normalize(old).equals(normalize(query))) {
+                result.add(old);
+            }
+        }
+        return result;
     }
 }

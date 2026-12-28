@@ -72,6 +72,11 @@ public final class MobileSnackbar {
     @Nullable private static WeakReference<Snackbar> sLast;
     @Nullable private static CharSequence sLastText;
 
+    @Nullable public static Activity front() {
+        Activity front = sResumed != null ? sResumed.get() : null;
+        return canHost(front) ? front : null;
+    }
+
     private MobileSnackbar() {
     }
 
