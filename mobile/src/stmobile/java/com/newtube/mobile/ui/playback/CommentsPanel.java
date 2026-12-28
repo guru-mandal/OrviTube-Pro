@@ -2055,6 +2055,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         mComposer = new CommentComposer(mActivity, mActivity.getString(parent == null
                 ? R.string.mobile_comments_add_hint : R.string.mobile_comments_reply_hint),
                 draft != null ? draft : prefill, prefill, mMyPhoto, this);
+        mComposer.enableGif(edit == null && !mReadOnly && CommentGifPicker.isEnabled());
         mComposer.alignTo(mComposeBar).show();
         setComposeRowsHidden(true);
     }
@@ -2094,6 +2095,15 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
 
     @Override
     public void onSend(CommentComposer composer, String text) {
+        sendComment(composer, text, null);
+    }
+
+    @Override
+    public void onSendGif(CommentComposer composer, String text, String tenorId) {
+        sendComment(composer, text, tenorId);
+    }
+
+    private void sendComment(CommentComposer composer, String text, @Nullable String tenorId) {
         if (composer != mComposer || mPostRequest != null || mService == null || mVideoId == null || mReleased) {
             return;
         }
@@ -2123,8 +2133,12 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         Observable<CommentItem> post = edit != null
                 ? mService.updateCommentObserve(videoId, edit.item.getId(), text)
                 : parent == null
-                ? mService.createCommentObserve(target, text)
-                : mService.createReplyObserve(target, parent.item.getId(), text);
+                ? (tenorId != null
+                        ? mService.createCommentObserve(target, text, tenorId)
+                        : mService.createCommentObserve(target, text))
+                : (tenorId != null
+                        ? mService.createReplyObserve(target, parent.item.getId(), text, tenorId)
+                        : mService.createReplyObserve(target, parent.item.getId(), text));
         mPostRequest = post.subscribe(
                 item -> {
                     mPostRequest = null;

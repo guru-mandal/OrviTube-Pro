@@ -177,6 +177,8 @@ android {
             throw new GradleException('orviPartyRelay must be an HTTPS origin')
         }
         buildConfigField "String", "ORVI_PARTY_RELAY", groovy.json.JsonOutput.toJson(partyRelay)
+        def tenorApiKey = (project.findProperty('tenorApiKey') ?: '').toString().trim()
+        buildConfigField "String", "TENOR_API_KEY", groovy.json.JsonOutput.toJson(tenorApiKey)
 
         // The content of Universal apk
         ndk {

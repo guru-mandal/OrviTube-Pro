@@ -56,16 +56,28 @@ final class CommentComposer {
         /** Post was tapped with something to post (trimmed); the composer shows it is sending. */
         void onSend(CommentComposer composer, String text);
 
+        /** ORVITUBE(issue #11): Post was tapped with a Tenor GIF attached (text may be empty). */
+        default void onSendGif(CommentComposer composer, String text, String tenorId) {
+            onSend(composer, text);
+        }
+
         /** The composer is gone; {@code draft} is its text unless it was posted ({@link #finish()}). */
         void onClosed(CommentComposer composer, @Nullable String draft);
     }
 
+    private final Activity mActivity;
     private final AppCompatDialog mDialog;
     private final View mRoot;
     private final EditText mInput;
     private final ImageButton mSend;
+    private final ImageButton mGifButton;
+    private final View mGifPreview;
+    private final android.widget.ImageView mGifThumb;
+    private final android.widget.TextView mGifLabel;
     private final View mProgress;
     private final Callback mCallback;
+    @Nullable
+    private CommentGifPicker.Gif mGif;
     /** "@handle " a reply starts with: not enough to post on its own. */
     @Nullable
     private final String mPrefill;
@@ -80,6 +92,7 @@ final class CommentComposer {
 
     CommentComposer(Activity activity, CharSequence hint, @Nullable CharSequence text, @Nullable String prefill,
                     @Nullable String avatarUrl, Callback callback) {
+        mActivity = activity;
         mCallback = callback;
         mPrefill = prefill != null ? prefill.trim() : null;
         mDialog = new AppCompatDialog(activity, R.style.MobileCommentComposer);
@@ -87,6 +100,16 @@ final class CommentComposer {
         mRoot = LayoutInflater.from(context).inflate(R.layout.mobile_comment_composer, null, false);
         mInput = mRoot.findViewById(R.id.comment_composer_input);
         mSend = mRoot.findViewById(R.id.comment_composer_send);
+        mGifButton = mRoot.findViewById(R.id.comment_composer_gif);
+        mGifPreview = mRoot.findViewById(R.id.comment_composer_gif_preview);
+        mGifThumb = mRoot.findViewById(R.id.comment_composer_gif_thumb);
+        mGifLabel = mRoot.findViewById(R.id.comment_composer_gif_label);
+        mRoot.findViewById(R.id.comment_composer_gif_remove).setOnClickListener(v -> setGif(null));
+        mGifButton.setOnClickListener(v -> {
+            if (!mSending) {
+                CommentGifPicker.show(mActivity, this::setGif);
+            }
+        });
         mProgress = mRoot.findViewById(R.id.comment_composer_progress);
         mBottomPadding = mRoot.getPaddingBottom();
         // ORVITUBE: the bar opens where the "Add a comment…" bar is; its surface fades in, and
@@ -176,6 +199,32 @@ final class CommentComposer {
         mDialog.show();
     }
 
+    /** ORVITUBE(issue #11): show the Tenor GIF picker button on video comments/replies. */
+    CommentComposer enableGif(boolean enabled) {
+        mGifButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        return this;
+    }
+
+    private void setGif(@Nullable CommentGifPicker.Gif gif) {
+        mGif = gif;
+        if (gif == null) {
+            com.bumptech.glide.Glide.with(mGifThumb).clear(mGifThumb);
+            mGifPreview.setVisibility(View.GONE);
+        } else {
+            mGifPreview.setVisibility(View.VISIBLE);
+            if (gif.previewUrl != null) {
+                mGifThumb.setVisibility(View.VISIBLE);
+                com.bumptech.glide.Glide.with(mGifThumb).asGif().load(gif.previewUrl).into(mGifThumb);
+                mGifLabel.setText(R.string.orvi_comment_gif);
+            } else {
+                com.bumptech.glide.Glide.with(mGifThumb).clear(mGifThumb);
+                mGifThumb.setVisibility(View.GONE);
+                mGifLabel.setText("GIF #" + gif.id);
+            }
+        }
+        updateSend();
+    }
+
     /** Ask (AskSheet) has no one's face to show: the field takes the avatar's room. */
     CommentComposer withoutAvatar() {
         View avatar = mRoot.findViewById(R.id.comment_composer_avatar);
@@ -239,6 +288,7 @@ final class CommentComposer {
     private void reportClosed() {
         if (!mClosedReported) {
             mClosedReported = true;
+            com.bumptech.glide.Glide.with(mGifThumb).clear(mGifThumb);
             mCallback.onClosed(this, mPosted ? null : mInput.getText().toString());
         }
     }
@@ -254,6 +304,7 @@ final class CommentComposer {
         mSending = sending;
         mDialog.setCancelable(!sending);
         mSend.setVisibility(sending ? View.INVISIBLE : View.VISIBLE);
+        mGifButton.setEnabled(!sending);
         mProgress.setVisibility(sending ? View.VISIBLE : View.GONE);
         updateSend();
     }
@@ -263,12 +314,17 @@ final class CommentComposer {
         if (mSending || !hasContent(text)) {
             return;
         }
-        mCallback.onSend(this, text);
+        if (mGif != null) {
+            String ownText = text.equals(mPrefill) ? "" : text;
+            mCallback.onSendGif(this, ownText, mGif.id);
+        } else {
+            mCallback.onSend(this, text);
+        }
     }
 
-    /** Something to post: not blank, and more than the "@handle" a reply starts with. */
+    /** Something to post: a GIF, or text beyond the "@handle" a reply starts with. */
     private boolean hasContent(String text) {
-        return !text.isEmpty() && !text.equals(mPrefill);
+        return mGif != null || (!text.isEmpty() && !text.equals(mPrefill));
     }
 
     private void updateSend() {
