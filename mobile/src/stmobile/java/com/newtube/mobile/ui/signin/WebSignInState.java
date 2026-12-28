@@ -82,6 +82,7 @@ public final class WebSignInState {
     }
 
     public static void select(Context context, int slot) {
+        if (selectedSlot(context) != slot) com.newtube.mobile.ui.common.LastSession.clear(context);
         prefs(context).edit().putInt("selected_slot", slot).apply();
         WebSession.setAuthUser(slot);
     }
@@ -93,6 +94,7 @@ public final class WebSignInState {
 
     /** Adds (or renames) the account in that slot and makes it the one that speaks. */
     static void signedIn(Context context, int slot, String name, String photo) {
+        com.newtube.mobile.ui.common.LastSession.clear(context);
         save(context, slot, name, photo);
         select(context, slot);
     }
@@ -121,6 +123,7 @@ public final class WebSignInState {
     }
 
     public static void clear(Context context) {
+        com.newtube.mobile.ui.common.LastSession.clear(context);
         prefs(context).edit().clear().apply();
         WebSession.setAuthUser(0);
     }

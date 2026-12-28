@@ -28,6 +28,9 @@ public final class OrviTuneSeekTail {
     private final float mDensity;
     private final Paint mFlare = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mPath = new Path();
+    private Shader mLineShader;
+    private float mLineLeft, mLineX, mFlareLeft, mFlareX;
+    private int mLineColor, mFlareColor;
 
     public OrviTuneSeekTail(float density) {
         mDensity = density;
@@ -50,8 +53,12 @@ public final class OrviTuneSeekTail {
 
     /** The played part's paint, from {@code left} to the head at {@code x}. */
     public Shader shader(float left, float x, int color) {
-        return new LinearGradient(left, 0, Math.max(left + 1, x), 0, new int[] {color, color, Color.WHITE},
-                new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        if (mLineShader == null || mLineLeft != left || mLineX != x || mLineColor != color) {
+            mLineLeft = left; mLineX = x; mLineColor = color;
+            mLineShader = new LinearGradient(left, 0, Math.max(left + 1, x), 0, new int[] {color, color, Color.WHITE},
+                    new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        }
+        return mLineShader;
     }
 
     /** The flare, under the bar. {@code half}: half the line's height. */
@@ -67,8 +74,12 @@ public final class OrviTuneSeekTail {
         mPath.quadTo(x, cy + high, wide, cy + high);
         mPath.quadTo((tail + wide) / 2f, cy + half, tail, cy);
         mPath.close();
-        mFlare.setShader(new LinearGradient(tail, 0, Math.max(tail + 1, x), 0,
-                new int[] {color & 0x00FFFFFF, color & 0x00FFFFFF | 0xB3000000, 0x80FFFFFF}, new float[] {0f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+        if (mFlare.getShader() == null || mFlareLeft != tail || mFlareX != x || mFlareColor != color) {
+            mFlareLeft = tail; mFlareX = x; mFlareColor = color;
+            mFlare.setShader(new LinearGradient(tail, 0, Math.max(tail + 1, x), 0,
+                    new int[] {color & 0x00FFFFFF, color & 0x00FFFFFF | 0xB3000000, 0x80FFFFFF},
+                    new float[] {0f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+        }
         canvas.drawPath(mPath, mFlare);
     }
 

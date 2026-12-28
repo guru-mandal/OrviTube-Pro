@@ -189,6 +189,10 @@ public final class PlayerPages {
 
         rows.add(sleepTimer(context, playerData));
         rows.add(pauseDim(context));
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_fullscreen_clock),
+                context.getString(R.string.orvi_fullscreen_clock_summary),
+                () -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.fullscreenClock(context),
+                on -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.setFullscreenClock(context, on)));
         // ORVITUBE(background): OEM battery managers kill an optimized app's screen-off audio.
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_screen_off),
                 () -> context.getString(com.newtube.mobile.ui.playback.BackgroundPlay.isExempt(context)

@@ -35,6 +35,8 @@ jobs:
         env:
           ORVITUBE_SIGNING_BUNDLE: ${{ secrets.ORVITUBE_SIGNING_BUNDLE }}
         run: bash .github/scripts/signing.sh
+      - name: Test Party relay locally (no deploy)
+        run: node party-relay/test-local.mjs
       - name: Test upstream regressions
         run: |
           chmod +x gradlew

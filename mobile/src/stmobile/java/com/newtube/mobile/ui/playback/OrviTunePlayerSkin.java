@@ -5340,16 +5340,22 @@ public final class OrviTunePlayerSkin {
         private final GlowProgressBar.Head mHead = new GlowProgressBar.Head();
         private final OrviTuneSeekTail mTail;
         private int mTailAccent = 0xFFFFFFFF;
+        private int mTailKind = -1, mTailColor;
 
         void setTailAccent(int color) {
             mTailAccent = color;
+            mTailKind = -1;
             invalidate();
         }
 
         private void tail(Canvas canvas, float left, float x, float cy, float half) {
             int kind = OrviTune.seekGlow(getContext());
             if (!mPictureOn || kind == OrviTuneSeekTail.OFF || x <= left) return;
-            int color = OrviTuneSeekTail.color(kind, mTailAccent);
+            if (kind != mTailKind) {
+                mTailKind = kind;
+                mTailColor = OrviTuneSeekTail.color(kind, mTailAccent);
+            }
+            int color = mTailColor;
             if (GlowProgressBar.enabled(getContext())) mTail.draw(canvas, left, x, cy, half, color);
             mFill.setShader(mTail.shader(left, x, color));
         }

@@ -33,6 +33,21 @@ public class LastSessionTest {
         assertTrue(LastSession.enabled(c));
         assertFalse(c.getSharedPreferences("orvi_last_session", 0).contains("tune"));
     }
+    @Test public void incompletePublicPositionsOnly() {
+        assertTrue(LastSession.resumable("abcdefghijk", 4000, 20000));
+        assertFalse(LastSession.resumable("abcdefghijk", 100, 20000));
+        assertFalse(LastSession.resumable("abcdefghijk", 18000, 20000));
+        assertFalse(LastSession.resumable("bad/id", 4000, 20000));
+        assertFalse(LastSession.resumable("abcdefghijk", 4000, -1));
+        assertFalse(LastSession.resumable(null, 4000, 20000));
+    }
+
+    @Test public void keyboardInsetsUseLargerEdge() {
+        assertEquals(320, KeyboardRide.bottom(320, 24));
+        assertEquals(24, KeyboardRide.bottom(0, 24));
+        assertEquals(0, KeyboardRide.bottom(-1, -2));
+    }
+
     @Test public void searchAndShortsNeverRestore() {
         assertFalse(LastSession.validTab(-1, 9, 10));
         assertFalse(LastSession.validTab(9, 9, 10));

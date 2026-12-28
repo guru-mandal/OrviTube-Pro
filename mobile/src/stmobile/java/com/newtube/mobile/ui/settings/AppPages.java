@@ -90,6 +90,12 @@ public final class AppPages {
                 () -> com.newtube.mobile.ui.common.LastSession.enabled(context),
                 on -> com.newtube.mobile.ui.common.LastSession.setEnabled(context, on)));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_resume_video),
+                context.getString(R.string.orvi_resume_video_summary),
+                () -> com.newtube.mobile.ui.common.LastSession.mediaEnabled(context),
+                on -> com.newtube.mobile.ui.common.LastSession.setMediaEnabled(context, on))
+                .enabledWhen(() -> com.newtube.mobile.ui.common.LastSession.enabled(context)));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));
@@ -1593,6 +1599,7 @@ public final class AppPages {
                         context.getString(R.string.mobile_settings_watch_history_off_shown_desc), GeneralData.HISTORY_DISABLED_SHOWN)
                 .bind(generalData::getHistoryState, state -> {
                     generalData.setHistoryState(state);
+                    if (!generalData.isHistorySaved()) com.newtube.mobile.ui.common.LastSession.clearMedia(context);
                     MediaServiceManager.instance().enableHistory(state == GeneralData.HISTORY_AUTO || state == GeneralData.HISTORY_ENABLED);
                 }));
 
@@ -1606,8 +1613,11 @@ public final class AppPages {
                     context.getString(R.string.mobile_settings_clear_watch_history_summary),
                     page -> confirm(page, R.string.mobile_settings_clear_watch_history_confirm,
                             R.string.mobile_settings_clear_watch_history_body, R.string.mobile_settings_clear,
-                            () -> MediaServiceManager.instance().clearHistory(context, () ->
-                                    MobileSnackbar.show(context, R.string.mobile_settings_cleared)))));
+                            () -> {
+                                com.newtube.mobile.ui.common.LastSession.clearMedia(context);
+                                MediaServiceManager.instance().clearHistory(context, () ->
+                                        MobileSnackbar.show(context, R.string.mobile_settings_cleared));
+                            })));
         }
 
         rows.add(SettingsRow.divider());

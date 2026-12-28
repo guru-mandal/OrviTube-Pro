@@ -124,14 +124,7 @@ public final class SettingsSearchFragment extends Fragment {
             }
         });
         // Edge to edge, the window doesn't shrink for the keyboard: keep the last results above it.
-        int basePadding = mResults.getPaddingBottom();
-        ViewCompat.setOnApplyWindowInsetsListener(mResults, (list, insets) -> {
-            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(),
-                    basePadding + Math.max(ime.bottom, bars.bottom)); // under the gesture bar, clear of it
-            return insets;
-        });
+        com.newtube.mobile.ui.common.KeyboardRide.attachPadding(mResults);
 
         // Built each time the page is shown (the rows, and which exist, follow the current settings),
         // off the main thread; what was typed meanwhile is searched as soon as it lands.

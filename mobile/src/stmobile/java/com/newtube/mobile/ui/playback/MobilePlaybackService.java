@@ -703,9 +703,20 @@ public class MobilePlaybackService extends Service {
         Bitmap art = usableArt(artworkUrl(video));
         NowPlayingWidget.show(getApplicationContext(), Helpers.toString(video.getTitleFull()), video.getAuthor(),
                 art, playing, mContentIntent);
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController state =
+                mPresenter != null ? mPresenter.getController(
+                        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
+        boolean publicMedia = state != null && !state.isPrivatePlayback() && !video.incognito
+                && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        if (publicMedia && !com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video) && !video.isLive
+                && !video.belongsToShorts() && !video.isLocal() && !video.isRemote
+                && !com.newtube.mobile.ui.party.Party.isOn()) {
+            com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,
+                    mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
+        }
         // ORVITUNE(resume, widgets): a OrviTune song is kept with where it is, for after the app closes.
         if (com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)) {
-            if (video.videoId != null && video.videoId.equals(mMediaVideoId)) {
+            if (publicMedia) {
                 com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video,
                         mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
             }

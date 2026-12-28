@@ -475,6 +475,10 @@ public class VideoStateController extends BasePlayerController {
         }
     }
 
+    public boolean isPrivatePlayback() {
+        return mIncognito;
+    }
+
     private void enableIncognitoIfNeeded(Video item) {
         if (item == null) {
             return;
@@ -583,7 +587,7 @@ public class VideoStateController extends BasePlayerController {
         Video video = getVideo();
 
         // Issue #340: "Don't save" keeps this phone's list (signed out, it is the History page) as it was.
-        if (video == null || getPlayer() == null || !getPlayer().containsMedia() || !getGeneralData().isHistorySaved()) {
+        if (video == null || mIncognito || getPlayer() == null || !getPlayer().containsMedia() || !getGeneralData().isHistorySaved()) {
             return;
         }
 

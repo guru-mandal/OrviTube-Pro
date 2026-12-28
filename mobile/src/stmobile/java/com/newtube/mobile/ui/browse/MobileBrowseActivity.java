@@ -2202,6 +2202,7 @@ public class MobileBrowseActivity extends MobileActivity
             mSuppressNavCallback = false;
             onNavItemChosen(last.tab);
         }
+        if (!last.tune) com.newtube.mobile.ui.common.LastSession.offerResume(this);
     }
 
     private void saveLastNavigation(int tab) {

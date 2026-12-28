@@ -15,4 +15,11 @@
     <string name="orvi_music_unlock_unavailable">Device credential screen unavailable. Exit the app to unlock.</string>
     <string name="orvi_music_play">Play</string>
     <string name="orvi_music_pause">Pause</string>
+    <string name="orvi_resume_video">Resume last video</string>
+    <string name="orvi_resume_video_summary">Offer to continue the last unfinished public video when opening the app. Requires Restore last session and watch history.</string>
+    <string name="orvi_resume_video_prompt">Continue your last video from %1$s?</string>
+    <string name="orvi_resume_continue">Continue</string>
+    <string name="orvi_resume_forget">Forget</string>
+    <string name="orvi_fullscreen_clock">Fullscreen video clock</string>
+    <string name="orvi_fullscreen_clock_summary">Show local time when video controls are hidden. Never shown in music, Shorts or PiP.</string>
 </resources>

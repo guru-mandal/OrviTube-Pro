@@ -3249,6 +3249,7 @@ public class MobilePlaybackActivity extends MobileActivity
         getWindow().getDecorView().setAlpha(1f); // hidden for the short-to-card handoff; behind the host now
 
         mIsStopped = true;
+        updateFullscreenClock();
         MobileSheets.setPlayerShown(false, false); // onResume's bars pass sets it again
         applyKeepScreenOn(false); // a hidden window must not hold the screen; onStart re-applies
         stopProgressUpdates();
@@ -4227,6 +4228,8 @@ public class MobilePlaybackActivity extends MobileActivity
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_scrub_pill_margin) + bottom + lift);
         setMargins(mChapterPill, 0, 0, 0,
                 getResources().getDimensionPixelSize(R.dimen.mobile_player_scrub_pill_margin) + bottom + lift);
+        setMargins(findViewById(R.id.orvi_fullscreen_clock), left + dp(12), top + dp(12), right + dp(12), 0);
+        updateFullscreenClock();
         setMargins(mTopPill, 0, top + dp(12), 0, 0);
         setMargins(mLevelPill, 0, top + dp(12), 0, 0);
         // The playback notice sits just over the row (60 dp in portrait, as in the layout).
@@ -4746,6 +4749,7 @@ public class MobilePlaybackActivity extends MobileActivity
             // mIsInPip is still false and the minimize guards would wave a hand-off through into
             // what is already becoming a pinned task. Treat "accepted" as "in PiP" from here.
             mPipEnterPending = true;
+            updateFullscreenClock();
             mPipEnteredAt = android.os.SystemClock.uptimeMillis();
             mPipLayoutHold = true;
             logPip("enter-accepted");
@@ -5335,6 +5339,7 @@ public class MobilePlaybackActivity extends MobileActivity
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
 
         mIsInPip = isInPictureInPictureMode;
+        updateFullscreenClock();
         // ORVITUBE(shorts-pip): drop the nav band and top pin, or the short sat in the window's top part over its blur.
         reinsetShorts();
         if (isInPictureInPictureMode && mMoreVideos != null) {
@@ -7549,8 +7554,25 @@ public class MobilePlaybackActivity extends MobileActivity
      * The controls' progress loop while they are up; while they are hidden, the seek bar's line
      * loop when the bar shows one (portrait), else nothing.
      */
+    public static boolean fullscreenClock(Context context) {
+        return context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).getBoolean("fullscreen_clock", false);
+    }
+
+    public static void setFullscreenClock(Context context, boolean on) {
+        context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).edit().putBoolean("fullscreen_clock", on).apply();
+    }
+
+    private void updateFullscreenClock() {
+        View clock = findViewById(R.id.orvi_fullscreen_clock);
+        if (clock == null) return;
+        boolean show = fullscreenClock(this) && !mIsStopped && !mControlsVisible && !mIsInPip
+                && !mPipEnterPending && !isShortsMode() && !orviTuneSong() && (isLandscape() || mPortraitFull);
+        clock.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     private void startProgressUpdates() {
         stopProgressUpdates();
+        updateFullscreenClock();
         if (mIsStopped) {
             return;
         }

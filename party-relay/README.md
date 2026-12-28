@@ -2,6 +2,7 @@
 The relay is an optional independent Cloudflare Worker with Durable Objects. No default production host is included.
 
 ## Local verification (no deployment)
+Run `node test-local.mjs` for offline routing and authorization tests; it uses fake bindings and is not a deployed Worker.
 Install Node.js 22+ and authenticate to Cloudflare only for deployment. From this directory:
 ```sh
 npx wrangler@4 dev --local
