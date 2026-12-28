@@ -493,11 +493,11 @@ final class SettingsSearch {
 
     /** {@code query} first (single line), the same words once, the oldest dropped. */
     static List<String> withNewest(List<String> recent, String query) {
-        String clean = query.replace('\r', ' ').replace('\n', ' ').trim();
+        String clean = query.replaceAll("[\\r\\n]+", " ").trim();
         List<String> result = new ArrayList<>();
         if (!clean.isEmpty()) result.add(clean);
         for (String old : recent) {
-            String item = old.replace('\r', ' ').replace('\n', ' ').trim();
+            String item = old.replaceAll("[\\r\\n]+", " ").trim();
             if (!item.isEmpty() && result.size() < MAX_RECENT && !normalize(item).equals(normalize(clean))) {
                 result.add(item);
             }
