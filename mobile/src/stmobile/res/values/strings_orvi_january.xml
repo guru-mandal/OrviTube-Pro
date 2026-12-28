@@ -12,6 +12,7 @@
     <string name="orvi_last_session_summary">Reopen the last Tube or Tune tab from the launcher. No automatic playback or saved searches.</string>
     <string name="orvi_music_lock">Music touch lock</string>
     <string name="orvi_music_unlock">Unlock</string>
+    <string name="orvi_music_slide_unlock">Slide to unlock</string>
     <string name="orvi_music_unlock_unavailable">Device credential screen unavailable. Exit the app to unlock.</string>
     <string name="orvi_music_play">Play</string>
     <string name="orvi_music_pause">Pause</string>
