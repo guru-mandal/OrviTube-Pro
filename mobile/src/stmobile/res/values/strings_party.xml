@@ -65,9 +65,9 @@
     <string name="party_outline_custom">Your own color</string>
     <string name="party_outline_custom_desc">Pick any color you like</string>
     <string name="party_search_words">together friends watch listen sync group jam host code</string>
-    <!-- OrviDot, the character of the party's page, is a name: not translated. -->
-    <string name="party_meedot">OrviDot. Tap to make OrviDot hop</string>
-    <string name="party_says_hi">Hi, I\'m OrviDot</string>
+    <!-- Orvi, the character of the party's page, is a name: not translated. -->
+    <string name="party_meedot">Orvi. Tap to make Orvi hop</string>
+    <string name="party_says_hi">Hi, I\'m Orvi</string>
     <string name="party_says_invited">Your friend is waiting</string>
     <string name="party_says_alone">Now invite your friends</string>
     <string name="party_says_together">All in step</string>

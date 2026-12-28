@@ -66,9 +66,9 @@
     <string name="party_outline_custom">Свой цвет</string>
     <string name="party_outline_custom_desc">Выберите любой цвет</string>
     <string name="party_search_words">together friends watch listen sync group jam host code вечеринка вместе друзья смотреть слушать синхронно совместный просмотр группа ведущий код</string>
-    <!-- OrviDot, the character of the party's page, is a name: not translated. -->
-    <string name="party_meedot">OrviDot. Нажмите, чтобы OrviDot подпрыгнул</string>
-    <string name="party_says_hi">Привет, я OrviDot</string>
+    <!-- Orvi, the character of the party's page, is a name: not translated. -->
+    <string name="party_meedot">Orvi. Нажмите, чтобы Orvi подпрыгнул</string>
+    <string name="party_says_hi">Привет, я Orvi</string>
     <string name="party_says_invited">Друг уже ждёт</string>
     <string name="party_says_alone">Теперь пригласите друзей</string>
     <string name="party_says_together">Все синхронно</string>
