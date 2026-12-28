@@ -95,7 +95,7 @@ public final class OrviTuneSongMenu {
 
     /** The player's menu alone: OrviTune's Equalizer, opened in OrviTune with the song minimized. */
     private static Row[] withEqualizer(Activity activity, Row[] tail, Runnable minimize) {
-        Row[] rows = new Row[tail.length + 2];
+        Row[] rows = new Row[tail.length + 3];
         rows[0] = new Row(R.drawable.ic_player_equalizer, R.string.orvitune_eq, () -> {
             OrviTune.openOnReturn(OrviTune.EQUALIZER);
             minimize.run();
@@ -104,7 +104,8 @@ public final class OrviTuneSongMenu {
         rows[1] = new Row(R.drawable.ic_mobile_tune, R.string.orvitune_slowed, () -> activity.getString(
                 OrviTuneSlowed.isActive(activity) ? R.string.mobile_menu_on : R.string.mobile_menu_off),
                 () -> slowedSheet(activity));
-        System.arraycopy(tail, 0, rows, 2, tail.length);
+        rows[2] = new Row(R.drawable.ic_bar_lock, R.string.orvi_music_lock, () -> OrviTuneMusicLock.show(activity));
+        System.arraycopy(tail, 0, rows, 3, tail.length);
         return rows;
     }
 

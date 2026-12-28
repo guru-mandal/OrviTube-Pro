@@ -262,6 +262,7 @@ public class MobileBrowseActivity extends MobileActivity
     private final Runnable mPhoneSubsListener = () -> runOnUiThread(this::onPhoneSubsChanged);
 
     private void onAccountSwitched() {
+        com.newtube.mobile.ui.common.LastSession.clear(this);
         updateAccountRow();
         // ORVITUBE(issue #678): the old account's channels and RSS Shorts, and any still on their way
         com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction, mRssShortsAction, mPostsAction);
@@ -484,7 +485,10 @@ public class MobileBrowseActivity extends MobileActivity
         mPresenter.onViewInitialized();
         // The presenter just reported every section; build the bar ONCE, now, so the first
         // measure already has its tabs (see rebuildNavigation).
+        com.newtube.mobile.ui.common.LastSession.Snapshot last =
+                com.newtube.mobile.ui.common.LastSession.claim(this);
         flushNavRebuild();
+        if (last != null) mBottomNav.post(() -> restoreLastNavigation(last));
 
         // NEWTUBE(downloads): keep the Downloads grid live (progress badges, finished files)
         // while it is the section on screen; see onDownloadsChanged.
@@ -2186,7 +2190,28 @@ public class MobileBrowseActivity extends MobileActivity
                 && event.getRawY() >= at[1] && event.getRawY() < at[1] + view.getHeight();
     }
 
+    private void restoreLastNavigation(com.newtube.mobile.ui.common.LastSession.Snapshot last) {
+        if (isFinishing() || isDestroyed()) return;
+        if (last.tune && !com.newtube.mobile.ui.orvitune.OrviTune.off(this)) {
+            com.newtube.mobile.ui.common.LastSession.prepareTune(last.tab);
+            com.newtube.mobile.ui.orvitune.OrviTune.openFromShortcut(this);
+        } else if (!last.tune && com.newtube.mobile.ui.common.LastSession.validTab(last.tab, SEARCH_ITEM_ID, shortsNavItemId())
+                && mBottomNav.getMenu().findItem(last.tab) != null) {
+            mSuppressNavCallback = true;
+            mBottomNav.setSelectedItemId(last.tab);
+            mSuppressNavCallback = false;
+            onNavItemChosen(last.tab);
+        }
+    }
+
+    private void saveLastNavigation(int tab) {
+        if (com.newtube.mobile.ui.common.LastSession.validTab(tab, SEARCH_ITEM_ID, shortsNavItemId())) {
+            com.newtube.mobile.ui.common.LastSession.saveTube(this, tab);
+        }
+    }
+
     private void onNavItemChosen(int itemId) {
+        saveLastNavigation(itemId);
         // ORVITUBE(shorts): like YouTube, the Shorts tab IS the vertical player - no grid. The tab
         // loads the feed (spinner only) and opens its first unseen short; leaving the player comes
         // back to the tab you were on (onResume).
@@ -5192,6 +5217,7 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onResume() {
         super.onResume();
+        if (mBottomNav != null) saveLastNavigation(mBottomNav.getSelectedItemId());
         syncPinnedShelf();
         if (isHomeChip(mCurrentSectionId) && !mYouShowing) loadHomeChips(true);
         finishNavLens();

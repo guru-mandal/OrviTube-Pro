@@ -1530,6 +1530,14 @@ public final class OrviTune {
         return context.getApplicationContext().getSharedPreferences("orvitune", Context.MODE_PRIVATE);
     }
 
+    public static int seekGlow(Context context) {
+        return Math.max(0, Math.min(2, prefs(context).getInt("seek_tail_glow", 0)));
+    }
+
+    public static void setSeekGlow(Context context, int kind) {
+        prefs(context).edit().putInt("seek_tail_glow", Math.max(0, Math.min(2, kind))).apply();
+    }
+
     /** ORVITUNE(play mode): after a song, Autoplay (the default), Shuffle, Repeat this song or stop. */
     public static final int[] PLAY_MODES = {
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_ALL,

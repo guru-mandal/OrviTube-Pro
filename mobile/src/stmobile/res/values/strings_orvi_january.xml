@@ -4,4 +4,15 @@
     <string name="orvi_clear_settings_searches">Clear recent searches</string>
     <string name="orvi_party_not_configured">Orvi Party relay is not configured in this build.</string>
     <string name="orvi_party_chat_latest">Jump to the newest message</string>
+    <string name="orvi_seek_glow">Seek bar glow</string>
+    <string name="orvi_seek_glow_off">Off</string>
+    <string name="orvi_seek_glow_song">Song colour</string>
+    <string name="orvi_seek_glow_blue">Orvi blue</string>
+    <string name="orvi_last_session">Restore last session</string>
+    <string name="orvi_last_session_summary">Reopen the last Tube or Tune tab from the launcher. No automatic playback or saved searches.</string>
+    <string name="orvi_music_lock">Music touch lock</string>
+    <string name="orvi_music_unlock">Unlock</string>
+    <string name="orvi_music_unlock_unavailable">Device credential screen unavailable. Exit the app to unlock.</string>
+    <string name="orvi_music_play">Play</string>
+    <string name="orvi_music_pause">Pause</string>
 </resources>

@@ -2095,6 +2095,7 @@ public final class OrviTunePlayerSkin {
         dimForCover(art);
         ((EqBars) mRoot.findViewById(R.id.orvitune_player_eq)).setColor(accent);
         mAccent = accent;
+        ((GlowSeek) mSeek).setTailAccent(accent);
         if (mQueueBars != null) mQueueBars.setColor(accent);
         if (mGamesPage != null) mGamesPage.setAccent(accent);
         tintInfoPill(accent);
@@ -5337,6 +5338,22 @@ public final class OrviTunePlayerSkin {
      */
     public static final class GlowSeek extends SeekBar {
         private final GlowProgressBar.Head mHead = new GlowProgressBar.Head();
+        private final OrviTuneSeekTail mTail;
+        private int mTailAccent = 0xFFFFFFFF;
+
+        void setTailAccent(int color) {
+            mTailAccent = color;
+            invalidate();
+        }
+
+        private void tail(Canvas canvas, float left, float x, float cy, float half) {
+            int kind = OrviTune.seekGlow(getContext());
+            if (!mPictureOn || kind == OrviTuneSeekTail.OFF || x <= left) return;
+            int color = OrviTuneSeekTail.color(kind, mTailAccent);
+            if (GlowProgressBar.enabled(getContext())) mTail.draw(canvas, left, x, cy, half, color);
+            mFill.setShader(mTail.shader(left, x, color));
+        }
+
         private final Paint mHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float mDensity;
@@ -5349,6 +5366,7 @@ public final class OrviTunePlayerSkin {
         public GlowSeek(Context context, AttributeSet attrs) {
             super(context, attrs);
             mDensity = getResources().getDisplayMetrics().density;
+            mTail = new OrviTuneSeekTail(mDensity);
             mFill.setColor(0xF2FFFFFF);
             mHalo.setColor(0x73FFFFFF);
             mHalo.setMaskFilter(new BlurMaskFilter(7 * mDensity, BlurMaskFilter.Blur.NORMAL));
@@ -5509,7 +5527,9 @@ public final class OrviTunePlayerSkin {
                 }
                 mWave.lineTo(played, cy + amp * (float) Math.sin(2 * Math.PI * (played - start) / wave - mPhase));
                 mFill.setColor(mWaveColor);
+                tail(canvas, start, played, cy, stroke / 2f);
                 canvas.drawPath(mWave, mFill);
+                mFill.setShader(null);
             }
             mFill.setStyle(Paint.Style.FILL);
             if (mPicture != null) {
@@ -5545,7 +5565,9 @@ public final class OrviTunePlayerSkin {
                 mFill.setColor(0x47FFFFFF);
                 canvas.drawRect(0, cy - half, w, cy + half, mFill);
                 mFill.setColor(0xF2FFFFFF);
+                tail(canvas, 0, x, cy, half);
                 canvas.drawRect(0, cy - half, x, cy + half, mFill);
+                mFill.setShader(null);
                 canvas.restoreToCount(save);
             } else {
                 // ponytail: a drawn pattern, the same for every song: YouTube gives no waveform to show.
@@ -5605,7 +5627,9 @@ public final class OrviTunePlayerSkin {
                 int left = getPaddingLeft();
                 float x = left + (getWidth() - left - getPaddingRight()) * (float) progress / range;
                 float cy = getHeight() / 2f;
+                tail(canvas, left, x, cy, half);
                 canvas.drawRoundRect(left, cy - half, Math.max(x, left + 2 * half), cy + half, half, half, mFill);
+                mFill.setShader(null);
             }
             if (mPicture != null && range > 0) {
                 int left = getPaddingLeft();

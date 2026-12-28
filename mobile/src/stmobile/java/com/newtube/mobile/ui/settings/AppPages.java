@@ -85,6 +85,11 @@ public final class AppPages {
                 context.getString(R.string.setup_again_summary),
                 page -> page.startActivity(new android.content.Intent(page.requireContext(), MobileSetupActivity.class))));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_last_session),
+                context.getString(R.string.orvi_last_session_summary),
+                () -> com.newtube.mobile.ui.common.LastSession.enabled(context),
+                on -> com.newtube.mobile.ui.common.LastSession.setEnabled(context, on)));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));

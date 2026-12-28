@@ -41,6 +41,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
             return;
         }
 
+        if (isLauncherIntent(mNewIntent) && isTaskRoot()) com.newtube.mobile.ui.common.LastSession.armLauncher();
         mPresenter = SplashPresenter.instance(this);
         mPresenter.setView(this);
         mPresenter.onViewInitialized();

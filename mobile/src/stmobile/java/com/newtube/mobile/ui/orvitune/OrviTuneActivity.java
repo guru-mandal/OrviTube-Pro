@@ -309,6 +309,11 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         View nav = findViewById(R.id.orvitune_nav_glass);
         nav.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeMiniCard());
 
+        int lastTab = com.newtube.mobile.ui.common.LastSession.takeTune();
+        if (lastTab >= 0 && lastTab < mTabs.length && lastTab != SEARCH) {
+            mTab = lastTab;
+            mNavBar.select(mTab);
+        }
         show(current(), false);
         OrviTune.sHistoryChanged = mHistoryChanged;
         OrviTune.sHomeMore = mHomeMore;
@@ -398,6 +403,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             com.newtube.mobile.ui.search.SiriGlow.play(this, mTabs[SEARCH].rows == null); // OrviTube's Search glow, as its Search opens
         }
         mTab = tab;
+        if (tab != SEARCH) com.newtube.mobile.ui.common.LastSession.saveTune(this, tab);
         show(current(), false);
         if (opening) typeSearch(); // straight to typing: the keyboard and the suggestions come up
     }
@@ -2187,6 +2193,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     @Override
     protected void onResume() {
         super.onResume();
+        if (mTab != SEARCH) com.newtube.mobile.ui.common.LastSession.saveTune(this, mTab);
         MiniPlayerBridge.registerMiniHost(this);
         if (mOfflineWatch == null) mOfflineWatch = new com.newtube.mobile.ui.common.OfflineWatch(this, this::syncOffline);
         mOfflineWatch.start();
@@ -2206,6 +2213,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             boolean first = mAccount == null;
             mAccount = account;
             if (!first) {
+                com.newtube.mobile.ui.common.LastSession.clear(this);
                 for (Page page : mTabs) page.rows = null; // the music is the new account's
                 mStack.clear();
                 show(current(), true);
