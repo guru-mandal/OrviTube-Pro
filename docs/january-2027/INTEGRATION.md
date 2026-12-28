@@ -17,8 +17,8 @@ Base: OrviTube 4.1.7 (40107). No version bump, signing change, release workflow 
 - Party relay local route/host authorization tests and owner-controlled deployment guide in `party-relay/README.md`.
 - Regression tests for session opt-in, clear and excluded tabs, sync math, song tags, captions, new uploads, media identity and recent settings searches, included in pull request CI.
 
-## Relay setup (not deployed)
-Deploy `party-relay/` to an authorized OrviTube-owned Cloudflare Workers account. Review the room protocol, permission checks, rate limits, privacy and retention before enabling production access. Its invite page uses `orvitube://party/CODE`. The Android build defaults to an empty relay origin (Party explains it isn't configured). After deployment and smoke tests, pass `-PorviPartyRelay=https://YOUR-ORVI-RELAY-HOST` to a debug build. Do not enter another project's relay or embed secrets. Run `node party-relay/test-local.mjs` for mock-binding route/permission tests (also in CI). For actual Worker/WebSocket integration, run `node test.mjs http://localhost:8787` against a local Wrangler instance; use two test devices for pause/seek/host-handover/chat.
+## Owner-approved relay deployment (app remains unreleased)
+The relay was deployed as a separate Cloudflare Worker to https://orvitube-party.mandalprimeloots.workers.dev from verified commit `f54985459ffbebd1cbda83658f179f373121a150`. Automatic production builds are disabled. The draft Android build defaults to this HTTPS origin; it may be overridden or disabled with `-PorviPartyRelay=`. Invite links use `orvitube://party/CODE`. No credentials are embedded. Local routing and host authorization run in CI; the PR-only production smoke job exercises WebSocket rooms, sync, queue, chat, host transfer and cleanup. Two-device playback and UI verification remain required before app release.
 
 ## Still open before release approval
 - Device validation: signed-out/authorized download formats, Up Next, Smart Skip, PiP, Hype/minimize, automatic public update popup, video ratings/Undo, artwork and low-RAM stability.

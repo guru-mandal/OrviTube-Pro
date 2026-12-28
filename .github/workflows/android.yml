@@ -65,3 +65,15 @@ jobs:
       - name: Remove signing material
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/orvitube-release.p12"
+  party-production-smoke:
+    # Synthetic rooms only; never deploy or run against a fork-supplied host.
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 12 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'january-2027-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout PR source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Verify live Party protocol
+        run: npx --yes --package=node@24 node party-relay/test.mjs https://orvitube-party.mandalprimeloots.workers.dev --handover
