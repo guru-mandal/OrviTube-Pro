@@ -5340,32 +5340,44 @@ public final class OrviTunePlayerSkin {
         private final GlowProgressBar.Head mHead = new GlowProgressBar.Head();
         private final OrviTuneSeekTail mTail;
         private int mTailAccent = 0xFFFFFFFF;
-        private int mTailKind = -1, mTailColor;
+        private int mTailKind = -1, mTailColor, mTailPref = OrviTuneSeekTail.OFF;
+        private boolean mTailGlowEnabled = true;
+
+        private void refreshTailPrefs() {
+            mTailPref = OrviTune.seekGlow(getContext());
+            mTailGlowEnabled = GlowProgressBar.enabled(getContext());
+            if (mTailPref != mTailKind) {
+                mTailKind = mTailPref;
+                mTailColor = OrviTuneSeekTail.color(mTailPref, mTailAccent);
+            }
+        }
 
         void setTailAccent(int color) {
             mTailAccent = color;
             mTailKind = -1;
+            refreshTailPrefs();
             invalidate();
         }
 
         private void tail(Canvas canvas, float left, float x, float cy, float half) {
-            int kind = OrviTune.seekGlow(getContext());
-            if (!mPictureOn || kind == OrviTuneSeekTail.OFF || x <= left) return;
-            if (kind != mTailKind) {
-                mTailKind = kind;
-                mTailColor = OrviTuneSeekTail.color(kind, mTailAccent);
-            }
-            int color = mTailColor;
-            if (GlowProgressBar.enabled(getContext())) mTail.draw(canvas, left, x, cy, half, color);
-            mFill.setShader(mTail.shader(left, x, color));
+            if (!mPictureOn || mTailPref == OrviTuneSeekTail.OFF || x <= left) return;
+            if (mTailGlowEnabled) mTail.draw(canvas, left, x, cy, half, mTailColor);
+            mFill.setShader(mTail.shader(left, x, mTailColor));
         }
 
         private final Paint mHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float mDensity;
         @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            refreshTailPrefs();
+        }
+
+        @Override
         public void onWindowFocusChanged(boolean hasFocus) {
             super.onWindowFocusChanged(hasFocus);
+            if (hasFocus) refreshTailPrefs();
             invalidate(); // the menu closed: the wave flows on
         }
 

@@ -491,13 +491,15 @@ final class SettingsSearch {
         prefs(context).edit().putString("recent", String.join("\n", recent)).apply();
     }
 
-    /** {@code query} first, the same words once, the oldest dropped. */
+    /** {@code query} first (single line), the same words once, the oldest dropped. */
     static List<String> withNewest(List<String> recent, String query) {
+        String clean = query.replace('\r', ' ').replace('\n', ' ').trim();
         List<String> result = new ArrayList<>();
-        result.add(query.trim());
+        if (!clean.isEmpty()) result.add(clean);
         for (String old : recent) {
-            if (result.size() < MAX_RECENT && !normalize(old).equals(normalize(query))) {
-                result.add(old);
+            String item = old.replace('\r', ' ').replace('\n', ' ').trim();
+            if (!item.isEmpty() && result.size() < MAX_RECENT && !normalize(item).equals(normalize(clean))) {
+                result.add(item);
             }
         }
         return result;

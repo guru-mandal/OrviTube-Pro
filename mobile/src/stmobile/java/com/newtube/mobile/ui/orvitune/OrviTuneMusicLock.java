@@ -17,12 +17,16 @@ import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.media3.exoplayer.ExoPlayer;
 
@@ -55,11 +59,19 @@ public final class OrviTuneMusicLock extends DialogFragment {
         Dialog dialog = new Dialog(requireContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCanceledOnTouchOutside(false);
+        ScrollView scroll = new ScrollView(requireContext());
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xFF101218);
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(28), dp(24), dp(28), dp(24));
-        root.setBackgroundColor(0xFF101218);
+        final int padH = dp(28), padV = dp(24);
+        root.setPadding(padH, padV, padH, padV);
+        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            root.setPadding(padH + bars.left, padV + bars.top, padH + bars.right, padV + bars.bottom);
+            return insets;
+        });
         TextView heading = label(16, 0xFFB6C3D7);
         heading.setText(R.string.orvi_music_lock);
         root.addView(heading);
@@ -86,8 +98,13 @@ public final class OrviTuneMusicLock extends DialogFragment {
         Button unlock = new Button(requireContext());
         unlock.setText(R.string.orvi_music_unlock);
         unlock.setOnClickListener(v -> unlock());
-        root.addView(unlock);
-        dialog.setContentView(root);
+        LinearLayout.LayoutParams unlockLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        unlockLp.topMargin = dp(12);
+        root.addView(unlock, unlockLp);
+        scroll.addView(root, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setContentView(scroll);
         return dialog;
     }
 

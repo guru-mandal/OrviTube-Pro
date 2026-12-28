@@ -18,4 +18,11 @@ public class MobilePlaybackServiceSyncTest {
         assertFalse(MobilePlaybackService.holdsPrevious("new", "new"));
         assertFalse(MobilePlaybackService.holdsPrevious(null, "new")); // emptied, or not opened yet
     }
+
+    @Test
+    public void initialMediaIdentityMatchesNonEmptyTimeline() {
+        assertTrue("abc".equals(MobilePlaybackService.initialMediaVideoId(false, "abc")));
+        assertTrue(MobilePlaybackService.initialMediaVideoId(true, "abc") == null);
+        assertTrue(MobilePlaybackService.initialMediaVideoId(false, null) == null);
+    }
 }

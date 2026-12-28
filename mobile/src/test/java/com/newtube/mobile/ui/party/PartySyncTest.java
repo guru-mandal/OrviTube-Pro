@@ -10,7 +10,10 @@ public class PartySyncTest {
     public void codeFromTypingOrLink() {
         assertEquals("ABC234", PartySync.code(" abc234 "));
         assertEquals("ABC234", PartySync.code("orvitube://party/ABC234"));
+        assertEquals("ABC234", PartySync.code("orvitube://party/ABC234?src=share#top"));
+        assertEquals("ABC234", PartySync.code("https://party.example.invalid/j/ABC234/?ref=test"));
         assertEquals("ABC234", PartySync.code("Join my party:\nhttps://party.example.invalid/j/ABC234/"));
+        assertNull(PartySync.code("https://party.example.invalid/j/ABC234/extra"));
         assertNull(PartySync.code("ABC23"));
         assertNull(PartySync.code("ABC2345"));
         assertNull(PartySync.code("ABC10O")); // letters a code never has

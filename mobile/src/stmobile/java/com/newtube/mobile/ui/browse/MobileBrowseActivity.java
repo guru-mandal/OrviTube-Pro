@@ -259,6 +259,7 @@ public class MobileBrowseActivity extends MobileActivity
      * Fires on the main thread after FeedCache.clear(), from the You sheet and Settings alike.
      */
     private final MediaServiceManager.AccountChangeListener mAccountListener = account -> onAccountSwitched();
+    private boolean mPendingLastRestore;
     private final Runnable mPhoneSubsListener = () -> runOnUiThread(this::onPhoneSubsChanged);
 
     private void onAccountSwitched() {
@@ -488,7 +489,10 @@ public class MobileBrowseActivity extends MobileActivity
         com.newtube.mobile.ui.common.LastSession.Snapshot last =
                 com.newtube.mobile.ui.common.LastSession.claim(this);
         flushNavRebuild();
-        if (last != null) mBottomNav.post(() -> restoreLastNavigation(last));
+        if (last != null) {
+            mPendingLastRestore = true;
+            mBottomNav.post(() -> restoreLastNavigation(last));
+        }
 
         // NEWTUBE(downloads): keep the Downloads grid live (progress badges, finished files)
         // while it is the section on screen; see onDownloadsChanged.
@@ -2191,6 +2195,7 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void restoreLastNavigation(com.newtube.mobile.ui.common.LastSession.Snapshot last) {
+        mPendingLastRestore = false;
         if (isFinishing() || isDestroyed()) return;
         if (last.tune && !com.newtube.mobile.ui.orvitune.OrviTune.off(this)) {
             com.newtube.mobile.ui.common.LastSession.prepareTune(last.tab);
@@ -2206,6 +2211,7 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void saveLastNavigation(int tab) {
+        if (mPendingLastRestore) return;
         if (com.newtube.mobile.ui.common.LastSession.validTab(tab, SEARCH_ITEM_ID, shortsNavItemId())) {
             com.newtube.mobile.ui.common.LastSession.saveTube(this, tab);
         }

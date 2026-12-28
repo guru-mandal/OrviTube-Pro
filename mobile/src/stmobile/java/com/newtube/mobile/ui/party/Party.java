@@ -214,7 +214,9 @@ public final class Party {
         Uri uri = intent != null ? intent.getData() : null;
         if (uri == null || !"orvitube".equalsIgnoreCase(uri.getScheme()) || !"party".equalsIgnoreCase(uri.getHost())) return false;
         if (!configured()) { MobileSnackbar.show(context, R.string.orvi_party_not_configured); return true; }
-        String code = PartySync.code(uri.toString());
+        java.util.List<String> segments = uri.getPathSegments();
+        if (segments.size() != 1) return false;
+        String code = PartySync.code(segments.get(0));
         if (code == null) return false;
         com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager.instance(context).startDefaultView();
         invite(code, 20);
@@ -587,7 +589,7 @@ public final class Party {
             public void onClosing(@NonNull WebSocket socket, int code, @NonNull String reason) {
                 socket.close(1000, null);
                 on(socket, () -> {
-                    if (code == 1000) leave(R.string.party_over);
+                    if (code == 1000 && "Party over".equals(reason)) leave(R.string.party_over);
                     else if (code == 4000) leave(R.string.party_elsewhere);
                     else retry();
                 });

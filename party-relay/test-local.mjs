@@ -24,9 +24,12 @@ assert.equal(code, created.name);
 assert.equal((await worker.fetch(request("/new", {method: "POST"}), {...env, NEW_LIMIT: deny})).status, 429);
 assert.equal((await worker.fetch(request("/room/" + code), env)).status, 426);
 assert.equal((await worker.fetch(request("/room/" + code, {headers: {Upgrade: "websocket"}}), {...env, JOIN_LIMIT: deny})).status, 429);
+assert.equal((await worker.fetch(request("/room/" + code, {headers: {Upgrade: "WebSocket"}}), env)).status, 200);
 assert.equal((await worker.fetch(request("/j/INVALID"), env)).status, 404);
 const invite = await worker.fetch(request("/j/" + code.toLowerCase()), env);
-assert.match(await invite.text(), new RegExp("orvitube://party/" + code));
+const inviteHtml = await invite.text();
+assert.match(inviteHtml, new RegExp("orvitube://party/" + code));
+assert.match(inviteHtml, /an OrviTube party/);
 // Direct message authorization: the guest cannot broadcast a state, host can.
 const makeSocket = host => ({ attachment: { host }, readyState: 1, messages: [],
     deserializeAttachment() { return this.attachment; },
@@ -46,4 +49,11 @@ await room.webSocketMessage(host, msg);
 assert.equal(guest.messages.at(-1).position, 5000);
 await room.webSocketMessage(host, JSON.stringify({t: "state", videoId: "<bad>", position: 100}));
 assert.equal(guest.messages.length, 1);
+await room.webSocketMessage(host, JSON.stringify({
+    t: "state", videoId: "abcdefghijk", position: 6000, playing: true, speed: 1,
+    title: "Song\u0000\u202e" + "\u0007".repeat(150), artist: "Artist\n\u2066" + "🔥".repeat(150)
+}));
+const cleaned = guest.messages.at(-1);
+assert.ok(!/[\u0000-\u001f\u202e\u2066]/.test(cleaned.title + cleaned.artist));
+assert.ok(new TextEncoder().encode(JSON.stringify(host.attachment)).length <= 1900);
 console.log("Party local routing and host authorization checks passed");

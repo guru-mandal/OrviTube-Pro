@@ -220,9 +220,9 @@ public final class SettingsSearchFragment extends Fragment {
                     mInput.setSelection(mInput.length());
                     hideKeyboard();
                 })
-                .setNeutralButton(R.string.orvi_clear_settings_searches, (dialog, which) -> {
-                    for (String query : recent) SettingsSearch.forget(requireContext(), query);
-                }).setNegativeButton(android.R.string.cancel, null).show();
+                .setNeutralButton(R.string.orvi_clear_settings_searches, (dialog, which) ->
+                        SettingsSearch.forgetAll(requireContext()))
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void open(@NonNull SettingsSearch.Entry entry) {

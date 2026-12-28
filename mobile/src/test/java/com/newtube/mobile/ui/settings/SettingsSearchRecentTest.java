@@ -19,4 +19,10 @@ public class SettingsSearchRecentTest {
         assertEquals(Arrays.asList("Theme", "dns", "a", "b", "c"),
                 SettingsSearch.withNewest(Arrays.asList("dns", "theme", "a", "b", "c", "d"), " Theme "));
     }
+
+    @Test
+    public void flattensNewlinesInQueries() {
+        assertEquals(Arrays.asList("dark mode", "audio"),
+                SettingsSearch.withNewest(Arrays.asList("audio\n", "dark\nmode"), "dark\r\nmode"));
+    }
 }

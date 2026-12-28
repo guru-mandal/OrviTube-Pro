@@ -427,6 +427,7 @@ public class MobilePlaybackService extends Service {
             }
         };
         player.addListener(mSessionSyncListener);
+        mMediaVideoId = initialMediaVideoId(player.getCurrentTimeline().isEmpty(), currentVideoId());
         syncSession();
 
         mNotificationManager = new PlayerNotificationManager.Builder(
@@ -635,6 +636,10 @@ public class MobilePlaybackService extends Service {
     @Nullable private String currentVideoId() {
         Video video = mPresenter != null ? mPresenter.getVideo() : null;
         return video != null ? video.videoId : null;
+    }
+
+    static String initialMediaVideoId(boolean emptyTimeline, @Nullable String videoId) {
+        return emptyTimeline ? null : videoId;
     }
 
     static boolean holdsPrevious(@Nullable String mediaVideoId, @Nullable String videoId) {

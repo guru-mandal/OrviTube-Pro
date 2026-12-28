@@ -46,9 +46,41 @@ function newCode() {
   return code;
 }
 
+/** One line of at most {@code max} code points, without control characters or bidi override marks. */
+function cleanLine(value, max) {
+  return [...String(value ?? "").replace(/[\p{Cc}\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, " ").trim()].slice(0, max).join("");
+}
+
 /** One line of at most 24 letters, without the marks that turn the text around it. */
 function cleanName(name) {
-  return [...String(name ?? "").replace(/[\p{Cc}\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu, " ").trim()].slice(0, 24).join("");
+  return cleanLine(name, 24);
+}
+
+const UTF8 = new TextEncoder();
+
+/** Ensure a Durable Object socket attachment stays under its 2 KB serialized cap. */
+function setAttachment(ws, data) {
+  if (UTF8.encode(JSON.stringify(data)).length <= 1900) {
+    ws.serializeAttachment(data);
+    return true;
+  }
+  const shrunk = { ...data };
+  if (shrunk.state) {
+    shrunk.state = {
+      ...shrunk.state,
+      title: cleanLine(shrunk.state.title, 40),
+      artist: cleanLine(shrunk.state.artist, 40),
+    };
+  }
+  if (UTF8.encode(JSON.stringify(shrunk)).length <= 1900) {
+    ws.serializeAttachment(shrunk);
+    return true;
+  }
+  if (shrunk.state) {
+    shrunk.state = { ...shrunk.state, title: "", artist: "" };
+  }
+  ws.serializeAttachment(shrunk);
+  return true;
 }
 
 /** At most 300 letters, without control characters and the marks that turn the text around it; no walls of empty lines. */
@@ -75,7 +107,7 @@ export default {
     if (extra !== undefined || !CODE.test(code)) return new Response("Not found", { status: 404 });
     if (kind === "j") return joinPage(code, request.headers.get("Accept-Language"));
     if (kind !== "room") return new Response("Not found", { status: 404 });
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("WebSocket only", { status: 426 });
     if (!(await env.JOIN_LIMIT.limit({ key: ip })).success) return new Response("Slow down", { status: 429 });
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
@@ -101,16 +133,17 @@ export class Room extends DurableObject {
     // A host whose party a guest took over meanwhile is back: as a guest.
     const former = !!auth && !host && ((await this.ctx.storage.get("former")) ?? []).some((old) => auth === "Bearer " + old);
     if (auth && !host && !former) return new Response("Not the host", { status: 403 });
-    if (!host && this.ctx.getWebSockets().length >= MAX_PEOPLE) return new Response("Party is full", { status: 409 });
+    if (!host && this.open().length >= MAX_PEOPLE) return new Response("Party is full", { status: 409 });
     const state = this.state() ?? (await this.ctx.storage.get("state"));
-    if (host) { // the host reconnecting: its dead socket goes
-      for (const old of this.hosts()) old.close(4000, "Replaced");
-      await this.ctx.storage.delete(["alone", "gone"]);
-    }
+    const oldHosts = host ? this.hosts() : [];
     const queue = await this.queue();
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server); // hibernates while quiet: free while idle
     server.serializeAttachment({ host, since: Date.now() });
+    if (host) { // the host reconnecting: its dead socket goes
+      for (const old of oldHosts) old.close(4000, "Replaced");
+      await this.ctx.storage.delete(["alone", "gone"]);
+    }
     if (former) server.send('{"t":"host","on":false}');
     if (state) server.send(JSON.stringify(state));
     server.send(this.queueText(queue)); // whose is whose comes after its name
@@ -154,15 +187,15 @@ export class Room extends DurableObject {
       t: "state",
       videoId: m.videoId,
       music: !!m.music,
-      title: String(m.title ?? "").slice(0, 120),
-      artist: String(m.artist ?? "").slice(0, 120),
+      title: cleanLine(m.title, 120),
+      artist: cleanLine(m.artist, 120),
       position: Math.max(0, Math.round(Number(m.position) || 0)),
       playing: !!m.playing,
       speed: Math.min(4, Math.max(0.25, Number(m.speed) || 1)),
       at: now,
     };
     const before = this.state();
-    ws.serializeAttachment({ ...mine, state }); // on the socket, not in storage: every 10 s, storage's free daily writes would run out
+    setAttachment(ws, { ...mine, state }); // on the socket, not in storage: every 10 s, storage's free daily writes would run out
     this.tell(state, ws);
     if (before?.videoId === state.videoId) return;
     const queue = await this.queue(); // it plays now: off the list
@@ -259,8 +292,8 @@ export class Room extends DurableObject {
       queue.items.push({
         id: crypto.randomUUID().slice(0, 8),
         videoId: m.videoId,
-        title: String(m.title ?? "").slice(0, 120),
-        artist: String(m.artist ?? "").slice(0, 120),
+        title: cleanLine(m.title, 120),
+        artist: cleanLine(m.artist, 120),
         music: !!m.music,
         by: mine.name ?? "",
         me: mine.me ?? "",
@@ -290,7 +323,7 @@ export class Room extends DurableObject {
     const key = crypto.randomUUID();
     await this.ctx.storage.put({ key, former: [...former, old].slice(-20) });
     const state = await this.ctx.storage.get("state");
-    next.ws.serializeAttachment({ ...next.mine, host: true, state });
+    setAttachment(next.ws, { ...next.mine, host: true, state });
     next.ws.send(JSON.stringify({ t: "host", on: true, key }));
     this.people();
   }
@@ -370,7 +403,7 @@ export class Room extends DurableObject {
 }
 
 const JOIN = { // title, invitation, open, get
-  en: ["Join a OrviTube party", "You're invited to a OrviTube party", "Open in OrviTube", "Get OrviTube"],
+  en: ["Join an OrviTube party", "You're invited to an OrviTube party", "Open in OrviTube", "Get OrviTube"],
   ru: ["Присоединиться к вечеринке OrviTube", "Вас пригласили на вечеринку OrviTube", "Открыть в OrviTube", "Скачать OrviTube"],
 };
 

@@ -12,7 +12,7 @@ public final class PartySync {
     // ponytail: a Bluetooth speaker's own delay isn't known here, so two phones can still sound apart by it.
     private static final long NUDGE_FROM_MS = 120, NUDGE_UNTIL_MS = 40;
     private static final float NUDGE = 0.04f;
-    private static final Pattern CODE = Pattern.compile("(?:^|.*/)([A-HJKMNP-Z2-9]{6})/?", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern CODE = Pattern.compile("(?:^|.*/)([A-HJKMNP-Z2-9]{6})(?:/?(?:[?#][^\\s]*)?)", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     private PartySync() {
     }
