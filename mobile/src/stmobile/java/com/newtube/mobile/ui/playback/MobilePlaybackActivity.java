@@ -93,6 +93,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.ErrorFixerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
@@ -4283,7 +4284,7 @@ public class MobilePlaybackActivity extends MobileActivity
         updateFullscreenClock();
         setMargins(mTopPill, 0, top + dp(12), 0, 0);
         setMargins(mSpeedModePanel, 0, top + dp(12), 0, 0);
-        setMargins(mLevelPill, 0, top + dp(12), 0, 0);
+        placeLevelPill();
         // The playback notice sits just over the row (60 dp in portrait, as in the layout).
         // Sized to its text like the other pills (issue #237), kept off the screen edges.
         setMargins(mNoticeView, left + dp(16), 0, right + dp(16), dp(60) + bottom + lift);
@@ -6673,7 +6674,8 @@ public class MobilePlaybackActivity extends MobileActivity
                 mPresenter.onPlayClicked();
             }
         } else {
-            boolean play = !mExoPlayerController.getPlayWhenReady();
+            boolean play = !mExoPlayerController.getPlayWhenReady() || mPresenter != null
+                    && mPresenter.getController(ErrorFixerController.class).waitsForPlay();
             mExoPlayerController.setPlayWhenReady(play);
             if (mPresenter != null) {
                 if (play) {
@@ -9473,6 +9475,7 @@ public class MobilePlaybackActivity extends MobileActivity
             applySystemBarsForOrientation(Configuration.ORIENTATION_PORTRAIT);
         }
         applyControlsInsets(); // the top row clears the camera band while upright-full
+        updateSwipeBrightness(); // the swiped brightness applies in upright fullscreen too
         Haptics.threshold(mContainer, on);
     }
 
@@ -10019,6 +10022,8 @@ public class MobilePlaybackActivity extends MobileActivity
             mSwipeStartDy = dy;
             hideControls();
             closeSpeedMode(); // the level pill sits in the same place
+            mLevelOnRight = level == SWIPE_VOLUME;
+            placeLevelPill();
             mSwipeLevels.begin(level == SWIPE_VOLUME ? SwipeLevels.VOLUME : SwipeLevels.BRIGHTNESS,
                     mVideoArea.getHeight());
             return level;
@@ -10153,10 +10158,11 @@ public class MobilePlaybackActivity extends MobileActivity
         mContainer.getLocationOnScreen(at);
         float width = Math.max(1, mContainer.getWidth());
         float x = (rawX - at[0]) / width;
-        if (x < LEVEL_ZONE && PlayerGesturePrefs.isBrightnessSwipeOn(this) && mSwipeLevels.canSwipe(SwipeLevels.BRIGHTNESS)) {
+        int kind = SwipeLevels.kindAt(x);
+        if (kind == SwipeLevels.BRIGHTNESS && PlayerGesturePrefs.isBrightnessSwipeOn(this) && mSwipeLevels.canSwipe(kind)) {
             return SWIPE_BRIGHTNESS;
         }
-        if (x > 1f - LEVEL_ZONE && PlayerGesturePrefs.isVolumeSwipeOn(this) && mSwipeLevels.canSwipe(SwipeLevels.VOLUME)) {
+        if (kind == SwipeLevels.VOLUME && PlayerGesturePrefs.isVolumeSwipeOn(this) && mSwipeLevels.canSwipe(kind)) {
             return SWIPE_VOLUME;
         }
         return PlayerContainerLayout.SWIPE_NONE;
@@ -10489,9 +10495,43 @@ public class MobilePlaybackActivity extends MobileActivity
         updateSwipeBrightness();
     }
 
+    /** The level pill stands on the right (volume) in upright fullscreen, else centered at top. */
+    private boolean mLevelOnRight;
+
+    private void placeLevelPill() {
+        if (!(mLevelPill instanceof LinearLayout) || mLevelBar == null || mLevelPercent == null) {
+            return;
+        }
+        boolean upright = mPortraitFull && !isLandscape();
+        int gravity = Gravity.TOP | (!upright ? Gravity.CENTER_HORIZONTAL : mLevelOnRight ? Gravity.RIGHT : Gravity.LEFT);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mLevelPill.getLayoutParams();
+        if (lp.gravity != gravity) {
+            lp.gravity = gravity;
+            mLevelPill.setLayoutParams(lp);
+            ((LinearLayout) mLevelPill).setOrientation(upright ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            ((LinearLayout) mLevelPill).setGravity(Gravity.CENTER);
+            mLevelPill.setPaddingRelative(dp(upright ? 8 : 12), dp(upright ? 14 : 8), dp(upright ? 8 : 16), dp(upright ? 14 : 8));
+            ViewGroup.MarginLayoutParams bar = (ViewGroup.MarginLayoutParams) mLevelBar.getLayoutParams();
+            bar.width = dp(upright ? 4 : 120);
+            bar.height = dp(upright ? 120 : 4);
+            bar.setMarginStart(dp(upright ? 0 : 12));
+            bar.topMargin = dp(upright ? 12 : 0);
+            mLevelBar.setLayoutParams(bar);
+            ViewGroup.MarginLayoutParams percent = (ViewGroup.MarginLayoutParams) mLevelPercent.getLayoutParams();
+            percent.setMarginStart(dp(upright ? 0 : 10));
+            percent.topMargin = dp(upright ? 10 : 0);
+            mLevelPercent.setLayoutParams(percent);
+            mLevelPercent.setGravity(upright ? Gravity.CENTER_HORIZONTAL : Gravity.END);
+        }
+        int top = mControlsRoot.getPaddingTop() + dp(12);
+        int side = dp(upright ? 16 : 0);
+        setMargins(mLevelPill, side, upright ? Math.max(top, mVideoArea.getHeight() / 5) : top, side, 0);
+    }
+
     private void updateSwipeBrightness() {
         if (mSwipeLevels != null) {
-            mSwipeLevels.setBrightnessActive(isLandscape() && !mIsInPip && !mPipEnterPending && !mIsStopped);
+            boolean uprightFull = mPortraitFull && (mShorts == null || !mShorts.isActive());
+            mSwipeLevels.setBrightnessActive((isLandscape() || uprightFull) && !mIsInPip && !mPipEnterPending && !mIsStopped);
         }
     }
 
