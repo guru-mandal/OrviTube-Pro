@@ -1473,7 +1473,7 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         long duration = player.getDuration();
-        if (duration > 0) {
+        if (duration > 0 && !mMiniSwipe.isScrubbing()) {
             mMiniProgress.setProgress((int) (player.getCurrentPosition() * 1000 / duration));
         }
         updateMiniPlayPauseIcon(player);
