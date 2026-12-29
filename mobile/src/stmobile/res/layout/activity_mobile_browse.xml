@@ -773,6 +773,65 @@
                 android:src="@drawable/ic_player_headphones"
                 android:tint="@color/mobile_player_on_video" />
 
+            <!-- ORVITUBE(mini-6-controls): Prev, -10s, +10s, Next alongside Play/Pause and Audio mode. -->
+            <LinearLayout
+                android:id="@+id/mobile_mini_transport_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="6dp"
+                android:layout_marginBottom="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/mobile_mini_prev"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_player_previous"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pip_previous"
+                    android:tint="@color/mobile_player_on_video" />
+
+                <ImageButton
+                    android:id="@+id/mobile_mini_seek_back"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="3dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_mini_rewind"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_orvitune_rewind"
+                    android:tint="@color/mobile_player_on_video" />
+
+                <ImageButton
+                    android:id="@+id/mobile_mini_seek_forward"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="3dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_mini_forward"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_orvitune_forward"
+                    android:tint="@color/mobile_player_on_video" />
+
+                <ImageButton
+                    android:id="@+id/mobile_mini_next"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="3dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_player_next"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pip_next"
+                    android:tint="@color/mobile_player_on_video" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/mobile_mini_text"
                 android:layout_width="wrap_content"
