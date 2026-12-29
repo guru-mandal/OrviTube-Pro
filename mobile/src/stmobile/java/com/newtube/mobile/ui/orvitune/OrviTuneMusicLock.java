@@ -6,6 +6,9 @@ import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.CancellationSignal;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -61,6 +64,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 
@@ -79,12 +83,20 @@ public final class OrviTuneMusicLock extends DialogFragment {
     private static final int SQUIRCLE_FILL = 0xFFBBD8EB;
     private static final int DARK_ICON = 0xFF0C1420;
 
+    private static final float[][] DRIFT_OFFSETS_DP = {
+            {0f, 0f}, {-3f, -2f}, {3f, -2f}, {3f, 3f}, {-3f, 2f}
+    };
+    private static final long DRIFT_INTERVAL_MS = 60_000L;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private LinearLayout rootLayout;
     private TextView title, artist, elapsed, durationText;
     private LockWaveformView waveform;
     private ImageButton playButton;
     private SlideToUnlockView slider;
     private AmbientLockDrawable background;
+    private CancellationSignal biometricCancel;
+    private int driftStep;
     private String lastArtUrl;
     private CustomTarget<Bitmap> artTarget;
     private Typeface fontRegular, fontMedium, fontBold;
@@ -113,6 +125,11 @@ public final class OrviTuneMusicLock extends DialogFragment {
 
     static boolean reachedUnlock(float progress) {
         return progress >= UNLOCK_THRESHOLD;
+    }
+
+    static float[] driftOffsetDp(int step) {
+        int idx = Math.floorMod(step, DRIFT_OFFSETS_DP.length);
+        return new float[] {DRIFT_OFFSETS_DP[idx][0], DRIFT_OFFSETS_DP[idx][1]};
     }
 
     static int[] sampleAmbientColors(@NonNull Bitmap bitmap) {
@@ -188,6 +205,7 @@ public final class OrviTuneMusicLock extends DialogFragment {
         scroll.setVerticalScrollBarEnabled(false);
 
         LinearLayout root = new LinearLayout(context);
+        rootLayout = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         final int padH = dp(26), padTop = dp(28), padBottom = dp(28);
@@ -293,7 +311,19 @@ public final class OrviTuneMusicLock extends DialogFragment {
         timesLp.topMargin = dp(8);
         root.addView(times, timesLp);
 
-        // Rounded-squircle ice-blue Play/Pause button
+        // Prev / Play-Pause Squircle / Next controls row
+        LinearLayout controls = new LinearLayout(context);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER);
+
+        ImageButton prevBtn = miniControlButton(context, R.drawable.ic_player_previous, R.string.orvi_music_prev, () -> {
+            if (getContext() != null) {
+                PlaybackPresenter.instance(requireContext()).onPreviousClicked();
+                handler.postDelayed(this::refresh, 180);
+            }
+        });
+        controls.addView(prevBtn, new LinearLayout.LayoutParams(dp(50), dp(50)));
+
         playButton = new ImageButton(context);
         GradientDrawable playBg = new GradientDrawable();
         playBg.setCornerRadius(dp(24));
@@ -316,8 +346,21 @@ public final class OrviTuneMusicLock extends DialogFragment {
             refresh();
         });
         LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(dp(76), dp(68));
-        playLp.topMargin = dp(28);
-        root.addView(playButton, playLp);
+        playLp.setMarginStart(dp(22));
+        playLp.setMarginEnd(dp(22));
+        controls.addView(playButton, playLp);
+
+        ImageButton nextBtn = miniControlButton(context, R.drawable.ic_player_next, R.string.orvi_music_next, () -> {
+            if (getContext() != null) {
+                PlaybackPresenter.instance(requireContext()).onNextClicked();
+                handler.postDelayed(this::refresh, 180);
+            }
+        });
+        controls.addView(nextBtn, new LinearLayout.LayoutParams(dp(50), dp(50)));
+
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(-2, -2);
+        controlsLp.topMargin = dp(28);
+        root.addView(controls, controlsLp);
 
         // Slide-to-unlock pill at the bottom
         slider = new SlideToUnlockView(context, fontMedium, this::unlock);
@@ -358,27 +401,95 @@ public final class OrviTuneMusicLock extends DialogFragment {
                 ? ((MobilePlaybackActivity) getActivity()).getSharedPlayer() : null;
     }
 
+    private ImageButton miniControlButton(Context context, int iconRes, int descRes, Runnable action) {
+        ImageButton btn = new ImageButton(context);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0x18FFFFFF);
+        bg.setStroke(Math.max(1, dp(1)), 0x26FFFFFF);
+        btn.setBackground(bg);
+        btn.setImageResource(iconRes);
+        btn.setColorFilter(0xFFEAF1F8);
+        btn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
+        btn.setContentDescription(getString(descRes));
+        btn.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            v.animate().scaleX(0.90f).scaleY(0.90f).setDuration(70)
+                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()).start();
+            action.run();
+        });
+        return btn;
+    }
+
     private void unlock() {
-        KeyguardManager manager = (KeyguardManager) requireContext().getSystemService(Context.KEYGUARD_SERVICE);
+        Context context = requireContext();
+        KeyguardManager manager = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
         boolean secure = manager != null && (Build.VERSION.SDK_INT >= 23
                 ? manager.isDeviceSecure() : manager.isKeyguardSecure());
         if (!secure) {
             dismissAllowingStateLoss();
             return;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager bm = context.getSystemService(BiometricManager.class);
+            int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
+                    | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+            if (bm != null && bm.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS) {
+                if (biometricCancel != null) biometricCancel.cancel();
+                biometricCancel = new CancellationSignal();
+                BiometricPrompt prompt = new BiometricPrompt.Builder(context)
+                        .setTitle(getString(R.string.orvi_music_unlock))
+                        .setAllowedAuthenticators(authenticators)
+                        .build();
+                prompt.authenticate(biometricCancel, context.getMainExecutor(),
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                if (isAdded()) dismissAllowingStateLoss();
+                            }
+
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                if (slider != null) slider.reset(true);
+                            }
+
+                            @Override
+                            public void onAuthenticationFailed() {
+                                // Keep prompt open for retry
+                            }
+                        });
+                return;
+            }
+        }
         Intent intent = manager.createConfirmDeviceCredentialIntent(getString(R.string.orvi_music_unlock), null);
         if (intent == null) {
-            Toast.makeText(requireContext(), R.string.orvi_music_unlock_unavailable, Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.orvi_music_unlock_unavailable, Toast.LENGTH_SHORT).show();
             if (slider != null) slider.reset(true);
             return;
         }
         try {
             credential.launch(intent);
         } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(requireContext(), R.string.orvi_music_unlock_unavailable, Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.orvi_music_unlock_unavailable, Toast.LENGTH_SHORT).show();
             if (slider != null) slider.reset(true);
         }
     }
+
+    private final Runnable driftTick = new Runnable() {
+        @Override
+        public void run() {
+            if (rootLayout != null) {
+                driftStep++;
+                float[] offset = driftOffsetDp(driftStep);
+                float d = getResources().getDisplayMetrics().density;
+                rootLayout.animate().translationX(offset[0] * d).translationY(offset[1] * d)
+                        .setDuration(600).start();
+            }
+            handler.postDelayed(this, DRIFT_INTERVAL_MS);
+        }
+    };
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -463,11 +574,23 @@ public final class OrviTuneMusicLock extends DialogFragment {
         if (slider != null) slider.reset(false);
         handler.removeCallbacks(tick);
         handler.post(tick);
+        handler.removeCallbacks(driftTick);
+        handler.postDelayed(driftTick, DRIFT_INTERVAL_MS);
     }
 
     @Override
     public void onStop() {
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(driftTick);
+        if (biometricCancel != null) {
+            biometricCancel.cancel();
+            biometricCancel = null;
+        }
+        if (rootLayout != null) {
+            rootLayout.animate().cancel();
+            rootLayout.setTranslationX(0f);
+            rootLayout.setTranslationY(0f);
+        }
         if (waveform != null) waveform.stopPulse();
         super.onStop();
     }
@@ -475,7 +598,13 @@ public final class OrviTuneMusicLock extends DialogFragment {
     @Override
     public void onDestroyView() {
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(driftTick);
+        if (biometricCancel != null) {
+            biometricCancel.cancel();
+            biometricCancel = null;
+        }
         clearArtTarget();
+        rootLayout = null;
         title = artist = elapsed = durationText = null;
         waveform = null;
         playButton = null;

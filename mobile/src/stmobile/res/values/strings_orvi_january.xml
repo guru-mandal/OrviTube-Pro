@@ -21,4 +21,16 @@
     <string name="orvi_resume_forget">Forget</string>
     <string name="orvi_fullscreen_clock">Fullscreen video clock</string>
     <string name="orvi_fullscreen_clock_summary">Show local time when video controls are hidden. Never shown in music, Shorts or PiP.</string>
+    <string name="orvi_music_prev">Previous song</string>
+    <string name="orvi_music_next">Next song</string>
+    <string name="orvi_stats_title">Listening stats</string>
+    <string name="orvi_stats_summary">On-device only: top songs, artists, and total time. Never uploaded.</string>
+    <string name="orvi_stats_total_time">Total listening time</string>
+    <string name="orvi_stats_total_plays">Songs played</string>
+    <string name="orvi_stats_top_songs">Top songs</string>
+    <string name="orvi_stats_top_artists">Top artists</string>
+    <string name="orvi_stats_empty">Play a few songs to see your local stats here.</string>
+    <string name="orvi_stats_plays_fmt">%1$d plays</string>
+    <string name="orvi_stats_clear">Clear stats</string>
+    <string name="orvi_stats_cleared">Listening stats cleared</string>
 </resources>

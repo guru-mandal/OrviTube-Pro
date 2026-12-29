@@ -388,6 +388,9 @@ final class OrviTuneSettings {
         tip(card, R.drawable.ic_orvitune_history, getString(R.string.orvitune_history_sync),
                 getString(R.string.orvitune_history_sync_summary), OrviTune.historySync(mActivity), false,
                 v -> OrviTune.setHistorySync(mActivity, !OrviTune.historySync(mActivity)));
+        card.addView(divider());
+        row(card, R.drawable.ic_orvitune_history, getString(R.string.orvi_stats_title),
+                OrviTuneStats.summary(mActivity), null, true, v -> OrviTuneStats.show(mActivity));
     }
 
     /** The library on this phone (no account): out to a file and back. */

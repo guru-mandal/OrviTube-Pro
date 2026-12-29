@@ -16,5 +16,9 @@ public class OrviTuneMusicLockTest {
         assertFalse(OrviTuneMusicLock.reachedUnlock(0.77f));
         assertTrue(OrviTuneMusicLock.reachedUnlock(0.78f));
         assertTrue(OrviTuneMusicLock.reachedUnlock(1.0f));
+        for (int i = 0; i < 10; i++) {
+            float[] offset = OrviTuneMusicLock.driftOffsetDp(i);
+            assertTrue(Math.abs(offset[0]) <= 3f && Math.abs(offset[1]) <= 3f);
+        }
     }
 }

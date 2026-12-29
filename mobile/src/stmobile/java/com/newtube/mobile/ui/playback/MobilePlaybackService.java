@@ -723,6 +723,8 @@ public class MobilePlaybackService extends Service {
             if (publicMedia) {
                 com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video,
                         mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
+                com.newtube.mobile.ui.orvitune.OrviTuneStats.record(getApplicationContext(), video,
+                        mPlayer.getCurrentPosition(), playing);
             }
             com.newtube.mobile.ui.orvitune.OrviTuneWidget.show(getApplicationContext(), Helpers.toString(video.getTitleFull()),
                     video.getAuthor(), art, playing, mContentIntent);
