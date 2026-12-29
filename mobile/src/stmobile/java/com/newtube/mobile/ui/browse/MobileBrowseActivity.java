@@ -574,6 +574,7 @@ public class MobileBrowseActivity extends MobileActivity
             return true;
         });
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
+        findViewById(R.id.mobile_home_more).setOnClickListener(this::showHomeMore);
 
         // ORVITUBE(glass): the floating nav pill blurs the page scrolling under it (real backdrop
         // blur via RenderNode on API 31+, BlurView's own fallback below that).
@@ -1501,6 +1502,82 @@ public class MobileBrowseActivity extends MobileActivity
         }
     }
 
+    /** The Home shortcuts stay in the overflow instead of taking up feed space. */
+    private void showHomeMore(View anchor) {
+        androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, R.string.mobile_you_watch_later);
+        menu.getMenu().add(0, 2, 1, R.string.mobile_home_downloads);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                Video playlist = new Video();
+                playlist.playlistId = "WL";
+                playlist.title = getString(R.string.mobile_you_watch_later);
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter.instance(this)
+                        .openChannel(playlist);
+            } else {
+                openTabOrFromYou(VideoDownloads.SECTION_ID);
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    /** Only offer genuinely unfinished local watch sessions; never leak private history. */
+    @Nullable private com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resumeHomeState() {
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(this).getHistoryState()
+                == com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.HISTORY_DISABLED) return null;
+        List<com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State> states =
+                com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.instance(this).getStates();
+        for (int i = states.size() - 1; i >= 0; i--) {
+            com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State state = states.get(i);
+            Video video = state.video;
+            if (video == null || video.videoId == null || video.incognito || video.isLive || video.isMusic
+                    || video.isLocal() || video.isRemote || video.isShorts || video.belongsToShorts()) continue;
+            if (state.positionMs >= 10000 && state.durationMs > 0 &&
+                    state.durationMs - state.positionMs >= 10000 && state.positionMs < state.durationMs * .95)
+                return state;
+        }
+        return null;
+    }
+
+    /** Recently watched channels belong to You, not the Home category chips. */
+    private void bindYouChannels(List<Video> history) {
+        LinearLayout row = findViewById(R.id.mobile_you_channel_items);
+        View block = findViewById(R.id.mobile_you_channels);
+        if (row == null || block == null) return;
+        List<Video> recent = topChannels(history, HOME_CHIPS_MAX);
+        row.removeAllViews();
+        block.setVisibility(recent.isEmpty() ? View.GONE : View.VISIBLE);
+        float density = getResources().getDisplayMetrics().density;
+        for (Video channel : recent) {
+            if (channel.incognito) continue;
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(0, Math.round(4 * density), 0, Math.round(8 * density));
+            row.addView(tile, new LinearLayout.LayoutParams(Math.round(84 * density), -2));
+            ImageView avatar = new ImageView(this);
+            tile.addView(avatar, new LinearLayout.LayoutParams(Math.round(48 * density), Math.round(48 * density)));
+            String name = channel.getAuthor();
+            android.graphics.drawable.Drawable fallback = com.newtube.mobile.ui.common.ChannelAvatars.placeholder(name);
+            String image = com.newtube.mobile.ui.common.ChannelAvatars.get(this, channel.channelId, name);
+            if (image == null) avatar.setImageDrawable(fallback);
+            else com.bumptech.glide.Glide.with(this).load(image).circleCrop().placeholder(fallback).into(avatar);
+            TextView text = new TextView(this);
+            text.setText(name);
+            text.setTextSize(12);
+            text.setGravity(android.view.Gravity.CENTER);
+            text.setSingleLine(true);
+            text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            text.setTextColor(getColorInt(R.color.mobile_color_on_surface));
+            tile.addView(text, new LinearLayout.LayoutParams(-1, -2));
+            tile.setContentDescription(name);
+            tile.setOnClickListener(v -> com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager
+                    .chooseChannelPresenter(this, channel));
+        }
+        if (row.getChildCount() == 0) block.setVisibility(View.GONE);
+    }
+
     private void setupContentGrid() {
         mLayoutManager = new GridLayoutManager(this, computeSpanCount());
         mAdapter = new VideoCardAdapter(this::onVideoClicked, this::onVideoLongClicked) {
@@ -1513,6 +1590,7 @@ public class MobileBrowseActivity extends MobileActivity
             }
         };
         mAdapter.showAvatars(); // ORVITUBE(card avatars, issue #6)
+        mAdapter.setHomePinChanged(this::syncPinnedShelf);
         // Issue #662: a post's likes and comments open on its channel's posts page, at that post
         java.util.function.Consumer<com.liskovsoft.mediaserviceinterfaces.data.CommunityPost> openPost = post ->
                 com.newtube.mobile.ui.channel.MobileChannelPostsActivity.open(this, post.authorChannelId, post.author, post.id);
@@ -2679,6 +2757,7 @@ public class MobileBrowseActivity extends MobileActivity
         View block = findViewById(R.id.mobile_you_history);
         block.setVisibility(history != null ? View.VISIBLE : View.GONE);
         if (history == null) {
+            bindYouChannels(java.util.Collections.emptyList());
             return;
         }
         ((TextView) findViewById(R.id.mobile_you_history_title)).setText(history.getTitle());
@@ -2809,6 +2888,7 @@ public class MobileBrowseActivity extends MobileActivity
         // anchored at the left edge, so the row came back one video in, the same one each time, and
         // the post-swap check saw a row that could scroll left and left it there.
         boolean toStart = mYouHistoryToStart || !list.canScrollHorizontally(-1);
+        bindYouChannels(shown);
         mYouHistoryAdapter.submitList(shown, () -> {
             if (toStart) {
                 list.scrollToPosition(0); // a video just watched lands in front, not off the left edge
@@ -4013,12 +4093,12 @@ public class MobileBrowseActivity extends MobileActivity
         }
         syncPinnedShelf();
         applyHomeLayout();
+        boolean premium = mCurrentSectionId == MediaGroup.TYPE_HOME && mHomeChip == null
+                && mSubsChannel == null && !mYouShowing && !mRowsShown;
+        mAdapter.setPremiumHome(premium, premium ? resumeHomeState() : null);
         updateSegment();
         if (isHomeChip(mCurrentSectionId)) {
             List<FeedStrip.Item> chips = new ArrayList<>();
-            if (mHomeChips == null) {
-                loadHomeChips();
-            }
             long selected = mCurrentSectionId;
             // ORVITUBE(issue #618): with Subscriptions moved into You, a chip for it first, not a dig through You.
             if (mBottomNav.getMenu().findItem(toMenuItemId(MediaGroup.TYPE_SUBSCRIPTIONS)) == null) {
@@ -4040,12 +4120,6 @@ public class MobileBrowseActivity extends MobileActivity
                     chips.add(new FeedStrip.Item(COUNTRY_CHARTS_CHIP_ID,
                             getString(R.string.orvi_country_charts), null, null));
                 }
-            }
-            // Keep topic filters first; add the most recently watched distinct channels afterwards.
-            for (int i = 0; mHomeChips != null && i < mHomeChips.size(); i++) {
-                Video channel = mHomeChips.get(i);
-                chips.add(new FeedStrip.Item(HOME_CHIP_ID + i, channel.getAuthor(), null, channel));
-                if (mHomeChip != null && java.util.Objects.equals(channel.channelId, mHomeChip.channelId)) selected = HOME_CHIP_ID + i;
             }
             mStrip.show(chips.size() > 1 && com.newtube.mobile.ui.common.HomeBar.chipsShown(this) ? FeedStrip.MODE_CHIPS : FeedStrip.MODE_NONE, chips, selected);
             updateChipRow();
@@ -5283,7 +5357,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
         mBellButton.setContentDescription(getString(R.string.mobile_settings_home_bell)
                 + (unseen == 0 ? "" : ", " + getResources().getQuantityString(R.plurals.mobile_new_uploads_summary, unseen, unseen)));
-        ((View) mCastButton.getParent().getParent()).setVisibility(castShown || bellShown || searchOnTop ? View.VISIBLE : View.GONE);
+        ((View) mCastButton.getParent().getParent()).setVisibility(View.VISIBLE);
         updateStrip();
         if (isAllSubs() && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
             submitGrid(); // issue #662: switched in Settings

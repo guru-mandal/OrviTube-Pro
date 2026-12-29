@@ -104,6 +104,30 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     }
 
     private boolean mListRows;
+    private boolean mPremiumHome;
+    private static final int VIEW_TYPE_FEATURED = 7;
+    @Nullable private com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State mResumeState;
+    private Runnable mHomePinChanged;
+
+    void setHomePinChanged(Runnable action) { mHomePinChanged = action; }
+
+    void setPremiumHome(boolean enabled, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State state) {
+        if (mPremiumHome == enabled && mResumeState == state) return;
+        mPremiumHome = enabled;
+        mResumeState = state;
+        notifyDataSetChanged();
+    }
+
+    private boolean isFeatured(int position) {
+        if (!mPremiumHome || mListRows || position > 7) return false;
+        for (int i = 0; i <= position; i++) {
+            Video v = getItem(i);
+            if (v.videoId != null && !v.incognito && !v.isMusic && !v.isShorts && !v.belongsToShorts()
+                    && !v.isMix() && v.communityPost == null && v.shortsShelf == null) return i == position;
+        }
+        return false;
+    }
+
 
     /** ORVITUBE(list layout, issue #82): videos as rows, not cards (Settings > Video layout); Shorts stay tiles. */
     public VideoCardAdapter setListRows(boolean listRows) {
@@ -146,6 +170,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         // (videoId/playlistId null + a VL... channelId — the standard shape of the user
         // Playlists section): those must stay thumbnail cards, not round-avatar channel rows.
         Video item = getItem(position);
+        if (isFeatured(position)) return VIEW_TYPE_FEATURED;
         if (item.communityPost != null) {
             return VIEW_TYPE_POST;
         }
@@ -168,7 +193,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             return false;
         }
         int type = getItemViewType(position);
-        return type == VIEW_TYPE_CHANNEL || type == VIEW_TYPE_SHORTS_SHELF || type == VIEW_TYPE_POST;
+        return type == VIEW_TYPE_FEATURED || type == VIEW_TYPE_CHANNEL || type == VIEW_TYPE_SHORTS_SHELF || type == VIEW_TYPE_POST;
     }
 
     /**
@@ -237,6 +262,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         } else {
             ((VideoViewHolder) holder).bind(getItem(position), mLongClickListener);
             ((VideoViewHolder) holder).bindShortsColumn(shortsColumn(position));
+            ((VideoViewHolder) holder).bindFeatured(isFeatured(position), mResumeState, mClickListener, mHomePinChanged);
             ((VideoViewHolder) holder).bindRank(mRanked ? position + 1 : 0);
         }
     }
@@ -492,6 +518,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
 
     @Override
     public void onCurrentListChanged(@NonNull java.util.List<Video> previous, @NonNull java.util.List<Video> current) {
+        if (mPremiumHome && !current.isEmpty()) notifyItemRangeChanged(0, Math.min(8, current.size()));
         if (mRanked) { // a moved card is not rebound: its number would be the old one
             notifyItemRangeChanged(0, current.size(), PAYLOAD_RANK);
         }
@@ -504,6 +531,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             ((VideoViewHolder) holder).bindRank(mRanked ? position + 1 : 0);
             if (payloads.size() > 1 || payloads.get(0) != PAYLOAD_RANK) {
                 ((VideoViewHolder) holder).bindPartial(getItem(position));
+                ((VideoViewHolder) holder).bindFeatured(isFeatured(position), mResumeState, mClickListener, mHomePinChanged);
             }
         } else {
             super.onBindViewHolder(holder, position, payloads);
@@ -759,6 +787,50 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             return at > 0 && author.endsWith(" more") ? author.substring(0, at) : author;
         }
 
+        void bindFeatured(boolean featured,
+                @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resume,
+                OnVideoClickListener click, Runnable refreshPins) {
+            View hero = itemView.findViewById(R.id.video_home_hero);
+            View resumePanel = itemView.findViewById(R.id.video_home_resume);
+            if (hero == null || resumePanel == null) return;
+            hero.setVisibility(featured ? View.VISIBLE : View.GONE);
+            resumePanel.setVisibility(featured && resume != null ? View.VISIBLE : View.GONE);
+            if (!featured) return;
+            TextView heading = hero.findViewById(R.id.video_home_hero_title);
+            heading.setText(mVideo.getTitle());
+            // The featured title is embedded in the thumbnail; retain the ordinary byline below.
+            mTitle.setVisibility(View.GONE);
+            View pin = hero.findViewById(R.id.video_home_pin);
+            Context context = itemView.getContext();
+            java.lang.Runnable updatePin = () -> {
+                boolean pinned = com.newtube.mobile.ui.common.PinnedVideos.contains(context, mVideo.videoId);
+                pin.setSelected(pinned);
+                pin.setAlpha(pinned ? 0.65f : 1f);
+                pin.setContentDescription(context.getString(pinned ? R.string.mobile_unpin_video : R.string.mobile_pin_video));
+            };
+            updatePin.run();
+            pin.setOnClickListener(v -> {
+                com.newtube.mobile.ui.common.PinnedVideos.toggle(context, mVideo);
+                updatePin.run();
+                if (refreshPins != null) refreshPins.run();
+            });
+            hero.findViewById(R.id.video_home_play).setOnClickListener(v -> itemView.performClick());
+            if (resume != null) {
+                ImageView thumb = resumePanel.findViewById(R.id.video_home_resume_thumb);
+                Glide.with(context).load(resume.video.getCardImageUrl()).centerCrop().into(thumb);
+                ((TextView) resumePanel.findViewById(R.id.video_home_resume_title)).setText(resume.video.getTitle());
+                long minutes = Math.max(1, (resume.durationMs - resume.positionMs + 59999) / 60000);
+                ((TextView) resumePanel.findViewById(R.id.video_home_resume_time)).setText(
+                        context.getResources().getQuantityString(R.plurals.mobile_home_minutes_left, (int) minutes, (int) minutes));
+                ProgressBar progress = resumePanel.findViewById(R.id.video_home_resume_progress);
+                progress.setProgress((int) Math.min(100, resume.positionMs * 100d / resume.durationMs));
+                resumePanel.setOnClickListener(v -> {
+                    PlayerTransitionBridge.clear();
+                    if (click != null) click.onVideoClick(resume.video);
+                });
+            }
+        }
+
         /** ORVITUBE(hyped): the card's place in a chart; 0 = none. */
         void bindRank(int rank) {
             if (mRank != null) {
@@ -880,6 +952,8 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             Context context = itemView.getContext();
 
             mTitle.setText(video.getTitle());
+            TextView featuredTitle = itemView.findViewById(R.id.video_home_hero_title);
+            if (featuredTitle != null) featuredTitle.setText(video.getTitle());
             CharSequence meta = video.getSecondTitle();
             mMeta.setText(meta == null || meta.length() == 0 ? video.getAuthor() : meta);
             TrendingRanks.bind(mTrendingRank, video.belongsToShorts() ? null : video.videoId);

@@ -372,6 +372,33 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/mobile_you_channels"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="16dp"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:text="@string/mobile_home_your_channels"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="19sp" />
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none">
+                        <LinearLayout
+                            android:id="@+id/mobile_you_channel_items"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="10dp" />
+                    </HorizontalScrollView>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/mobile_you_rows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -615,6 +642,15 @@
                     android:contentDescription="@string/mobile_search_button"
                     android:padding="11dp"
                     android:src="@drawable/ic_mobile_search" />
+
+                <ImageButton
+                    android:id="@+id/mobile_home_more"
+                    android:layout_width="40dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_player_more"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_mobile_more_vert" />
 
             </LinearLayout>
 
