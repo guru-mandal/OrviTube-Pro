@@ -14,4 +14,7 @@
     <string name="orvi_dark_theme">深色主题</string>
     <string name="orvi_clipboard_prompt">剪贴板链接提示</string>
     <string name="orvi_clipboard_prompt_summary">返回应用时提示打开已复制的 YouTube 和 YouTube Music 链接。</string>
+    <string name="orvi_incognito">无痕模式</string>
+    <string name="orvi_incognito_on">已开启无痕模式 — 历史记录与统计已暂停</string>
+    <string name="orvi_incognito_off">已关闭无痕模式 — 已恢复历史记录设置</string>
 </resources>

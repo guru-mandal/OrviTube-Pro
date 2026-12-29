@@ -354,6 +354,7 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mSearchButton;
     private ImageButton mCastButton;
     private ImageButton mBellButton;
+    private ImageButton mIncognitoButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -557,9 +558,24 @@ public class MobileBrowseActivity extends MobileActivity
         mSearchButton = findViewById(R.id.mobile_search_button);
         mCastButton = findViewById(R.id.mobile_cast_button);
         mBellButton = findViewById(R.id.mobile_bell_button);
+        mIncognitoButton = findViewById(R.id.mobile_incognito_button);
         // ORVITUBE(notifications): the bell opens YouTube's inbox, read with the web sign-in (the TV
         // sign-in is refused it, issue #326); the upload alerts' channels stay in Settings > Notifications.
         mBellButton.setOnClickListener(v -> com.newtube.mobile.ui.notifications.MobileNotificationsActivity.open(this));
+        mIncognitoButton.setOnClickListener(v -> {
+            boolean on = com.newtube.mobile.ui.common.IncognitoMode.toggle(this);
+            updateIncognitoIcon();
+            updateStrip();
+            if (mAdapter != null) submitGrid();
+            com.newtube.mobile.ui.common.MobileSnackbar.show(this,
+                    getString(on ? R.string.orvi_incognito_on : R.string.orvi_incognito_off));
+        });
+        mIncognitoButton.setOnLongClickListener(v -> {
+            startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(
+                    this, com.newtube.mobile.ui.settings.SettingsPages.PRIVACY));
+            return true;
+        });
+        updateIncognitoIcon();
         // A long press on any top bar button: the settings that add or remove them.
         View.OnLongClickListener barSettings = v -> {
             startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(
@@ -1827,6 +1843,19 @@ public class MobileBrowseActivity extends MobileActivity
         } else {
             mCastButton.clearColorFilter();
         }
+    }
+
+    private void updateIncognitoIcon() {
+        if (mIncognitoButton == null) {
+            return;
+        }
+        boolean on = com.newtube.mobile.ui.common.IncognitoMode.isOn(this);
+        if (on) {
+            mIncognitoButton.setColorFilter(getColorInt(R.color.mobile_color_cast_active));
+        } else {
+            mIncognitoButton.clearColorFilter();
+        }
+        mIncognitoButton.setSelected(on);
     }
 
     /** Hardware volume keys drive the TV while casting; everything else falls through. */
@@ -5343,7 +5372,8 @@ public class MobileBrowseActivity extends MobileActivity
         }
         mBellButton.setContentDescription(getString(R.string.mobile_settings_home_bell)
                 + (unseen == 0 ? "" : ", " + getResources().getQuantityString(R.plurals.mobile_new_uploads_summary, unseen, unseen)));
-        ((View) mCastButton.getParent().getParent()).setVisibility(castShown || bellShown || searchOnTop ? View.VISIBLE : View.GONE);
+        ((View) mCastButton.getParent().getParent()).setVisibility(View.VISIBLE);
+        updateIncognitoIcon();
         updateStrip();
         if ((isAllSubs() || isHomeAll()) && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
             submitGrid(); // issue #662: switched in Settings

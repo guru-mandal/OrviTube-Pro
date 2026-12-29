@@ -26,4 +26,7 @@
     <string name="orvi_dark_theme">Tema escuro</string>
     <string name="orvi_clipboard_prompt">Aviso de link da área de transferência</string>
     <string name="orvi_clipboard_prompt_summary">Oferece abrir links copiados do YouTube e YouTube Music ao voltar ao app.</string>
+    <string name="orvi_incognito">Modo anônimo</string>
+    <string name="orvi_incognito_on">Anônimo ativado — histórico e estatísticas pausados</string>
+    <string name="orvi_incognito_off">Anônimo desativado — histórico restaurado</string>
 </resources>

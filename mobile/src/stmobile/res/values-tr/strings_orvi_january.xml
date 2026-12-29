@@ -14,4 +14,7 @@
     <string name="orvi_dark_theme">Koyu tema</string>
     <string name="orvi_clipboard_prompt">Pano bağlantı istemi</string>
     <string name="orvi_clipboard_prompt_summary">Uygulamaya dönünce kopyalanan YouTube ve YouTube Music bağlantılarını açmayı öner.</string>
+    <string name="orvi_incognito">Gizli mod</string>
+    <string name="orvi_incognito_on">Gizli mod açık — geçmiş ve istatistikler duraklatıldı</string>
+    <string name="orvi_incognito_off">Gizli mod kapalı — geçmiş ayarları geri yüklendi</string>
 </resources>

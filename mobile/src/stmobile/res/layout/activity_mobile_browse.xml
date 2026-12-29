@@ -589,23 +589,23 @@
 
                 <ImageButton
                     android:id="@+id/mobile_search_button"
-                    android:layout_width="44dp"
+                    android:layout_width="40dp"
                     android:layout_height="44dp"
                     android:visibility="visible"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/mobile_search_button"
-                    android:padding="11dp"
+                    android:padding="9dp"
                     android:src="@drawable/ic_mobile_search" />
 
                 <!-- Cast picker entry on the home feed, like the official app's top bar. Tinted with the
                      accent while a session is connected (MobileBrowseActivity.updateCastIconTint). -->
                 <ImageButton
                     android:id="@+id/mobile_cast_button"
-                    android:layout_width="44dp"
+                    android:layout_width="40dp"
                     android:layout_height="44dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/mobile_cast_button"
-                    android:padding="11dp"
+                    android:padding="9dp"
                     android:src="@drawable/ic_mobile_cast" />
 
                 <!-- ORVITUBE(issue #326): Notifications, when Settings > Customization turns it on. -->
@@ -615,12 +615,12 @@
 
                     <ImageButton
                         android:id="@+id/mobile_bell_button"
-                        android:layout_width="44dp"
+                        android:layout_width="40dp"
                         android:layout_height="44dp"
                         android:visibility="gone"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_settings_home_bell"
-                        android:padding="11dp"
+                        android:padding="9dp"
                         android:src="@drawable/ic_menu_bell" />
 
                     <!-- ORVITUBE(issue #541): new videos since the bell was last opened; the bell says it aloud. -->
@@ -630,7 +630,7 @@
                         android:layout_height="16dp"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="5dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
                         android:background="@drawable/bg_bell_badge"
                         android:gravity="center"
                         android:importantForAccessibility="no"
@@ -642,6 +642,15 @@
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/mobile_incognito_button"
+                    android:layout_width="40dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/orvi_incognito"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_incognito" />
 
             </LinearLayout>
 
