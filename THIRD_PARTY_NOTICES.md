@@ -1,10 +1,10 @@
 # Third-party notices & attributions
 
-MeeTube bundles or depends on third-party software and data. This file collects
+OrviTube bundles or depends on third-party software and data. This file collects
 the required attributions and license notices.
 
-MeeTube is Copyright (C) 2026-present yashoncode, licensed under the GNU General
-Public License, version 3 (see [`LICENSE`](LICENSE)).
+The upstream [MeeTube project](https://github.com/yashoncode/meetube) incorporated into OrviTube is
+Copyright (C) 2026-present yashoncode, licensed under the GNU General Public License, version 3 (see [`LICENSE`](LICENSE)).
 
 Additional permission under GNU GPL version 3 section 7: if you modify this
 program, or any covered work, by linking or combining it with j2v8 (or a
@@ -14,15 +14,15 @@ permission to convey the resulting work.
 
 ## Community data services
 
-MeeTube can query the following community services. Their **data** is licensed
-separately from their code, and MeeTube uses it under those terms:
+OrviTube can query the following community services. Their **data** is licensed
+separately from their code, and OrviTube uses it under those terms:
 
 - **SponsorBlock** — sponsor-segment data © SponsorBlock and its contributors,
   licensed under **CC BY-NC-SA 4.0**
   (https://creativecommons.org/licenses/by-nc-sa/4.0/).
   API: https://sponsor.ajay.app · Project: https://github.com/ajayyy/SponsorBlock
-  MeeTube uses this data unmodified to skip segments; it does not redistribute
-  the database. MeeTube is a non-commercial, free, open-source project.
+  OrviTube uses this data unmodified to skip segments; it does not redistribute
+  the database. OrviTube is a non-commercial, free, open-source project.
 - **DeArrow** — title/thumbnail branding data © DeArrow and its contributors,
   licensed under **CC BY-NC-SA 4.0**.
   API: https://sponsor.ajay.app/api/branding · Project: https://dearrow.ajay.app
@@ -32,14 +32,14 @@ separately from their code, and MeeTube uses it under those terms:
   Used read-only, per the project's public API.
 - **Yandex voice translation**: the player's translate button asks Yandex's
   video translation service (api.browser.yandex.ru, the one Yandex Browser uses)
-  for a dubbed voice. It has no public API; MeeTube's client
+  for a dubbed voice. It has no public API; OrviTube's client
   (`VoiceTranslator.java`) follows the protocol as documented by **vot.js**,
   © 2024 FOSWLY, **MIT** (https://github.com/FOSWLY/vot.js), and the **Voice Over
   Translation** extension, © 2021 sodapng, © 2022-present ilyhalight, **MIT**
   (https://github.com/ilyhalight/voice-over-translation).
 
 > These services are operated by their respective projects and are **not**
-> affiliated with MeeTube. MeeTube's non-commercial status is a condition of
+> affiliated with OrviTube. OrviTube's non-commercial status is a condition of
 > using the SponsorBlock/DeArrow data (the NC term); do not add advertising,
 > paid tiers, or other commercial monetization without re-evaluating these
 > licenses.
@@ -47,7 +47,7 @@ separately from their code, and MeeTube uses it under those terms:
 ## Bundled / vendored code
 
 - **DoubleTapPlayerView** (`doubletapplayerview-media3/`) — © Vincent Kammerer,
-  **MIT** (https://github.com/vkay94/DoubleTapPlayerView). MeeTube vendors a
+  **MIT** (https://github.com/vkay94/DoubleTapPlayerView). OrviTube vendors a
   media3-rebased fork. See [`doubletapplayerview-media3/LICENSE`](doubletapplayerview-media3/LICENSE).
 - **Slidr / SlidableActivity** (`slidableactivity/`) — © r0adkll, **Apache-2.0**.
   See [`slidableactivity/LICENSE.md`](slidableactivity/LICENSE.md).
@@ -57,29 +57,29 @@ separately from their code, and MeeTube uses it under those terms:
 ## Submodules
 
 - **MediaServiceCore** and **SharedModules** — © yuliskov, **MIT** (same license
-  as SmartTube). MeeTube uses its own forks of these repositories.
+  as SmartTube). OrviTube uses its own forks of these repositories.
   - SharedModules bundles **j2v8** (© EclipseSource, **Eclipse Public License
     v1.0**) and **Apache Commons IO** (**Apache-2.0**); their notices are
     preserved inside those directories.
 
-## MeeTube
+## OrviTube components
 
 - **Kyant backdrop** (github.com/Kyant0/backdrop v2.0.0) — © 2025 Kyant,
   **Apache-2.0**. The rounded-rect refraction-with-dispersion and highlight AGSL
   shaders in `mobile/src/stmobile/java/com/newtube/mobile/ui/common/GlassView.java`
   are ported from it (as vendored by BitChord, github.com/kushagrasinghx/BitChord).
 - **MIT KEMAR HRTF measurements** (compact set): © 1994 MIT Media Laboratory,
-  Bill Gardner and Keith Martin; free to use with credit. MeeTune's Spatial sound
-  head model (`MeeTuneHrtf.java`, made by `tools/kemar_hrtf.py`) is derived from it.
-- **BitChord add-on protocol**: MeeTune's music sources speak the protocol of
+  Bill Gardner and Keith Martin; free to use with credit. OrviTune's Spatial sound
+  head model (`OrviTuneHrtf.java`, made by `tools/kemar_hrtf.py`) is derived from it.
+- **BitChord add-on protocol**: OrviTune's music sources speak the protocol of
   BitChord's add-ons (github.com/kushagrasinghx/BitChord). The client
-  (`MeeTuneAddons.java`) is MeeTube's own; no add-on is bundled.
+  (`OrviTuneAddons.java`) was inherited from the upstream project; no add-on is bundled.
 
 ## Upstream
 
-MeeTube started from code by **SmartTube** (https://github.com/yuliskov/SmartTube)
+The upstream MeeTube project started from code by **SmartTube** (https://github.com/yuliskov/SmartTube)
 and **NewTube** (https://github.com/aleixrodriala/newtube). That code is under the
-MIT License below, and its notice is kept as the license requires. MeeTube is not
+MIT License below, and its notice is kept as the license requires. OrviTube is not
 affiliated with or endorsed by SmartTube's or NewTube's developers, Google, or
 YouTube. "YouTube" and "Android" are trademarks of Google LLC.
 
@@ -126,3 +126,7 @@ The former in-app contributor list is preserved here as part of OrviTube's sourc
 - **jaakkopasanen** — AutoEq headphone correction profiles.
 
 All original copyright and license notices remain applicable; these acknowledgments do not transfer authorship.
+
+
+### January 2027 integration
+Compatible regression tests are adapted from MeeTube v3.9.0 (commit e209d8bcf46d830ca2e6121e366a6d9b9aeb2f5f), under GPL-3.0. Original copyright and license remain applicable.

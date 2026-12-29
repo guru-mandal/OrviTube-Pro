@@ -169,6 +169,14 @@ public final class MiniPip {
                 .edit().putBoolean("pip_audio_shortcut", enabled).apply();
     }
 
+    public static boolean useTimeSeek(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pip_time_seek", true);
+    }
+
+    public static void setUseTimeSeek(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pip_time_seek", enabled).apply();
+    }
+
     /** Re-arm (or disarm) the window's auto-enter and refresh the PiP window's action. */
     public void update() {
         if (!supported(mHost)) {
@@ -176,7 +184,10 @@ public final class MiniPip {
         }
         boolean playing = canFloat();
         Rational aspect = aspect();
-        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost);
+        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost)
+                + "|" + PopupSeek.seconds(mHost) + "|" + PopupSeek.canSeek(MiniPlayerBridge.getPlayer())
+                + "|" + isShortsSession() + "|" + useTimeSeek(mHost)
+                + "|" + mHost.getMaxNumPictureInPictureActions();
         if (shown.equals(mShown)) {
             return;
         }
@@ -403,17 +414,51 @@ public final class MiniPip {
         return new Rational(Math.round(ratio * 1000), 1000);
     }
 
+    private static boolean isShortsSession() {
+        com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video = MiniPlayerBridge.getVideo();
+        return video != null && (video.isShorts || video.belongsToShorts());
+    }
+
     @RequiresApi(Build.VERSION_CODES.O)
     private PictureInPictureParams params(boolean autoEnter, Rational aspect) {
         List<RemoteAction> actions = new ArrayList<>();
-        boolean all = mHost.getMaxNumPictureInPictureActions() >= 4;
-        boolean audioFirst = preferAudioShortcut(mHost);
-        if (all || audioFirst) actions.add(audioOnly());
-        if (all || !audioFirst) actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
-                R.drawable.ic_player_previous, R.string.mobile_player_previous));
-        actions.add(playPause());
-        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
-                R.drawable.ic_player_next, R.string.mobile_player_next));
+        if (isShortsSession()) {
+            actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+                    R.drawable.ic_pip_previous, R.string.mobile_player_previous));
+            actions.add(playPause());
+            actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
+                    R.drawable.ic_pip_next, R.string.mobile_player_next));
+        } else {
+            ExoPlayer player = MiniPlayerBridge.getPlayer();
+            int[] slots = PopupSeek.slots(mHost.getMaxNumPictureInPictureActions(),
+                    useTimeSeek(mHost), preferAudioShortcut(mHost));
+            for (int slot : slots) {
+                switch (slot) {
+                    case PopupSeek.SLOT_AUDIO:
+                        actions.add(audioOnly());
+                        break;
+                    case PopupSeek.SLOT_PREV:
+                        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+                                R.drawable.ic_pip_previous, R.string.mobile_player_previous));
+                        break;
+                    case PopupSeek.SLOT_SEEK_BACK:
+                        actions.add(PopupSeek.action(mHost, player, false,
+                                MobilePlaybackActivity.ACTION_PIP_SEEK_BACK, MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK));
+                        break;
+                    case PopupSeek.SLOT_PLAY_PAUSE:
+                        actions.add(playPause());
+                        break;
+                    case PopupSeek.SLOT_SEEK_FORWARD:
+                        actions.add(PopupSeek.action(mHost, player, true,
+                                MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD, MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD));
+                        break;
+                    case PopupSeek.SLOT_NEXT:
+                        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
+                                R.drawable.ic_pip_next, R.string.mobile_player_next));
+                        break;
+                }
+            }
+        }
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)
                 .setActions(actions);
@@ -465,7 +510,7 @@ public final class MiniPip {
                 new Intent(MobilePlaybackActivity.ACTION_PIP_TOGGLE).setPackage(mHost.getPackageName()),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new RemoteAction(Icon.createWithResource(mHost,
-                playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play), label, label, toggle);
+                playing ? R.drawable.ic_pip_pause : R.drawable.ic_pip_play), label, label, toggle);
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

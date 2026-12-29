@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PiP-specific high-legibility glyph: deliberately fills more of the icon bounds. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,3.5 H6.6 Q7.3,3.5 7.3,4.2 V19.8 Q7.3,20.5 6.6,20.5 H3 Q2.3,20.5 2.3,19.8 V4.2 Q2.3,3.5 3,3.5 Z M21.4,3.5 Q22,3.1 22,4.1 V19.9 Q22,20.9 21.4,20.5 L8.7,12.6 Q7.8,12 8.7,11.4 Z" />
+</vector>

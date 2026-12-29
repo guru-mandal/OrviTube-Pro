@@ -109,8 +109,38 @@ public class MobilePlaybackService extends Service {
         mSyncPosted = false;
         syncSession();
     };
+    private final Runnable mStatsTick = new Runnable() {
+        @Override public void run() {
+            if (mPlayer == null) return;
+            recordJanuaryStats();
+            if (mPlayer.isPlaying()) mDemoteHandler.postDelayed(this, 15000);
+        }
+    };
+
+    private void recordJanuaryStats() {
+        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController state =
+                mPresenter != null ? mPresenter.getController(
+                    com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
+        boolean allowed = video != null && state != null && !state.isPrivatePlayback() && !video.incognito
+                && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        boolean playing = allowed && mPlayer != null && mPlayer.isPlaying();
+        long positionMs = mPlayer != null ? mPlayer.getCurrentPosition() : 0;
+        long durationMs = mPlayer != null ? mPlayer.getDuration() : 0;
+        boolean music = allowed && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video);
+        com.newtube.mobile.ui.common.PriorityFeatures.playback(this, allowed ? video : null, positionMs, playing);
+        com.newtube.mobile.ui.common.JanuaryExtras.record(this, allowed ? video.videoId : null, playing, music);
+        if (allowed && music) {
+            com.newtube.mobile.ui.orvitune.OrviTuneStats.record(getApplicationContext(), video, positionMs, playing);
+        } else if (allowed && !video.isLive && !video.belongsToShorts() && !video.isLocal() && !video.isRemote) {
+            com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,
+                    positionMs, durationMs, playing);
+        }
+    }
+
     /** What the session's metadata last said: unchanged, it is not sent again. */
     @Nullable private String mMetadataKey;
+    @Nullable private String mMediaVideoId;
     /** ORVITUBE(issue #235): the last pause came from a media key and nothing has played since. */
     private boolean mKeyPaused;
     private long mPauseKeyAtMs = -10_000;
@@ -308,6 +338,7 @@ public class MobilePlaybackService extends Service {
 
         mPresenter = presenter;
         mPlayer = player;
+        mMediaVideoId = player.getCurrentTimeline().isEmpty() ? null : currentVideoId();
         mNotificationPlayer = new QueueForwardingPlayer(player);
 
         mMediaSession = new MediaSessionCompat(getApplicationContext(), getPackageName());
@@ -404,6 +435,13 @@ public class MobilePlaybackService extends Service {
         // and sending identical metadata/album-art parcels for each callback during an open or seek.
         mSessionSyncListener = new Player.Listener() {
             @Override
+            public void onTimelineChanged(androidx.media3.common.Timeline timeline, int reason) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    mMediaVideoId = timeline.isEmpty() ? null : currentVideoId();
+                }
+            }
+
+            @Override
             public void onEvents(Player player, Player.Events events) {
                 if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
                     // A headset's single press lands after the double-press window (~300 ms).
@@ -418,6 +456,7 @@ public class MobilePlaybackService extends Service {
             }
         };
         player.addListener(mSessionSyncListener);
+        mMediaVideoId = initialMediaVideoId(player.getCurrentTimeline().isEmpty(), currentVideoId());
         syncSession();
 
         mNotificationManager = new PlayerNotificationManager.Builder(
@@ -545,6 +584,9 @@ public class MobilePlaybackService extends Service {
     }
 
     private void releaseInternal(boolean removeNotification) {
+        mDemoteHandler.removeCallbacks(mStatsTick);
+        recordJanuaryStats();
+        com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
         if (mNotificationManager != null) {
             mNotificationManager.setPlayer(null); // triggers onNotificationCancelled -> stopForeground
             mNotificationManager = null;
@@ -623,6 +665,21 @@ public class MobilePlaybackService extends Service {
                 ? R.drawable.ic_notification_tune : R.drawable.ic_notification_play;
     }
 
+    @Nullable private String currentVideoId() {
+        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        return video != null ? video.videoId : null;
+    }
+
+    static String initialMediaVideoId(boolean emptyTimeline, @Nullable String videoId) {
+        return emptyTimeline ? null : videoId;
+    }
+
+    static boolean holdsPrevious(@Nullable String mediaVideoId, @Nullable String videoId) {
+        return mediaVideoId != null && !mediaVideoId.equals(videoId);
+    }
+
+    private boolean holdsPrevious() { return holdsPrevious(mMediaVideoId, currentVideoId()); }
+
     private void syncSession() {
         if (mMediaSession == null || mPlayer == null) {
             return;
@@ -651,8 +708,8 @@ public class MobilePlaybackService extends Service {
 
         mMediaSession.setPlaybackState(new PlaybackStateCompat.Builder()
                 .setActions(SESSION_ACTIONS)
-                .setState(sessionState, mPlayer.getCurrentPosition(), mPlayer.getPlaybackParameters().speed)
-                .setBufferedPosition(mPlayer.getBufferedPosition())
+                .setState(sessionState, holdsPrevious() ? 0 : mPlayer.getCurrentPosition(), mPlayer.getPlaybackParameters().speed)
+                .setBufferedPosition(holdsPrevious() ? 0 : mPlayer.getBufferedPosition())
                 .build());
         String key = metadataKey();
         if (!key.equals(mMetadataKey)) {
@@ -678,15 +735,26 @@ public class MobilePlaybackService extends Service {
     private void syncWidget(boolean playing) {
         Video video = mPresenter != null ? mPresenter.getVideo() : null;
         if (video == null) {
+            com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
             return;
         }
         Bitmap art = usableArt(artworkUrl(video));
         NowPlayingWidget.show(getApplicationContext(), Helpers.toString(video.getTitleFull()), video.getAuthor(),
                 art, playing, mContentIntent);
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController state =
+                mPresenter != null ? mPresenter.getController(
+                        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
+        boolean publicMedia = state != null && !state.isPrivatePlayback() && !video.incognito
+                && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        recordJanuaryStats();
+        mDemoteHandler.removeCallbacks(mStatsTick);
+        if (mPlayer.isPlaying()) mDemoteHandler.postDelayed(mStatsTick, 15000);
         // ORVITUNE(resume, widgets): a OrviTune song is kept with where it is, for after the app closes.
         if (com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)) {
-            com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video,
-                    mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
+            if (publicMedia) {
+                com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video,
+                        mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
+            }
             com.newtube.mobile.ui.orvitune.OrviTuneWidget.show(getApplicationContext(), Helpers.toString(video.getTitleFull()),
                     video.getAuthor(), art, playing, mContentIntent);
         } else {
@@ -720,7 +788,7 @@ public class MobilePlaybackService extends Service {
         }
         // Duration for the lock-screen / media-control scrubber. The player returns C.TIME_UNSET
         // (negative) until the timeline is known, so only publish a real positive duration.
-        long durationMs = mPlayer != null ? mPlayer.getDuration() : 0;
+        long durationMs = mPlayer != null && !holdsPrevious() ? mPlayer.getDuration() : 0;
         if (durationMs > 0) {
             builder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs);
         }

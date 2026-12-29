@@ -41,9 +41,9 @@ public final class HomeBar {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_CHIPS, shown).apply();
     }
 
-    /** Issue #662: community posts between the videos of Subscriptions. Off by default. */
+    /** Issue #662: community posts from subscribed channels on Home and Subscriptions. On by default. */
     public static boolean subsPostsShown(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SUBS_POSTS, false);
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SUBS_POSTS, true);
     }
 
     public static void setSubsPostsShown(Context context, boolean shown) {

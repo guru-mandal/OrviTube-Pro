@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_recent_settings_searches">Pesquisas recentes</string>
+    <string name="orvi_clear_settings_searches">Limpar pesquisas recentes</string>
+    <string name="orvi_seek_glow">Brilho da barra</string>
+    <string name="orvi_seek_glow_off">Desativado</string>
+    <string name="orvi_seek_glow_song">Cor da música</string>
+    <string name="orvi_seek_glow_blue">Azul Orvi</string>
+    <string name="orvi_stats_title">Estatísticas de reprodução</string>
+    <string name="orvi_stats_summary">Apenas no dispositivo: músicas, artistas e tempo total.</string>
+    <string name="orvi_stats_total_time">Tempo total</string>
+    <string name="orvi_stats_total_plays">Músicas tocadas</string>
+    <string name="orvi_stats_top_songs">Mais tocadas</string>
+    <string name="orvi_stats_top_artists">Principais artistas</string>
+    <string name="orvi_stats_clear">Limpar estatísticas</string>
+    <string name="orvi_stats_cleared">Estatísticas limpas</string>
+    <string name="orvi_stats_share">Compartilhar cartão</string>
+    <string name="orvi_clipboard_video_prompt">Abrir vídeo do YouTube copiado?</string>
+    <string name="orvi_clipboard_music_prompt">Abrir link do YouTube Music copiado?</string>
+    <string name="orvi_clipboard_open">Abrir</string>
+    <string name="orvi_fullscreen_clock">Relógio em tela cheia</string>
+    <string name="orvi_fullscreen_clock_pos">Posição do relógio</string>
+    <string name="orvi_fullscreen_clock_opacity">Opacidade do relógio</string>
+    <string name="orvi_pos_right">Superior direito</string>
+    <string name="orvi_pos_left">Superior esquerdo</string>
+    <string name="orvi_dark_theme">Tema escuro</string>
+    <string name="orvi_clipboard_prompt">Aviso de link da área de transferência</string>
+    <string name="orvi_clipboard_prompt_summary">Oferece abrir links copiados do YouTube e YouTube Music ao voltar ao app.</string>
+    <string name="orvi_incognito">Modo anônimo</string>
+    <string name="orvi_incognito_on">Anônimo ativado — histórico e estatísticas pausados</string>
+    <string name="orvi_incognito_off">Anônimo desativado — histórico restaurado</string>
+</resources>

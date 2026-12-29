@@ -37,6 +37,7 @@ public class VideoStateController extends BasePlayerController {
     private boolean mIsPlayBlocked;
     private int mTickleLeft;
     private boolean mIncognito;
+    private String mPrivateMediaId;
     private final Runnable mUpdateHistory = this::saveState;
     private long mNewVideoTimeMs;
     private final PreviousRestartGate mPrevGate = new PreviousRestartGate();
@@ -475,6 +476,13 @@ public class VideoStateController extends BasePlayerController {
         }
     }
 
+    public boolean isPrivatePlayback() {
+        // A last notification/session callback may arrive just after onFinish resets mIncognito.
+        Video current = getVideo();
+        return mIncognito || (current != null && mPrivateMediaId != null
+                && mPrivateMediaId.equals(current.videoId));
+    }
+
     private void enableIncognitoIfNeeded(Video item) {
         if (item == null) {
             return;
@@ -486,6 +494,7 @@ public class VideoStateController extends BasePlayerController {
             mIncognito = true;
             item.incognito = false;
         }
+        mPrivateMediaId = mIncognito ? item.videoId : null;
     }
 
     private void restoreVideoFormat() {
@@ -583,7 +592,7 @@ public class VideoStateController extends BasePlayerController {
         Video video = getVideo();
 
         // Issue #340: "Don't save" keeps this phone's list (signed out, it is the History page) as it was.
-        if (video == null || getPlayer() == null || !getPlayer().containsMedia() || !getGeneralData().isHistorySaved()) {
+        if (video == null || isPrivatePlayback() || getPlayer() == null || !getPlayer().containsMedia() || !getGeneralData().isHistorySaved()) {
             return;
         }
 
@@ -671,7 +680,7 @@ public class VideoStateController extends BasePlayerController {
     private void updateHistory() {
         Video video = getVideo();
 
-        if (video == null || mIncognito || (sOwnHistory != null && sOwnHistory.test(video)) || getPlayer() == null || !getPlayer().containsMedia()
+        if (video == null || isPrivatePlayback() || (sOwnHistory != null && sOwnHistory.test(video)) || getPlayer() == null || !getPlayer().containsMedia()
                 || (video.isRemote && getRemoteControlData().isRemoteHistoryDisabled())
                 || !getGeneralData().isHistorySaved()) {
             return;

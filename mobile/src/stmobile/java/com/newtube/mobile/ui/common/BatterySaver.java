@@ -114,7 +114,7 @@ public final class BatterySaver {
      */
     public static boolean animationsEnabled(Context context) {
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            return ValueAnimator.areAnimatorsEnabled();
+            return !sLite && ValueAnimator.areAnimatorsEnabled();
         }
         return !sLite && Settings.Global.getFloat(context.getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;

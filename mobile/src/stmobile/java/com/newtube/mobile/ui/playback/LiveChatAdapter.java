@@ -101,6 +101,32 @@ public class LiveChatAdapter extends RecyclerView.Adapter<LiveChatAdapter.VH> {
             }
             sb.append(message);
             mMessage.setText(sb);
+            itemView.setOnLongClickListener(v -> {
+                String original = item.getMessage();
+                if (original == null || original.trim().isEmpty()) return false;
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(context,R.style.MobileAlertDialog)
+                    .setTitle("Translate live message").setMessage("Translate this message to your device language using the translation service?")
+                    .setPositiveButton("Translate",(d,i)->{
+                        new Thread(()->{
+                            try{
+                                String translated=CommentTranslator.translate(original,java.util.Locale.getDefault().getLanguage());
+                                itemView.post(()->{
+                                    if(!itemView.isAttachedToWindow()) return;
+                                    if(context instanceof android.app.Activity){
+                                        android.app.Activity act=(android.app.Activity)context;
+                                        if(act.isFinishing()||act.isDestroyed()) return;
+                                    }
+                                    if(translated==null||translated.trim().isEmpty()){
+                                        android.widget.Toast.makeText(context,"Already in your language",android.widget.Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
+                                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(context,R.style.MobileAlertDialog).setTitle("Translation").setMessage(translated).setPositiveButton("OK",null).show();
+                                });
+                            }catch(Exception e){itemView.post(()->android.widget.Toast.makeText(context,"Translation unavailable",android.widget.Toast.LENGTH_SHORT).show());}
+                        },"orvi-chat-translate").start();
+                    }).setNegativeButton("Cancel",null).show();
+                return true;
+            });
 
             String photo = item.getAuthorPhoto();
             if (TextUtils.isEmpty(photo)) {

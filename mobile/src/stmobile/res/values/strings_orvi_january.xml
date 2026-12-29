@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_recent_settings_searches">Recent settings searches</string>
+    <string name="orvi_clear_settings_searches">Clear recent searches</string>
+    <string name="orvi_seek_glow">Seek bar glow</string>
+    <string name="orvi_seek_glow_off">Off</string>
+    <string name="orvi_seek_glow_song">Song colour</string>
+    <string name="orvi_seek_glow_blue">Orvi blue</string>
+    <string name="orvi_last_session">Restore last session</string>
+    <string name="orvi_last_session_summary">Reopen the last Tube or Tune tab from the launcher. No automatic playback or saved searches.</string>
+    <string name="orvi_resume_video">Resume last video</string>
+    <string name="orvi_resume_video_summary">Offer to continue the last unfinished public video when opening the app. Requires Restore last session and watch history.</string>
+    <string name="orvi_resume_video_prompt">Continue your last video from %1$s?</string>
+    <string name="orvi_resume_continue">Continue</string>
+    <string name="orvi_resume_forget">Forget</string>
+    <string name="orvi_fullscreen_clock">Fullscreen video clock</string>
+    <string name="orvi_fullscreen_clock_summary">Show local time when video controls are hidden. Never shown in music, Shorts or PiP.</string>
+    <string name="orvi_stats_title">Listening stats</string>
+    <string name="orvi_stats_summary">On-device only: top songs, artists, and total time. Never uploaded.</string>
+    <string name="orvi_stats_total_time">Total listening time</string>
+    <string name="orvi_stats_total_plays">Songs played</string>
+    <string name="orvi_stats_top_songs">Top songs</string>
+    <string name="orvi_stats_top_artists">Top artists</string>
+    <string name="orvi_stats_empty">Play a few songs to see your local stats here.</string>
+    <string name="orvi_stats_plays_fmt">%1$d plays</string>
+    <string name="orvi_stats_clear">Clear stats</string>
+    <string name="orvi_stats_cleared">Listening stats cleared</string>
+    <string name="orvi_stats_share">Share stats card</string>
+    <string name="orvi_stats_share_failed">Could not share stats card</string>
+    <string name="orvi_sleep_minutes">%1$d min</string>
+    <string name="orvi_sleep_timer_set">Sleep timer set: %1$s</string>
+    <string name="orvi_sleep_timer_off">Sleep timer turned off</string>
+    <string name="orvi_clipboard_video_prompt">Open copied YouTube video?</string>
+    <string name="orvi_clipboard_music_prompt">Open copied YouTube Music link?</string>
+    <string name="orvi_clipboard_open">Open</string>
+    <string name="orvi_fullscreen_clock_pos">Fullscreen clock position</string>
+    <string name="orvi_fullscreen_clock_opacity">Fullscreen clock opacity</string>
+    <string name="orvi_pos_right">Top right</string>
+    <string name="orvi_pos_left">Top left</string>
+    <string name="orvi_dark_theme">Dark theme</string>
+    <string name="orvi_clipboard_prompt">Clipboard link prompt</string>
+    <string name="orvi_clipboard_prompt_summary">Offer to open copied YouTube and YouTube Music links when returning to the app.</string>
+    <string name="orvi_incognito">Incognito mode</string>
+    <string name="orvi_incognito_on">Incognito on — history &amp; stats paused</string>
+    <string name="orvi_incognito_off">Incognito off — history settings restored</string>
+</resources>

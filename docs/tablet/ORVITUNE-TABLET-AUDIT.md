@@ -9,7 +9,7 @@ The audit records **6 major and 7 minor findings, with no blocker or app crash o
 ## Environment and method
 
 - Date: 2026-11-16.
-- App: `io.yash.meetube`, installed version `3.5.0 Drago`, versionCode `30500`, targetSdk `37`.
+- App: historical upstream APK (not the current OrviTube package), installed version `3.5.0 Drago`, versionCode `30500`, targetSdk `37`.
 - Device: **emulator-5558 only**, Android 16, 1600 x 2560 px portrait / 2560 x 1600 px landscape, 320 dpi, approximately 800 x 1280 dp, sw800dp.
 - Scope: `com.newtube.mobile.ui.orvitune.OrviTuneActivity`, its music pages, settings, music player and shared dialogs reached from music. Video feeds, video watch pages, comments and video channel pages belong to the separate video audit.
 - Tested the installed APK. No Gradle, build, install, or source modification was performed. Local source at `b24a0604015302b88fc7a3760aa4a01fe656f4fe` was read to identify likely causes; correspondence between that checkout and the installed APK was not independently established.

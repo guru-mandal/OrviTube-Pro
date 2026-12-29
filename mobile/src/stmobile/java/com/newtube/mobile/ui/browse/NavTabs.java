@@ -12,21 +12,23 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * ORVITUBE(nav tabs, issue #7): the bottom bar is Home | tab | tab | You with Search before, between
- * or after the two tabs ({@link #searchPosition}), or up in the top bar ({@link #searchOnTop}).
- * Home and You are fixed; the tabs are picked and the order dragged in Settings > Customization >
- * Tabs (BarEditor), each tab one of {@link #CHOICES} or {@link #NONE}. Picking the tab the other
- * slot holds swaps the two.
+ * ORVITUBE(nav tabs, issue #7): the bottom bar defaults to Home | Shorts | Subs | Downloads | You
+ * with Search up in the top bar ({@link #searchOnTop}). When Search sits in the bottom bar there
+ * are two configurable slots; when Search sits on top there are three ({@link #FIRST},
+ * {@link #SECOND}, {@link #THIRD}). Home and You are fixed; tabs are picked and dragged in
+ * Settings > Customization > Tabs (BarEditor). Picking a tab another slot holds swaps the two.
  */
 public final class NavTabs {
     public static final int NONE = -1;
     public static final int FIRST = 0;
     public static final int SECOND = 1;
+    public static final int THIRD = 2;
     /** What a slot can hold, in the order Settings lists them. */
     public static final int[] CHOICES = {MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS,
             VideoDownloads.SECTION_ID, MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_TRENDING};
     private static final String PREFS = "orvitube_nav_tabs";
-    private static final String[] KEYS = {"before_search", "after_search"}; // the names from when Search sat between
+    private static final String[] KEYS = {"before_search", "after_search", "third_tab"};
+    private static final String KEY_V2_SUBS_BAR = "v2_subs_bar";
     private static final String KEY_LABELS = "labels";
     private static final String KEY_HOME = "home";
     private static final String KEY_BRAND_NAME = "brand_name";
@@ -43,23 +45,47 @@ public final class NavTabs {
             String.valueOf(MediaGroup.TYPE_USER_PLAYLISTS), String.valueOf(MediaGroup.TYPE_MY_VIDEOS),
             String.valueOf(MediaGroup.TYPE_PLAYBACK_QUEUE), String.valueOf(MediaGroup.TYPE_NOTIFICATIONS),
             String.valueOf(MediaGroup.TYPE_BLOCKED_CHANNELS));
-    /** The bar as it was before the tabs could be picked. */
-    private static final int[] DEFAULTS = {MediaGroup.TYPE_SHORTS, VideoDownloads.SECTION_ID};
+    /** Default bar: Home | Shorts | Subs | Downloads | You, with Search in the top bar. */
+    private static final int[] DEFAULTS = {MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS, VideoDownloads.SECTION_ID};
 
     private NavTabs() {
     }
 
+    private static void ensureDefaults(Context context) {
+        SharedPreferences p = prefs(context);
+        if (p.getBoolean(KEY_V2_SUBS_BAR, false)) {
+            return;
+        }
+        SharedPreferences.Editor editor = p.edit().putBoolean(KEY_V2_SUBS_BAR, true);
+        int first = p.getInt(KEYS[FIRST], DEFAULTS[FIRST]);
+        int second = p.getInt(KEYS[SECOND], VideoDownloads.SECTION_ID);
+        boolean oldTop = p.getBoolean(KEY_SEARCH_ON_TOP, false);
+        if (!oldTop && first == MediaGroup.TYPE_SHORTS
+                && (second == VideoDownloads.SECTION_ID || second == MediaGroup.TYPE_SUBSCRIPTIONS)) {
+            editor.putInt(KEYS[FIRST], MediaGroup.TYPE_SHORTS);
+            editor.putInt(KEYS[SECOND], MediaGroup.TYPE_SUBSCRIPTIONS);
+            editor.putInt(KEYS[THIRD], VideoDownloads.SECTION_ID);
+            editor.putBoolean(KEY_SEARCH_ON_TOP, true);
+        }
+        editor.apply();
+    }
+
     /** The section id in {@code slot}, or {@link #NONE}. */
     public static int get(Context context, int slot) {
+        ensureDefaults(context);
         int id = prefs(context).getInt(KEYS[slot], DEFAULTS[slot]);
         return id == MediaGroup.TYPE_SHORTS && com.newtube.mobile.ui.common.ShortsFilter.off(context) ? NONE : id;
     }
 
     public static void set(Context context, int slot, int sectionId) {
-        int other = 1 - slot;
+        ensureDefaults(context);
         SharedPreferences.Editor editor = prefs(context).edit().putInt(KEYS[slot], sectionId);
-        if (sectionId != NONE && get(context, other) == sectionId) {
-            editor.putInt(KEYS[other], get(context, slot));
+        if (sectionId != NONE) {
+            for (int other = 0; other < KEYS.length; other++) {
+                if (other != slot && get(context, other) == sectionId) {
+                    editor.putInt(KEYS[other], get(context, slot));
+                }
+            }
         }
         editor.apply();
     }
@@ -117,7 +143,7 @@ public final class NavTabs {
         if (showHome(context)) {
             return MediaGroup.TYPE_HOME;
         }
-        for (int slot : new int[] {FIRST, SECOND}) {
+        for (int slot : new int[] {FIRST, SECOND, THIRD}) {
             int id = get(context, slot);
             if (id != NONE && id != MediaGroup.TYPE_SHORTS) {
                 return id;
@@ -154,10 +180,10 @@ public final class NavTabs {
         prefs(context).edit().putString("brand_label", label).apply();
     }
 
-    /** ORVITUBE(search place): Settings > Customization > Tabs - Search in the top bar instead of the bottom one. */
+    /** ORVITUBE(search place): Settings > Customization > Tabs - Search in the top bar (default on). */
     public static boolean searchOnTop(Context context) {
-        // ORVITUBE(youtube mode): Search sits in the top bar, as on YouTube.
-        return com.newtube.mobile.ui.common.YouTubeMode.isOn(context) || prefs(context).getBoolean(KEY_SEARCH_ON_TOP, false);
+        ensureDefaults(context);
+        return com.newtube.mobile.ui.common.YouTubeMode.isOn(context) || prefs(context).getBoolean(KEY_SEARCH_ON_TOP, true);
     }
 
     /** ORVITUBE(search fab): the floating Search, out while the bar is slid away, at the left corner (else the right). */
@@ -210,9 +236,15 @@ public final class NavTabs {
         return prefs(context).getInt(KEY_SEARCH_POSITION, 1);
     }
 
-    /** The whole bar at once, as BarEditor's stack reads after a drag. */
+    /** The whole bar at once, keeping the existing third slot. */
     public static void setLayout(Context context, int first, int second, int searchPosition, boolean searchOnTop) {
-        prefs(context).edit().putInt(KEYS[FIRST], first).putInt(KEYS[SECOND], second)
+        setLayout(context, first, second, get(context, THIRD), searchPosition, searchOnTop);
+    }
+
+    /** The whole bar at once, as BarEditor's stack reads after a drag. */
+    public static void setLayout(Context context, int first, int second, int third, int searchPosition, boolean searchOnTop) {
+        prefs(context).edit().putBoolean(KEY_V2_SUBS_BAR, true)
+                .putInt(KEYS[FIRST], first).putInt(KEYS[SECOND], second).putInt(KEYS[THIRD], third)
                 .putInt(KEY_SEARCH_POSITION, searchPosition).putBoolean(KEY_SEARCH_ON_TOP, searchOnTop).apply();
     }
 

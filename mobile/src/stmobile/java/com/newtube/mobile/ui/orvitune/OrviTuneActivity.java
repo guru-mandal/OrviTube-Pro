@@ -309,11 +309,38 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         View nav = findViewById(R.id.orvitune_nav_glass);
         nav.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeMiniCard());
 
+        int lastTab = com.newtube.mobile.ui.common.LastSession.takeTune();
+        if (lastTab >= 0 && lastTab < mTabs.length && lastTab != SEARCH) {
+            mTab = lastTab;
+            mNavBar.select(mTab);
+        }
         show(current(), false);
         OrviTune.sHistoryChanged = mHistoryChanged;
         OrviTune.sHomeMore = mHomeMore;
         OrviTuneLibrary.sChanged = mLibraryChanged;
         sOpen = new java.lang.ref.WeakReference<>(this);
+        handlePlaylistShortcut(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handlePlaylistShortcut(intent);
+    }
+
+    private void handlePlaylistShortcut(@Nullable Intent intent) {
+        if (intent == null) return;
+        String shortcut = intent.getStringExtra("orvi_playlist_shortcut");
+        if (shortcut != null && (OrviTuneLibrary.exists(this, shortcut) || OrviTuneLibrary.isSaved(this, shortcut))) {
+            intent.removeExtra("orvi_playlist_shortcut");
+            openBrowse(shortcut);
+        }
+    }
+
+    public static void openPlaylistShortcut(android.app.Activity activity, String browseId) {
+        if (OrviTune.off(activity)) return;
+        activity.startActivity(new Intent(activity, OrviTuneActivity.class).putExtra("orvi_playlist_shortcut",browseId));
     }
 
     /** OrviTune's screen while it is open, so Convert to video can close it (Back then lands in OrviTube). */
@@ -398,6 +425,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             com.newtube.mobile.ui.search.SiriGlow.play(this, mTabs[SEARCH].rows == null); // OrviTube's Search glow, as its Search opens
         }
         mTab = tab;
+        if (tab != SEARCH) com.newtube.mobile.ui.common.LastSession.saveTune(this, tab);
         show(current(), false);
         if (opening) typeSearch(); // straight to typing: the keyboard and the suggestions come up
     }
@@ -825,8 +853,19 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         order.add(phone.items.get(0)); // New playlist
         if (liked != null) order.add(liked);
         order.addAll(phone.items.subList(1, phone.items.size())); // pinned first, as the phone keeps them
+        java.util.Map<String, MusicApi.Shelf> folders = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (MusicApi.Item item : order) {
-            if (item.browseId == null || seen.add(item.browseId)) sections[Math.max(0, section(item))].items.add(item);
+            if (item.browseId != null && !seen.add(item.browseId)) continue;
+            String folder = item.browseId != null ? OrviTuneLibrary.folder(this,item.browseId) : "";
+            if (!folder.isEmpty()) {
+                MusicApi.Shelf group = folders.get(folder);
+                if (group == null) {
+                    group = new MusicApi.Shelf();
+                    group.title = folder;
+                    folders.put(folder,group);
+                }
+                group.items.add(item);
+            } else sections[Math.max(0, section(item))].items.add(item);
         }
         List<MusicApi.Shelf> out = new ArrayList<>();
         out.add(top);
@@ -843,6 +882,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         }
         for (MusicApi.Item item : sections[0].items) dress(item);
         for (MusicApi.Shelf section : sections) if (!section.items.isEmpty()) out.add(section);
+        out.addAll(folders.values());
         out.addAll(others);
         return out;
     }
@@ -2187,6 +2227,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     @Override
     protected void onResume() {
         super.onResume();
+        if (mTab != SEARCH) com.newtube.mobile.ui.common.LastSession.saveTune(this, mTab);
         MiniPlayerBridge.registerMiniHost(this);
         if (mOfflineWatch == null) mOfflineWatch = new com.newtube.mobile.ui.common.OfflineWatch(this, this::syncOffline);
         mOfflineWatch.start();
@@ -2206,6 +2247,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             boolean first = mAccount == null;
             mAccount = account;
             if (!first) {
+                com.newtube.mobile.ui.common.LastSession.clear(this);
                 for (Page page : mTabs) page.rows = null; // the music is the new account's
                 mStack.clear();
                 show(current(), true);

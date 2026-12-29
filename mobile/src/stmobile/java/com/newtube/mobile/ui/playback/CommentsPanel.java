@@ -388,6 +388,8 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         layout.findViewById(R.id.comments_close).setOnClickListener(v -> close());
         mBack.setOnClickListener(v -> leaveReplies());
         mSort.setOnClickListener(v -> showSortMenu());
+        layout.findViewById(R.id.orvi_comment_search).setOnClickListener(v -> showCommentSearch());
+        mListAdapter.setFilters("", mActivity.getSharedPreferences("orvi_comment_filters",Context.MODE_PRIVATE).getString("blocked",""));
         ViewCompat.setAccessibilityPaneTitle(layout.getSheet(), activity.getString(R.string.mobile_comments_title));
         updateSortLabel();
 
@@ -549,6 +551,8 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         if (Helpers.equals(videoId, mVideoId)) {
             return;
         }
+        mCommentSearch="";
+        mListAdapter.setFilters("",mActivity.getSharedPreferences("orvi_comment_filters",Context.MODE_PRIVATE).getString("blocked",""));
         dismissSortMenu(false);
         dismissCommentMenu();
         cancelRequests();
@@ -1338,6 +1342,31 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         com.newtube.mobile.ui.common.SheetGlass.frost(content, mActivity.getWindow(), corner);
     }
 
+    private String mCommentSearch = "";
+    private void showCommentSearch() {
+        if (mReleased || mThreadParent != null) return;
+        android.widget.LinearLayout fields = new android.widget.LinearLayout(mActivity);
+        fields.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = Math.round(16*mDensity); fields.setPadding(pad,pad,pad,0);
+        android.widget.EditText search = new android.widget.EditText(mActivity);
+        search.setHint("Search loaded comments or usernames");
+        search.setText(mCommentSearch); fields.addView(search);
+        android.widget.EditText blocked = new android.widget.EditText(mActivity);
+        blocked.setHint("Hide keywords / usernames (comma-separated)");
+        android.content.SharedPreferences pref = mActivity.getSharedPreferences("orvi_comment_filters",Context.MODE_PRIVATE);
+        blocked.setText(pref.getString("blocked","")); fields.addView(blocked);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(mActivity,R.style.MobileAlertDialog)
+            .setTitle("Comment search & filters").setView(fields)
+            .setPositiveButton("Apply",(d,i)->{
+                mCommentSearch=search.getText().toString();
+                String rules=blocked.getText().toString();pref.edit().putString("blocked",rules).apply();
+                mListAdapter.setFilters(mCommentSearch,rules);
+                mList.scrollToPosition(0);
+            }).setNeutralButton("Clear search",(d,i)->{
+                mCommentSearch="";mListAdapter.setFilters("",pref.getString("blocked",""));
+            }).setNegativeButton("Cancel",null).show();
+    }
+
     private void showSortMenu() {
         if (mSortMenu != null || mNewest == null || mThreadParent != null || mPageTransition
                 || mListSwapping || mReleased) {
@@ -1598,6 +1627,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         mBack.setVisibility(View.VISIBLE);
         mBack.setEnabled(forward);
         mSort.setEnabled(!forward);
+        mLayout.findViewById(R.id.orvi_comment_search).setEnabled(!forward);
         out.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         in.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         mHairline.animate().cancel();
@@ -1693,6 +1723,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         mBack.setAlpha(0f);
         mSort.setAlpha(1f);
         mSort.setEnabled(true);
+        mLayout.findViewById(R.id.orvi_comment_search).setEnabled(true);
     }
 
     /** The list page's fades (sort switches). Linear, no delay - set every time, since a view's

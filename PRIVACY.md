@@ -4,7 +4,7 @@
 
 This Privacy Policy applies to **OrviTube**, an open-source YouTube client for
 Android phones (package ID `com.orvitube.guru`). OrviTube is an
-independent, unofficial fork of MeeTube (itself derived from NewTube and SmartTube). It is not affiliated with Google,
+independent, unofficial client derived from open-source projects; see [third-party notices](THIRD_PARTY_NOTICES.md) for upstream attribution. It is not affiliated with Google,
 YouTube, or SmartTube's developer.
 
 ## 1. Summary
@@ -67,8 +67,7 @@ avoid these checks by disabling automatic update checks in Settings.
 
 OrviTube does not profile you, does not use analytics or automated
 decision-making about you, and shows no ads. OrviTube is a free, non-commercial
-project: it includes optional links supporting the original MeeTube author and does not require payments and contains no in-app
-purchases.
+project and does not require payments or contain in-app purchases.
 
 ## 7. Your rights (GDPR / CCPA)
 

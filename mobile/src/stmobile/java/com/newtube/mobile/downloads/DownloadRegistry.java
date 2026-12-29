@@ -196,6 +196,16 @@ public final class DownloadRegistry {
         return next;
     }
 
+    /** Moves a queued item ahead of the other queued items without interrupting an active transfer. */
+    public synchronized boolean prioritize(DownloadItem item) {
+        if (item.state != DownloadItem.STATE_QUEUED || item.cancelRequested || !mItems.remove(item)) return false;
+        int index = 0;
+        while (index < mItems.size() && mItems.get(index).state != DownloadItem.STATE_QUEUED) index++;
+        mItems.add(index, item);
+        notifyChanged();
+        return true;
+    }
+
     @Nullable
     public synchronized DownloadItem nextQueued() {
         for (DownloadItem item : mItems) {

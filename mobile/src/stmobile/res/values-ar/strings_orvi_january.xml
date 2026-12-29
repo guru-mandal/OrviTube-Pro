@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_stats_title">إحصائيات الاستماع</string>
+    <string name="orvi_stats_total_time">إجمالي الوقت</string>
+    <string name="orvi_stats_total_plays">الأغاني المشغلة</string>
+    <string name="orvi_stats_clear">مسح الإحصائيات</string>
+    <string name="orvi_stats_share">مشاركة البطاقة</string>
+    <string name="orvi_clipboard_video_prompt">فتح فيديو YouTube المنسوخ؟</string>
+    <string name="orvi_clipboard_music_prompt">فتح رابط YouTube Music المنسوخ؟</string>
+    <string name="orvi_clipboard_open">فتح</string>
+    <string name="orvi_fullscreen_clock">ساعة ملء الشاشة</string>
+    <string name="orvi_pos_right">أعلى اليمين</string>
+    <string name="orvi_pos_left">أعلى اليسار</string>
+    <string name="orvi_dark_theme">المظهر الداكن</string>
+    <string name="orvi_clipboard_prompt">اقتراح روابط الحافظة</string>
+    <string name="orvi_clipboard_prompt_summary">عرض خيار لفتح روابط YouTube وYouTube Music المنسوخة عند العودة إلى التطبيق.</string>
+    <string name="orvi_incognito">الوضع الخفي</string>
+    <string name="orvi_incognito_on">الوضع الخفي مفعّل — تم إيقاف السجل والإحصائيات مؤقتاً</string>
+    <string name="orvi_incognito_off">تم إيقاف الوضع الخفي — تمت استعادة إعدادات السجل</string>
+</resources>

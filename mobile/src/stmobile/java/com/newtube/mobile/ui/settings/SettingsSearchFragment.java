@@ -98,6 +98,10 @@ public final class SettingsSearchFragment extends Fragment {
             hideKeyboard();
             requireActivity().getOnBackPressedDispatcher().onBackPressed();
         });
+        mInput.setOnLongClickListener(v -> {
+            showRecentSearches();
+            return true;
+        });
         mClear.setOnClickListener(v -> {
             mInput.setText("");
             mInput.requestFocus();
@@ -120,14 +124,7 @@ public final class SettingsSearchFragment extends Fragment {
             }
         });
         // Edge to edge, the window doesn't shrink for the keyboard: keep the last results above it.
-        int basePadding = mResults.getPaddingBottom();
-        ViewCompat.setOnApplyWindowInsetsListener(mResults, (list, insets) -> {
-            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(),
-                    basePadding + Math.max(ime.bottom, bars.bottom)); // under the gesture bar, clear of it
-            return insets;
-        });
+        com.newtube.mobile.ui.common.KeyboardRide.attachPadding(mResults);
 
         // Built each time the page is shown (the rows, and which exist, follow the current settings),
         // off the main thread; what was typed meanwhile is searched as soon as it lands.
@@ -162,6 +159,7 @@ public final class SettingsSearchFragment extends Fragment {
         mInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 hideKeyboard(); // the results are already there
+                if (mSearch != null && !mSearch.find(mQuery).isEmpty()) SettingsSearch.remember(requireContext(), mQuery);
                 return true;
             }
             return false;
@@ -212,7 +210,23 @@ public final class SettingsSearchFragment extends Fragment {
         }
     }
 
+    private void showRecentSearches() {
+        List<String> recent = SettingsSearch.recent(requireContext());
+        if (recent.isEmpty()) return;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.MobileAlertDialog)
+                .setTitle(R.string.orvi_recent_settings_searches)
+                .setItems(recent.toArray(new String[0]), (dialog, which) -> {
+                    mInput.setText(recent.get(which));
+                    mInput.setSelection(mInput.length());
+                    hideKeyboard();
+                })
+                .setNeutralButton(R.string.orvi_clear_settings_searches, (dialog, which) ->
+                        SettingsSearch.forgetAll(requireContext()))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
     private void open(@NonNull SettingsSearch.Entry entry) {
+        SettingsSearch.remember(requireContext(), mQuery);
         hideKeyboard();
         if (getActivity() instanceof MobileSettingsActivity) {
             ((MobileSettingsActivity) getActivity()).openResult(this, entry);

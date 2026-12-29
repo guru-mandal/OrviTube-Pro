@@ -160,6 +160,11 @@ public final class SettingsPages {
         rows.add(SettingsRow.page(R.drawable.ic_settings_customize, context.getString(R.string.mobile_settings_customize),
                 context.getString(R.string.mobile_settings_customize_summary), CUSTOMIZE)
                 .summary(() -> customizeSummary(context)));
+        rows.add(icon(R.drawable.ic_orvitune_appearance, SettingsRow.toggle(
+                context.getString(R.string.orvi_dark_theme),
+                null,
+                () -> !ThemeMode.isLight(context),
+                dark -> ThemeMode.set(context, dark ? ThemeMode.DARK : ThemeMode.LIGHT))));
         rows.add(SettingsRow.page(R.drawable.ic_settings_feeds, context.getString(R.string.mobile_settings_feeds),
                 context.getString(R.string.mobile_settings_feeds_summary), FEEDS));
         rows.add(SettingsRow.page(R.drawable.ic_settings_privacy, context.getString(R.string.mobile_settings_privacy),
@@ -194,6 +199,8 @@ public final class SettingsPages {
                 null, BATTERY).summary(() -> context.getString(BatterySaver.isManual(context)
                 ? R.string.mobile_settings_battery_manual_on : BatterySaver.mode(context) == BatterySaver.LIGHT
                 ? R.string.mobile_settings_battery_light : R.string.mobile_settings_battery_keep)));
+        rows.add(SettingsRow.action(R.drawable.ic_settings_battery, "Watch time & extras", null,
+                page -> { if (page.getActivity() != null) com.newtube.mobile.ui.common.JanuaryExtras.show(page.getActivity()); }));
         rows.add(SettingsRow.page(R.drawable.ic_settings_advanced, context.getString(R.string.mobile_settings_advanced),
                 context.getString(R.string.mobile_settings_advanced_summary), ADVANCED));
         rows.add(SettingsRow.page(R.drawable.ic_settings_about, context.getString(R.string.mobile_settings_about),

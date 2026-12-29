@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.settings;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -459,5 +460,42 @@ final class SettingsSearch {
         }
         map[0] = from;
         return out.toString();
+    }
+    private static final int MAX_RECENT = 5;
+    private static SharedPreferences prefs(Context context) { return context.getSharedPreferences("orvi_settings_search", Context.MODE_PRIVATE); }
+
+    static List<String> recent(@NonNull Context context) {
+        String saved = prefs(context).getString("recent", "");
+        return saved.isEmpty() || SearchData.instance(context).isSearchHistoryDisabled()
+                ? new ArrayList<>() : new ArrayList<>(Arrays.asList(saved.split("\n")));
+    }
+
+    static void remember(@NonNull Context context, @NonNull String query) {
+        if (!query.trim().isEmpty() && !SearchData.instance(context).isSearchHistoryDisabled()) {
+            save(context, withNewest(recent(context), query));
+        }
+    }
+
+    /** With the search history (Privacy: Clear search history, Don't keep search history). */
+    static void forgetAll(@NonNull Context context) {
+        save(context, Collections.emptyList());
+    }
+
+    private static void save(Context context, List<String> recent) {
+        prefs(context).edit().putString("recent", String.join("\n", recent)).apply();
+    }
+
+    /** {@code query} first (single line), the same words once, the oldest dropped. */
+    static List<String> withNewest(List<String> recent, String query) {
+        String clean = query.replaceAll("[\\r\\n]+", " ").trim();
+        List<String> result = new ArrayList<>();
+        if (!clean.isEmpty()) result.add(clean);
+        for (String old : recent) {
+            String item = old.replaceAll("[\\r\\n]+", " ").trim();
+            if (!item.isEmpty() && result.size() < MAX_RECENT && !normalize(item).equals(normalize(clean))) {
+                result.add(item);
+            }
+        }
+        return result;
     }
 }

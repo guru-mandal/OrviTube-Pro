@@ -85,6 +85,22 @@ public final class AppPages {
                 context.getString(R.string.setup_again_summary),
                 page -> page.startActivity(new android.content.Intent(page.requireContext(), MobileSetupActivity.class))));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_last_session),
+                context.getString(R.string.orvi_last_session_summary),
+                () -> com.newtube.mobile.ui.common.LastSession.enabled(context),
+                on -> com.newtube.mobile.ui.common.LastSession.setEnabled(context, on)));
+
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_resume_video),
+                context.getString(R.string.orvi_resume_video_summary),
+                () -> com.newtube.mobile.ui.common.LastSession.mediaEnabled(context),
+                on -> com.newtube.mobile.ui.common.LastSession.setMediaEnabled(context, on))
+                .enabledWhen(() -> com.newtube.mobile.ui.common.LastSession.enabled(context)));
+
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_clipboard_prompt),
+                context.getString(R.string.orvi_clipboard_prompt_summary),
+                () -> com.newtube.mobile.ui.common.ClipboardLinkPrompt.isEnabled(context),
+                on -> com.newtube.mobile.ui.common.ClipboardLinkPrompt.setEnabled(context, on)));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));
@@ -1173,6 +1189,20 @@ public final class AppPages {
     static SettingsPages.Page playerButtons(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         rows.add(ButtonsPreview.row(context)); // the player, edited in place
+        rows.add(SettingsRow.action("Player control presets","Minimal, Classic or Advanced", page -> {
+            android.app.Activity a=page.getActivity();
+            if(a==null)return;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(a,R.style.MobileAlertDialog)
+                .setTitle("Player controls").setItems(new String[]{"Minimal","Classic","Advanced"},(d,i)->{
+                    String[] optional={"mobile_player_cast","mobile_player_audio","mobile_player_subtitles","mobile_player_previous","mobile_player_next","mobile_player_orvitune"};
+                    for(String key:optional)com.newtube.mobile.ui.playback.WatchLook.setShown(a,key,i!=0);
+                    com.newtube.mobile.ui.playback.WatchLook.setClassic(a,i==1);
+                    com.newtube.mobile.ui.playback.WatchLook.setIconPills(a,i==2);
+                    com.newtube.mobile.ui.common.Glass.setAllBubbles(a,false,i!=0);
+                    com.newtube.mobile.ui.common.Glass.setPlayerButtons(a,i==2?com.newtube.mobile.ui.common.Glass.BUTTONS_FROSTED:com.newtube.mobile.ui.common.Glass.BUTTONS_SEE_THROUGH);
+                    android.widget.Toast.makeText(a,"Applied when the player is reopened",android.widget.Toast.LENGTH_SHORT).show();
+                }).setNegativeButton("Cancel",null).show();
+        }));
         // ORVITUBE(glass, minimal buttons): the discs under the player's, Shorts' and the mini player's
         // buttons - see-through (default) or a frost of the video; none is each page's Glass circles switch.
         rows.add(Tiles.of(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_player_buttons_look))
@@ -1353,10 +1383,11 @@ public final class AppPages {
 
         rows.add(BarEditor.row(context)); // ORVITUBE(bar editor): the bars as a stack to drag
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_tabs_bar_note)));
-        // ORVITUBE(bar reset): Home, Shorts, Search, Subs, You - Search in the bar, not on top.
+        // ORVITUBE(bar reset): Home, Shorts, Subs, Downloads, You - Search in the top bar.
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_tabs_reset),
                 context.getString(R.string.mobile_settings_tabs_reset_summary), page -> {
-                    NavTabs.setLayout(context, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS, 1, false);
+                    NavTabs.setLayout(context, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS,
+                            com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads.SECTION_ID, 1, true);
                     page.rebuild();
                 }));
         rows.add(startScreen(context)); // ORVITUBE(start screen): next to the bar it opens on
@@ -1588,6 +1619,7 @@ public final class AppPages {
                         context.getString(R.string.mobile_settings_watch_history_off_shown_desc), GeneralData.HISTORY_DISABLED_SHOWN)
                 .bind(generalData::getHistoryState, state -> {
                     generalData.setHistoryState(state);
+                    if (!generalData.isHistorySaved()) com.newtube.mobile.ui.common.LastSession.clearMedia(context);
                     MediaServiceManager.instance().enableHistory(state == GeneralData.HISTORY_AUTO || state == GeneralData.HISTORY_ENABLED);
                 }));
 
@@ -1601,8 +1633,11 @@ public final class AppPages {
                     context.getString(R.string.mobile_settings_clear_watch_history_summary),
                     page -> confirm(page, R.string.mobile_settings_clear_watch_history_confirm,
                             R.string.mobile_settings_clear_watch_history_body, R.string.mobile_settings_clear,
-                            () -> MediaServiceManager.instance().clearHistory(context, () ->
-                                    MobileSnackbar.show(context, R.string.mobile_settings_cleared)))));
+                            () -> {
+                                com.newtube.mobile.ui.common.LastSession.clearMedia(context);
+                                MediaServiceManager.instance().clearHistory(context, () ->
+                                        MobileSnackbar.show(context, R.string.mobile_settings_cleared));
+                            })));
         }
 
         rows.add(SettingsRow.divider());
@@ -1613,6 +1648,7 @@ public final class AppPages {
                 context.getString(R.string.mobile_settings_search_history_off_summary),
                 searchData::isSearchHistoryDisabled, off -> {
                     searchData.setSearchHistoryDisabled(off);
+                    if (off) SettingsSearch.forgetAll(context);
                     if (off) {
                         MediaServiceManager.instance().clearSearchHistory();
                     }
@@ -1624,6 +1660,7 @@ public final class AppPages {
                         R.string.mobile_settings_clear_search_history_body, R.string.mobile_settings_clear,
                         () -> {
                             MediaServiceManager.instance().clearSearchHistory();
+                            SettingsSearch.forgetAll(context);
                             MobileSnackbar.show(context, R.string.mobile_settings_cleared);
                         })));
 

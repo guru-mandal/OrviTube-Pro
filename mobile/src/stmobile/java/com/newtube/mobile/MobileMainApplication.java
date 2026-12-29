@@ -156,6 +156,12 @@ public class MobileMainApplication extends MainApplication {
         if (isPhoenixProcess()) {
             return;
         }
+        com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.sOnHistoryClear = c -> {
+            com.newtube.mobile.ui.common.LastSession.clearMedia(c);
+            com.newtube.mobile.ui.orvitune.OrviTuneStats.clear(c);
+            com.newtube.mobile.ui.common.JanuaryExtras.clearStats(c);
+            com.newtube.mobile.ui.common.PriorityFeatures.clearHistory(c);
+        };
         com.newtube.mobile.ui.settings.StoragePage.autoClear(this); // ORVITUBE(issue #474)
         // ORVITUNE(play mode): songs play by OrviTune's own mode; OrviTube's Autoplay is for videos.
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode.setOwnMode(video ->

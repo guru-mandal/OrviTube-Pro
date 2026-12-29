@@ -513,7 +513,10 @@ public class MediaServiceManager implements OnAccountChange {
         }
     }
 
+    public static java.util.function.Consumer<Context> sOnHistoryClear;
+
     public void clearHistory(Context context, Runnable onFinish) {
+        if (sOnHistoryClear != null) sOnHistoryClear.accept(context);
         mHistoryUpdates.clear();
         RxHelper.runAsyncUser(mContentService::clearHistory, onFinish);
         VideoStateService.instance(context).clear(); // even for the logged users this needed too

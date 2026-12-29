@@ -477,7 +477,7 @@
     <string name="mobile_settings_nav_reset">Reset navigation bar to default</string>
     <string name="mobile_settings_nav_reset_summary">The default OrviTube bar: style, size, spacing, glass, lens, glow, tab names and hiding</string>
     <string name="mobile_settings_tabs_reset">Reset bar to default</string>
-    <string name="mobile_settings_tabs_reset_summary">Home, Shorts, Search, Subs, You</string>
+    <string name="mobile_settings_tabs_reset_summary">Home, Shorts, Subs, Downloads, You (Search on top)</string>
     <!-- ORVITUBE(list layout, issue #82) -->
     <string name="mobile_settings_video_layout">Video layout</string>
     <string name="mobile_settings_video_layout_cards">Cards</string>
@@ -1042,8 +1042,8 @@
     <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
 
     <!-- issue #662 -->
-    <string name="mobile_settings_subs_posts">Community posts on Subscriptions</string>
-    <string name="mobile_settings_subs_posts_summary">Show your channels\' latest posts between the videos</string>
+    <string name="mobile_settings_subs_posts">Community posts on Home &amp; Subscriptions</string>
+    <string name="mobile_settings_subs_posts_summary">Show subscribed channels\' latest community posts between videos</string>
 
     <!-- issue #611 -->
     <string name="mobile_settings_search_glow_keep">Keep search glow on</string>

@@ -372,6 +372,33 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/mobile_you_channels"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="16dp"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:text="@string/mobile_home_your_channels"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="19sp" />
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:scrollbars="none">
+                        <LinearLayout
+                            android:id="@+id/mobile_you_channel_items"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="10dp" />
+                    </HorizontalScrollView>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/mobile_you_rows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -560,15 +587,25 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="2dp">
 
+                <ImageButton
+                    android:id="@+id/mobile_search_button"
+                    android:layout_width="40dp"
+                    android:layout_height="44dp"
+                    android:visibility="visible"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_search_button"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_mobile_search" />
+
                 <!-- Cast picker entry on the home feed, like the official app's top bar. Tinted with the
                      accent while a session is connected (MobileBrowseActivity.updateCastIconTint). -->
                 <ImageButton
                     android:id="@+id/mobile_cast_button"
-                    android:layout_width="44dp"
+                    android:layout_width="40dp"
                     android:layout_height="44dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/mobile_cast_button"
-                    android:padding="11dp"
+                    android:padding="9dp"
                     android:src="@drawable/ic_mobile_cast" />
 
                 <!-- ORVITUBE(issue #326): Notifications, when Settings > Customization turns it on. -->
@@ -578,12 +615,12 @@
 
                     <ImageButton
                         android:id="@+id/mobile_bell_button"
-                        android:layout_width="44dp"
+                        android:layout_width="40dp"
                         android:layout_height="44dp"
                         android:visibility="gone"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/mobile_settings_home_bell"
-                        android:padding="11dp"
+                        android:padding="9dp"
                         android:src="@drawable/ic_menu_bell" />
 
                     <!-- ORVITUBE(issue #541): new videos since the bell was last opened; the bell says it aloud. -->
@@ -593,7 +630,7 @@
                         android:layout_height="16dp"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="5dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
                         android:background="@drawable/bg_bell_badge"
                         android:gravity="center"
                         android:importantForAccessibility="no"
@@ -607,14 +644,13 @@
                 </FrameLayout>
 
                 <ImageButton
-                    android:id="@+id/mobile_search_button"
-                    android:layout_width="44dp"
+                    android:id="@+id/mobile_incognito_button"
+                    android:layout_width="40dp"
                     android:layout_height="44dp"
-                    android:visibility="gone"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/mobile_search_button"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_mobile_search" />
+                    android:contentDescription="@string/orvi_incognito"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_incognito" />
 
             </LinearLayout>
 
@@ -779,6 +815,128 @@
 
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- ORVITUBE(continue-popup): floating auto-hiding Continue watching banner shown only on Home. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_continue_popup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="10dp"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:glassCornerRadius="18dp"
+        app:glassTint="@color/orvitube_glass_tint"
+        app:layout_constraintBottom_toTopOf="@id/mobile_nav_glass"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="460dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="64dp"
+                    android:layout_height="40dp">
+
+                    <ImageView
+                        android:id="@+id/mobile_continue_thumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_orvi_home_resume"
+                        android:clipToOutline="true"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+
+                    <ProgressBar
+                        android:id="@+id/mobile_continue_progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:layout_gravity="bottom"
+                        android:max="100"
+                        android:progressBackgroundTint="#40FFFFFF"
+                        android:progressTint="@color/mobile_color_progress" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="10dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:maxLines="1"
+                        android:text="@string/mobile_home_continue"
+                        android:textColor="@color/mobile_color_progress"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/mobile_continue_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:maxLines="1"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/mobile_continue_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/mobile_continue_play"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_player_play"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_player_play"
+                    app:tint="@android:color/white" />
+
+                <ImageButton
+                    android:id="@+id/mobile_continue_close"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@android:string/cancel"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_sheet_close"
+                    app:tint="@color/mobile_color_on_surface_secondary" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/mobile_continue_timer_bar"
+                android:layout_width="match_parent"
+                android:layout_height="2.5dp"
+                android:background="@color/mobile_color_progress" />
+        </LinearLayout>
+    </com.newtube.mobile.ui.common.GlassView>
+
     <!-- ORVITUBE(glass): the bottom nav floats as a blurred glass capsule over the page (Glass.blur).
          The screen's content already stops above the system navigation bar (MobileActivity insets),
          so the 12dp margin is measured from there. -->
@@ -789,7 +947,8 @@
         android:layout_marginHorizontal="?attr/orvitubeNavSideMargin"
         android:layout_marginBottom="?attr/orvitubeNavBottomMargin"
         android:elevation="6dp"
-        android:padding="6dp"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="6dp"
         app:glassCornerRadius="?attr/orvitubeNavCorner"
         app:glassLiquid="?attr/orvitubeNavLiquid"
         app:glassTint="?attr/orvitubeNavTint"
@@ -805,7 +964,7 @@
             android:background="@android:color/transparent"
             app:elevation="0dp"
             app:itemBackground="?attr/orvitubeNavItemBackground"
-            app:itemIconSize="24dp"
+            app:itemIconSize="22dp"
             app:itemIconTint="@color/mobile_bottom_nav_item"
             app:itemRippleColor="@android:color/transparent"
             app:itemTextAppearanceActive="@style/MobileBottomNavText"

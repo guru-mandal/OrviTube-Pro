@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_stats_title">Dinleme istatistikleri</string>
+    <string name="orvi_stats_total_time">Toplam süre</string>
+    <string name="orvi_stats_total_plays">Çalınan şarkılar</string>
+    <string name="orvi_stats_clear">İstatistikleri temizle</string>
+    <string name="orvi_stats_share">Kartı paylaş</string>
+    <string name="orvi_clipboard_video_prompt">Kopyalanan YouTube videosu açılsın mı?</string>
+    <string name="orvi_clipboard_music_prompt">Kopyalanan YouTube Music bağlantısı açılsın mı?</string>
+    <string name="orvi_clipboard_open">Aç</string>
+    <string name="orvi_fullscreen_clock">Tam ekran saati</string>
+    <string name="orvi_pos_right">Sağ üst</string>
+    <string name="orvi_pos_left">Sol üst</string>
+    <string name="orvi_dark_theme">Koyu tema</string>
+    <string name="orvi_clipboard_prompt">Pano bağlantı istemi</string>
+    <string name="orvi_clipboard_prompt_summary">Uygulamaya dönünce kopyalanan YouTube ve YouTube Music bağlantılarını açmayı öner.</string>
+    <string name="orvi_incognito">Gizli mod</string>
+    <string name="orvi_incognito_on">Gizli mod açık — geçmiş ve istatistikler duraklatıldı</string>
+    <string name="orvi_incognito_off">Gizli mod kapalı — geçmiş ayarları geri yüklendi</string>
+</resources>

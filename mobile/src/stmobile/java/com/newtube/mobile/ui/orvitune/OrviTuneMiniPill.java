@@ -52,6 +52,7 @@ final class OrviTuneMiniPill {
     private final int mListPad;
     private final int mDp;
     private final ProgressRing mRing;
+    private final ProgressRing mArtProgress;
     private Boolean mShownPlaying;
     @Nullable
     private android.animation.ValueAnimator mMorph;
@@ -65,6 +66,7 @@ final class OrviTuneMiniPill {
             // Live: a full ring, as the player's bar (its window grows each refresh: a ring crept and snapped back).
             float level = player.isCurrentMediaItemLive() ? 1f : duration > 0 ? player.getCurrentPosition() / (float) duration : 0f;
             mRing.setLevel(level, player.getPlayWhenReady());
+            mArtProgress.setLevel(level, false);
             mPill.postDelayed(this, 250);
         }
     };
@@ -148,6 +150,8 @@ final class OrviTuneMiniPill {
         holder.addView(mArtVideo, new android.widget.FrameLayout.LayoutParams(-1, -1));
         holder.setOutlineProvider(mArt.getOutlineProvider());
         holder.setClipToOutline(true);
+        mArtProgress = new ProgressRing(mDp, androidx.core.content.ContextCompat.getColor(activity, R.color.mobile_color_on_surface));
+        holder.setForeground(mArtProgress);
         row.addView(holder, at, params);
 
         mSwipe = new SwipeSkip(((ViewGroup) mPill).getChildAt(0));
@@ -620,6 +624,7 @@ final class OrviTuneMiniPill {
                 fill(OrviTune.resumeVideo(saved), false);
                 long duration = saved.optLong("dur");
                 mRing.setLevel(duration > 0 ? saved.optLong("pos") / (float) duration : 0f, false);
+                mArtProgress.setLevel(duration > 0 ? saved.optLong("pos") / (float) duration : 0f, false);
                 if (mPill.getVisibility() != View.VISIBLE) {
                     mPill.setTranslationX(0f);
                     mPill.setVisibility(View.VISIBLE);

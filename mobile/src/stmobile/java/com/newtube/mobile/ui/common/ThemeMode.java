@@ -71,7 +71,12 @@ public final class ThemeMode {
             prefs.edit().putInt(KEY_MODE, initial).apply();
             NetPath.log("theme default mode=" + name(initial) + " existing=" + (existingInstall ? "y" : "n"));
         }
-        sMode = sanitize(prefs.getInt(KEY_MODE, SYSTEM));
+        sMode = prefs.getBoolean("scheduled", false) ? scheduledMode() : sanitize(prefs.getInt(KEY_MODE, SYSTEM));
+        app.registerReceiver(new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context context, android.content.Intent intent) {
+                if (isScheduled(context)) apply(context, scheduledMode());
+            }
+        }, scheduleFilter());
         MotherActivity.setNightModeSource(context -> forcedNight(sMode));
         applyProcessWide(app, sMode);
     }
@@ -99,13 +104,37 @@ public final class ThemeMode {
 
     /** The Theme setting's choice: saved, applied, and every open screen brought over to it. */
     public static void set(@NonNull Context context, int mode) {
-        mode = sanitize(mode);
+        prefs(context).edit().putBoolean("scheduled", false).putInt(KEY_MODE, sanitize(mode)).apply();
+        apply(context, sanitize(mode));
+    }
+
+    public static boolean isScheduled(Context context) {
+        return prefs(context).getBoolean("scheduled", false);
+    }
+
+    public static void setScheduled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean("scheduled", enabled).apply();
+        apply(context, enabled ? scheduledMode() : sanitize(prefs(context).getInt(KEY_MODE, SYSTEM)));
+    }
+
+    private static int scheduledMode() {
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return hour >= 6 && hour < 19 ? LIGHT : DARK;
+    }
+
+    private static android.content.IntentFilter scheduleFilter() {
+        android.content.IntentFilter f = new android.content.IntentFilter(android.content.Intent.ACTION_TIME_TICK);
+        f.addAction(android.content.Intent.ACTION_TIME_CHANGED);
+        f.addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED);
+        return f;
+    }
+
+    private static void apply(Context context, int mode) {
         if (mode == sMode) {
             return;
         }
         sMode = mode;
         Context app = context.getApplicationContext();
-        prefs(app).edit().putInt(KEY_MODE, mode).apply();
         NetPath.log("theme set mode=" + name(mode));
         applyProcessWide(app, mode);
         for (MobileActivity screen : liveScreens()) {

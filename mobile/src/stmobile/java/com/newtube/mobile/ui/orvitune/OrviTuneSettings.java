@@ -388,6 +388,9 @@ final class OrviTuneSettings {
         tip(card, R.drawable.ic_orvitune_history, getString(R.string.orvitune_history_sync),
                 getString(R.string.orvitune_history_sync_summary), OrviTune.historySync(mActivity), false,
                 v -> OrviTune.setHistorySync(mActivity, !OrviTune.historySync(mActivity)));
+        card.addView(divider());
+        row(card, R.drawable.ic_orvitune_history, getString(R.string.orvi_stats_title),
+                OrviTuneStats.summary(mActivity), null, true, v -> OrviTuneStats.show(mActivity));
     }
 
     /** The library on this phone (no account): out to a file and back. */
@@ -1033,6 +1036,14 @@ final class OrviTuneSettings {
     private void customizePlayer() {
         header(R.string.orvitune_player_style);
         playerStyle();
+        header(R.string.orvi_seek_glow);
+        android.graphics.drawable.Drawable[] glow = new android.graphics.drawable.Drawable[3];
+        for (int i = 0; i < glow.length; i++) {
+            glow[i] = com.newtube.mobile.ui.playback.OrviTuneSeekTail.picture(
+                    mActivity.getResources().getDisplayMetrics().density, i);
+        }
+        tiles(new int[] {R.string.orvi_seek_glow_off, R.string.orvi_seek_glow_song, R.string.orvi_seek_glow_blue},
+                glow, 112, 64, OrviTune.seekGlow(mActivity), kind -> OrviTune.setSeekGlow(mActivity, kind));
         header(R.string.orvitune_cust_player_shows);
         LinearLayout card = card();
         pictured(Tiles.MT_BEST_PART, row(card, 0, getString(R.string.orvitune_best_part_pill), getString(R.string.orvitune_best_part_pill_summary),
