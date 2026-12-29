@@ -106,7 +106,9 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         List<Integer> middle = new ArrayList<>();
         middle.add(NavTabs.get(context, NavTabs.FIRST));
         middle.add(NavTabs.get(context, NavTabs.SECOND));
-        if (!onTop) {
+        if (onTop) {
+            middle.add(NavTabs.get(context, NavTabs.THIRD));
+        } else {
             middle.add(Math.max(0, Math.min(2, NavTabs.searchPosition(context))), SEARCH);
         }
         mItems.add(TOP_HEADER);
@@ -199,12 +201,13 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         Context c = mContext;
         int first = NavTabs.get(c, NavTabs.FIRST);
         int second = NavTabs.get(c, NavTabs.SECOND);
+        int third = NavTabs.get(c, NavTabs.THIRD);
         int searchPosition = NavTabs.searchPosition(c);
         if (mItems.get(position) == SEARCH) {
             mPage.onRowClicked(SettingsRow.<Boolean>choice(c.getString(R.string.mobile_settings_search_place))
                     .option(c.getString(R.string.mobile_settings_search_place_bottom), false)
                     .option(c.getString(R.string.mobile_settings_search_place_top), true)
-                    .bind(() -> NavTabs.searchOnTop(c), onTop -> NavTabs.setLayout(c, first, second, searchPosition, onTop)));
+                    .bind(() -> NavTabs.searchOnTop(c), onTop -> NavTabs.setLayout(c, first, second, third, searchPosition, onTop)));
             return;
         }
         if (mItems.get(position) == MediaGroup.TYPE_HOME) {
@@ -266,7 +269,11 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 tabs.add(mItems.get(i));
             }
         }
-        NavTabs.setLayout(mContext, tabs.get(0), tabs.get(1), searchPosition, onTop);
+        int third = tabs.size() > 2 ? tabs.get(2) : NavTabs.get(mContext, NavTabs.THIRD);
+        if (tabs.size() <= 2 && third != NavTabs.NONE && tabs.contains(third)) {
+            third = NavTabs.NONE;
+        }
+        NavTabs.setLayout(mContext, tabs.get(0), tabs.get(1), third, searchPosition, onTop);
         // A tab on the bar is switched on (#54): one turned off under You used to vanish from the bar too.
         for (int tab : tabs) {
             if (tab != NavTabs.NONE) {

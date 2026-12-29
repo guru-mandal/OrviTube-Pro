@@ -1383,10 +1383,11 @@ public final class AppPages {
 
         rows.add(BarEditor.row(context)); // ORVITUBE(bar editor): the bars as a stack to drag
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_tabs_bar_note)));
-        // ORVITUBE(bar reset): Home, Shorts, Search, Subs, You - Search in the bar, not on top.
+        // ORVITUBE(bar reset): Home, Shorts, Subs, Downloads, You - Search in the top bar.
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_tabs_reset),
                 context.getString(R.string.mobile_settings_tabs_reset_summary), page -> {
-                    NavTabs.setLayout(context, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS, 1, false);
+                    NavTabs.setLayout(context, MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS,
+                            com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads.SECTION_ID, 1, true);
                     page.rebuild();
                 }));
         rows.add(startScreen(context)); // ORVITUBE(start screen): next to the bar it opens on

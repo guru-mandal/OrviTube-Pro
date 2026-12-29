@@ -707,14 +707,15 @@ public class MobileBrowseActivity extends MobileActivity
         if (isHomeChip(mCurrentSectionId) && mHomeChip == null) {
             rememberSeenHome();
         }
-        if (mCurrentSectionId == MediaGroup.TYPE_SUBSCRIPTIONS) {
-            // New subscriptions show up in the strip too: asked again, the channels shown staying
-            // until it answers (issue #384: dropping them crashed with a channel picked).
+        if (mCurrentSectionId == MediaGroup.TYPE_SUBSCRIPTIONS || isHomeAll()) {
+            // New subscriptions show up in the strip / Home community posts too.
             com.liskovsoft.sharedutils.rx.RxHelper.disposeActions(mSubsChannelsAction);
-            mRssShortsAt = -10 * 60_000; // the channels' answer asks RSS again for new Shorts
             mPostsAt = -POSTS_EVERY_MS;
-            mShortTiles.clear();
-            mShortRows.clear();
+            if (mCurrentSectionId == MediaGroup.TYPE_SUBSCRIPTIONS) {
+                mRssShortsAt = -10 * 60_000; // the channels' answer asks RSS again for new Shorts
+                mShortTiles.clear();
+                mShortRows.clear();
+            }
             loadSubsChannels();
         }
         if (mHomeChip != null) {
@@ -3885,7 +3886,15 @@ public class MobileBrowseActivity extends MobileActivity
             return FeedPosts.mix(shown, mPosts, com.newtube.mobile.ui.common.NewUploads.dates(),
                     com.liskovsoft.sharedutils.rx.RxHelper.isAnyActionRunning(mRssShortsAction));
         }
+        if (isHomeAll() && filter == ShortsSegment.ALL && mPostsShown) {
+            return FeedPosts.mix(shown, mPosts, java.util.Collections.emptyMap(), false);
+        }
         return shown;
+    }
+
+    private boolean isHomeAll() {
+        return mCurrentSectionId == MediaGroup.TYPE_HOME && mHomeChip == null
+                && mSubsChannel == null && !mYouShowing && !mRowsShown;
     }
 
     /**
@@ -4443,11 +4452,13 @@ public class MobileBrowseActivity extends MobileActivity
                 loadRssShorts();
                 loadPosts();
             }
+        } else if (isHomeAll()) {
+            loadPosts();
         }
     }
 
     /**
-     * Issue #662: the latest community posts of the subscribed channels, if Settings has them on.
+     * Issue #662: the latest community posts of the subscribed channels on Home and Subscriptions.
      */
     private void loadPosts() {
         mPostsShown = com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this);
@@ -4471,7 +4482,7 @@ public class MobileBrowseActivity extends MobileActivity
                         .getLatestPostsObserve(ids),
                 page -> runOnUiThread(() -> {
                     mPosts = FeedPosts.cards(page.posts);
-                    if (isAllSubs() && !isDestroyed()) {
+                    if ((isAllSubs() || isHomeAll()) && !isDestroyed()) {
                         submitGrid();
                     }
                 }),
@@ -5246,8 +5257,11 @@ public class MobileBrowseActivity extends MobileActivity
 
         List<BrowseSection> chosen = new ArrayList<>();
 
-        int[] ids = {NavTabs.showHome(this) ? MediaGroup.TYPE_HOME : NavTabs.NONE, // ORVITUBE(issue #213)
-                NavTabs.get(this, NavTabs.FIRST), NavTabs.get(this, NavTabs.SECOND)};
+        int[] ids = NavTabs.searchOnTop(this)
+                ? new int[] {NavTabs.showHome(this) ? MediaGroup.TYPE_HOME : NavTabs.NONE,
+                        NavTabs.get(this, NavTabs.FIRST), NavTabs.get(this, NavTabs.SECOND), NavTabs.get(this, NavTabs.THIRD)}
+                : new int[] {NavTabs.showHome(this) ? MediaGroup.TYPE_HOME : NavTabs.NONE, // ORVITUBE(issue #213)
+                        NavTabs.get(this, NavTabs.FIRST), NavTabs.get(this, NavTabs.SECOND)};
         for (int id : ids) {
             BrowseSection match = id == NavTabs.NONE ? null : findPreferredSection(enabledSections, chosen, id,
                     id == MediaGroup.TYPE_HOME ? R.string.header_home : 0);
@@ -5331,8 +5345,11 @@ public class MobileBrowseActivity extends MobileActivity
                 + (unseen == 0 ? "" : ", " + getResources().getQuantityString(R.plurals.mobile_new_uploads_summary, unseen, unseen)));
         ((View) mCastButton.getParent().getParent()).setVisibility(castShown || bellShown || searchOnTop ? View.VISIBLE : View.GONE);
         updateStrip();
-        if (isAllSubs() && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
+        if ((isAllSubs() || isHomeAll()) && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
             submitGrid(); // issue #662: switched in Settings
+        }
+        if (isHomeAll() && com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this) && mSubsChannels == null) {
+            loadSubsChannels();
         }
         if (mYouShowing && mYouHistoryAdapter != null) {
             loadYouHistory(); // back from a video: it pops into the History row
@@ -6346,6 +6363,15 @@ public class MobileBrowseActivity extends MobileActivity
         if (isAllSubs()) {
             loadRssShorts();
             loadPosts();
+        } else if (isHomeAll()) {
+            mPostsShown = com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this);
+            if (mPostsShown && !mCurrentVideos.isEmpty()) {
+                if (mSubsChannels == null) {
+                    loadSubsChannels();
+                } else {
+                    loadPosts();
+                }
+            }
         }
         List<Video> list = segmented(mCurrentVideos);
         // ORVITUBE(issue #309): Shorts on Subscriptions hid every loaded card, and with nothing to
