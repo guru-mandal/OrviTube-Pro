@@ -92,8 +92,12 @@ public final class WebSignInState {
         WebSession.setAuthUser(selectedSlot(context));
     }
 
+    /** Sign-ins finished since the app started: tells one that went through from one backed out of. */
+    public static int sSignIns;
+
     /** Adds (or renames) the account in that slot and makes it the one that speaks. */
     static void signedIn(Context context, int slot, String name, String photo) {
+        sSignIns++;
         com.newtube.mobile.ui.common.LastSession.clear(context);
         save(context, slot, name, photo);
         select(context, slot);

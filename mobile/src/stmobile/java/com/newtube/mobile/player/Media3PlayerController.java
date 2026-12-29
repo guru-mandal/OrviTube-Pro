@@ -581,7 +581,7 @@ public class Media3PlayerController implements Player.Listener {
 
     public void openHlsUrl(String hlsPlaylistUrl) {
         mReadinessAnswer = null;
-        openMediaSource(mMediaSourceFactory.fromHlsPlaylist(hlsPlaylistUrl), "hls");
+        openMediaSource(mMediaSourceFactory.fromHlsPlaylist(hlsPlaylistUrl, null, pickedVoice()), "hls");
     }
 
     public void openUrlList(List<String> urlList) {
@@ -618,7 +618,12 @@ public class Media3PlayerController implements Player.Listener {
     public void openHlsVod(MediaItemFormatInfo formatInfo) {
         mReadinessAnswer = formatInfo;
         openMediaSource(mMediaSourceFactory.fromHlsPlaylist(formatInfo.getHlsManifestUrl(),
-                ReadinessGate.forAnswer(formatInfo)), "hls-vod");
+                ReadinessGate.forAnswer(formatInfo), pickedVoice()), "hls-vod");
+    }
+
+    @Nullable
+    private String pickedVoice() {
+        return mTrackAdapter != null ? mTrackAdapter.pickedAudioLanguage() : null;
     }
 
     /** NEWTUBE(readiness): the answer's progressive formats, behind its readiness gate. */
@@ -1607,10 +1612,15 @@ public class Media3PlayerController implements Player.Listener {
     }
 
     public static boolean isHdrDisplay(android.content.Context context) {
+        android.view.Display display = defaultDisplay(context);
+        return android.os.Build.VERSION.SDK_INT >= 26 && display != null && display.isHdr();
+    }
+
+    @Nullable
+    static android.view.Display defaultDisplay(android.content.Context context) {
         android.hardware.display.DisplayManager displays = (android.hardware.display.DisplayManager)
                 context.getSystemService(android.content.Context.DISPLAY_SERVICE);
-        android.view.Display display = displays != null ? displays.getDisplay(android.view.Display.DEFAULT_DISPLAY) : null;
-        return android.os.Build.VERSION.SDK_INT >= 26 && display != null && display.isHdr();
+        return displays != null ? displays.getDisplay(android.view.Display.DEFAULT_DISPLAY) : null;
     }
 
     /**

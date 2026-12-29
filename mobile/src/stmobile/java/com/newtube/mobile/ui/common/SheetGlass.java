@@ -294,9 +294,18 @@ public final class SheetGlass {
         }
         View decor = page != null ? page.peekDecorView() : null;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || decor == null) {
+            solid(target, cover, cornerPx, tint);
             return;
         }
         new Feed(target, page, decor, cover, cornerPx, live, tint, style == STYLE_MIST).copy();
+    }
+
+    /** The sheet's surface with nothing blurred behind it: its tint composited opaque over the theme surface. */
+    private static void solid(View target, View cover, float cornerPx, int tint) {
+        int raw = tint != 0 ? tint : ContextCompat.getColor(target.getContext(), R.color.orvitube_sheet_glass);
+        int bg = ThemeMode.isLight(target.getContext()) ? 0xFFFFFFFF : 0xFF121212;
+        int solid = androidx.core.graphics.ColorUtils.compositeColors(raw, bg);
+        target.setBackground(new Backdrop(target, cover, cornerPx, false, solid, false));
     }
 
     /**
@@ -368,6 +377,7 @@ public final class SheetGlass {
             int pageW = mDecor.getWidth();
             int pageH = mDecor.getHeight();
             if (pageW == 0 || pageH == 0) {
+                if (mBackdrop == null) solid(mTarget, mCover, mCorner, mTint);
                 return;
             }
             int w = Math.max(1, pageW / SCALE);
@@ -392,7 +402,8 @@ public final class SheetGlass {
                     mMain.post(() -> show(copied ? page : null, origin, pageW, pageH));
                 }, worker());
             } catch (IllegalArgumentException e) {
-                // The page's window has no surface (already gone): keep what the sheet shows.
+                // The page's window has no surface (already gone): keep what the sheet shows, if anything.
+                if (mBackdrop == null) solid(mTarget, mCover, mCorner, mTint);
             }
         }
 
@@ -426,6 +437,8 @@ public final class SheetGlass {
                 } else {
                     mBackdrop.setPage(page, origin, pageW, pageH);
                 }
+            } else if (mBackdrop == null) {
+                solid(mTarget, mCover, mCorner, mTint); // copy failed: avoid a transparent menu over page text
             }
             if (mLive) {
                 mMain.postDelayed(this::copy, LIVE_FRAME_MS);

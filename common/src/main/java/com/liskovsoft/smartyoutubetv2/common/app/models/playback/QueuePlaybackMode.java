@@ -92,6 +92,15 @@ public final class QueuePlaybackMode {
         return own >= 0 ? own : storedMode;
     }
 
+    /**
+     * The next video is a random one of its list: this queue's shuffle, or the
+     * Shuffle picked in the player's menu or Settings. Never a song's own mode, that is OrviTune's.
+     */
+    public static boolean isShuffling(Video video, int storedMode) {
+        return coversQueueOf(video) || (storedMode == PlayerConstants.PLAYBACK_MODE_SHUFFLE
+                && (sOwnMode == null || sOwnMode.modeFor(video) < 0));
+    }
+
     /** ORVITUNE(play mode): a mode of its own for some videos (a song: OrviTune's), or -1 for the stored one. */
     public interface OwnMode {
         int modeFor(Video video);

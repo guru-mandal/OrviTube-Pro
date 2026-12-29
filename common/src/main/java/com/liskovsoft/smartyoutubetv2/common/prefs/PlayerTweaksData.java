@@ -798,7 +798,7 @@ public class PlayerTweaksData implements ProfileChangeListener {
     }
 
     private void persistData() {
-        Utils.postDelayed(mPersistDataInt, 10_000);
+        Utils.saveSoon(mPersistDataInt);
     }
 
     private void persistDataInt() {

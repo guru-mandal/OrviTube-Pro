@@ -608,6 +608,7 @@ public abstract class MobileActivity extends MotherActivity {
         super.onPause();
 
         ViewManager.unsetForegroundActivity(this);
+        Utils.flushSaves(); // ORVITUBE(issue #769): the app may be swiped away next
     }
 
     @Override
