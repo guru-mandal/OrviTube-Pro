@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_music_lock">موسيقى — قفل اللمس</string>
+    <string name="orvi_music_unlock">فتح القفل</string>
+    <string name="orvi_music_slide_unlock">اسحب لفتح القفل</string>
+    <string name="orvi_stats_title">إحصائيات الاستماع</string>
+    <string name="orvi_stats_total_time">إجمالي الوقت</string>
+    <string name="orvi_stats_total_plays">الأغاني المشغلة</string>
+    <string name="orvi_stats_clear">مسح الإحصائيات</string>
+    <string name="orvi_stats_share">مشاركة البطاقة</string>
+    <string name="orvi_lock_font">خط قفل اللمس</string>
+    <string name="orvi_clipboard_video_prompt">فتح فيديو YouTube المنسوخ؟</string>
+    <string name="orvi_clipboard_music_prompt">فتح رابط YouTube Music المنسوخ؟</string>
+    <string name="orvi_clipboard_open">فتح</string>
+    <string name="orvi_fullscreen_clock">ساعة ملء الشاشة</string>
+    <string name="orvi_pos_right">أعلى اليمين</string>
+    <string name="orvi_pos_left">أعلى اليسار</string>
+</resources>

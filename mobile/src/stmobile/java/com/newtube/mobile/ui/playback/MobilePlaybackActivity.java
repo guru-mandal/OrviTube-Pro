@@ -7562,11 +7562,38 @@ public class MobilePlaybackActivity extends MobileActivity
         context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).edit().putBoolean("fullscreen_clock", on).apply();
     }
 
+    public static boolean fullscreenClockLeft(Context context) {
+        return context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).getBoolean("fullscreen_clock_left", false);
+    }
+
+    public static void setFullscreenClockLeft(Context context, boolean left) {
+        context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).edit().putBoolean("fullscreen_clock_left", left).apply();
+    }
+
+    public static int fullscreenClockOpacity(Context context) {
+        int val = context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).getInt("fullscreen_clock_opacity", 80);
+        return Math.max(40, Math.min(100, val));
+    }
+
+    public static void setFullscreenClockOpacity(Context context, int percent) {
+        int clamped = Math.max(40, Math.min(100, percent));
+        context.getSharedPreferences("orvitube_app", Context.MODE_PRIVATE).edit().putInt("fullscreen_clock_opacity", clamped).apply();
+    }
+
     private void updateFullscreenClock() {
         View clock = findViewById(R.id.orvi_fullscreen_clock);
         if (clock == null) return;
         boolean show = fullscreenClock(this) && !mIsStopped && !mControlsVisible && !mIsInPip
                 && !mPipEnterPending && !isShortsMode() && !orviTuneSong() && (isLandscape() || mPortraitFull);
+        if (clock.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) clock.getLayoutParams();
+            int gravity = android.view.Gravity.TOP | (fullscreenClockLeft(this) ? android.view.Gravity.START : android.view.Gravity.END);
+            if (lp.gravity != gravity) {
+                lp.gravity = gravity;
+                clock.setLayoutParams(lp);
+            }
+        }
+        clock.setAlpha(fullscreenClockOpacity(this) / 100f);
         clock.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 

@@ -33,4 +33,17 @@
     <string name="orvi_stats_plays_fmt">%1$d plays</string>
     <string name="orvi_stats_clear">Clear stats</string>
     <string name="orvi_stats_cleared">Listening stats cleared</string>
+    <string name="orvi_stats_share">Share stats card</string>
+    <string name="orvi_stats_share_failed">Could not share stats card</string>
+    <string name="orvi_lock_font">Touch lock font</string>
+    <string name="orvi_sleep_minutes">%1$d min</string>
+    <string name="orvi_sleep_timer_set">Sleep timer set: %1$s</string>
+    <string name="orvi_sleep_timer_off">Sleep timer turned off</string>
+    <string name="orvi_clipboard_video_prompt">Open copied YouTube video?</string>
+    <string name="orvi_clipboard_music_prompt">Open copied YouTube Music link?</string>
+    <string name="orvi_clipboard_open">Open</string>
+    <string name="orvi_fullscreen_clock_pos">Fullscreen clock position</string>
+    <string name="orvi_fullscreen_clock_opacity">Fullscreen clock opacity</string>
+    <string name="orvi_pos_right">Top right</string>
+    <string name="orvi_pos_left">Top left</string>
 </resources>

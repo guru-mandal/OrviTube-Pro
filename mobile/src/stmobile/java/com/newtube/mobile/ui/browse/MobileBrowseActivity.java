@@ -5239,6 +5239,7 @@ public class MobileBrowseActivity extends MobileActivity
         mOfflineWatch.start();
         com.newtube.mobile.downloads.DownloadRegistry.saveMissingSponsorBlock(this); // ORVITUBE(issue #366)
         syncOrviTuneHint(); // ORVITUNE
+        com.newtube.mobile.ui.common.ClipboardLinkPrompt.check(this);
         syncHomeEffect();
         if (mAdapter != null && isHomeChip(mCurrentSectionId)
                 && !java.util.Objects.equals(homeKeywordRaw(), mHomeKeywordRaw)) {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_music_lock">Müzik dokunma kilidi</string>
+    <string name="orvi_music_unlock">Kilidi aç</string>
+    <string name="orvi_music_slide_unlock">Açmak için kaydırın</string>
+    <string name="orvi_stats_title">Dinleme istatistikleri</string>
+    <string name="orvi_stats_total_time">Toplam süre</string>
+    <string name="orvi_stats_total_plays">Çalınan şarkılar</string>
+    <string name="orvi_stats_clear">İstatistikleri temizle</string>
+    <string name="orvi_stats_share">Kartı paylaş</string>
+    <string name="orvi_lock_font">Kilit ekranı yazı tipi</string>
+    <string name="orvi_clipboard_video_prompt">Kopyalanan YouTube videosu açılsın mı?</string>
+    <string name="orvi_clipboard_music_prompt">Kopyalanan YouTube Music bağlantısı açılsın mı?</string>
+    <string name="orvi_clipboard_open">Aç</string>
+    <string name="orvi_fullscreen_clock">Tam ekran saati</string>
+    <string name="orvi_pos_right">Sağ üst</string>
+    <string name="orvi_pos_left">Sol üst</string>
+</resources>

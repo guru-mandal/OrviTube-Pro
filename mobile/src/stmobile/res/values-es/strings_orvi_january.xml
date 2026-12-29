@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_recent_settings_searches">Búsquedas recientes</string>
+    <string name="orvi_clear_settings_searches">Borrar búsquedas recientes</string>
+    <string name="orvi_seek_glow">Brillo de la barra</string>
+    <string name="orvi_seek_glow_off">Desactivado</string>
+    <string name="orvi_seek_glow_song">Color de la canción</string>
+    <string name="orvi_seek_glow_blue">Azul Orvi</string>
+    <string name="orvi_music_lock">Bloqueo táctil de música</string>
+    <string name="orvi_music_unlock">Desbloquear</string>
+    <string name="orvi_music_slide_unlock">Desliza para desbloquear</string>
+    <string name="orvi_music_play">Reproducir</string>
+    <string name="orvi_music_pause">Pausar</string>
+    <string name="orvi_music_prev">Canción anterior</string>
+    <string name="orvi_music_next">Siguiente canción</string>
+    <string name="orvi_stats_title">Estadísticas de escucha</string>
+    <string name="orvi_stats_summary">Solo en el dispositivo: canciones, artistas y tiempo total.</string>
+    <string name="orvi_stats_total_time">Tiempo total</string>
+    <string name="orvi_stats_total_plays">Canciones reproducidas</string>
+    <string name="orvi_stats_top_songs">Canciones principales</string>
+    <string name="orvi_stats_top_artists">Artistas principales</string>
+    <string name="orvi_stats_clear">Borrar estadísticas</string>
+    <string name="orvi_stats_cleared">Estadísticas borradas</string>
+    <string name="orvi_stats_share">Compartir tarjeta</string>
+    <string name="orvi_lock_font">Fuente del bloqueo táctil</string>
+    <string name="orvi_clipboard_video_prompt">¿Abrir el video de YouTube copiado?</string>
+    <string name="orvi_clipboard_music_prompt">¿Abrir el enlace de YouTube Music copiado?</string>
+    <string name="orvi_clipboard_open">Abrir</string>
+    <string name="orvi_fullscreen_clock">Reloj en pantalla completa</string>
+    <string name="orvi_fullscreen_clock_pos">Posición del reloj</string>
+    <string name="orvi_fullscreen_clock_opacity">Opacidad del reloj</string>
+    <string name="orvi_pos_right">Arriba derecha</string>
+    <string name="orvi_pos_left">Arriba izquierda</string>
+</resources>

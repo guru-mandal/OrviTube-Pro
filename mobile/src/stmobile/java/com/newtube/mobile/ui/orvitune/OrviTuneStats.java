@@ -262,14 +262,31 @@ public final class OrviTuneStats {
         }
 
         if (totalPlays > 0 || totalMs > 0L) {
+            Button shareBtn = new Button(activity);
+            shareBtn.setText(R.string.orvi_stats_share);
+            shareBtn.setTypeface(medium);
+            shareBtn.setAllCaps(false);
+            shareBtn.setTextColor(0xFF0C1420);
+            GradientDrawable shareBg = new GradientDrawable();
+            shareBg.setCornerRadius(dp(activity, 99));
+            shareBg.setColor(0xFFBBD8EB);
+            shareBtn.setBackground(shareBg);
+            final List<Entry> shareSongs = songs;
+            final List<Entry> shareArtists = artists;
+            shareBtn.setOnClickListener(v -> shareCard(activity, totalMs, totalPlays, shareSongs, shareArtists, bold, medium, regular));
+            LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(-1, dp(activity, 46));
+            shareLp.topMargin = dp(activity, 22);
+            root.addView(shareBtn, shareLp);
+
             Button clearBtn = new Button(activity);
             clearBtn.setText(R.string.orvi_stats_clear);
             clearBtn.setTypeface(medium);
             clearBtn.setAllCaps(false);
-            clearBtn.setTextColor(0xFF0C1420);
+            clearBtn.setTextColor(0xFFEAF1F8);
             GradientDrawable btnBg = new GradientDrawable();
             btnBg.setCornerRadius(dp(activity, 99));
-            btnBg.setColor(0xFFBBD8EB);
+            btnBg.setColor(0x18FFFFFF);
+            btnBg.setStroke(Math.max(1, dp(activity, 1)), 0x26FFFFFF);
             clearBtn.setBackground(btnBg);
             clearBtn.setOnClickListener(v -> {
                 clear(activity);
@@ -277,13 +294,109 @@ public final class OrviTuneStats {
                 sheet.dismiss();
             });
             LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, dp(activity, 46));
-            btnLp.topMargin = dp(activity, 22);
+            btnLp.topMargin = dp(activity, 10);
             root.addView(clearBtn, btnLp);
         }
 
         scroll.addView(root);
         sheet.setContentView(scroll);
         sheet.show();
+    }
+
+    private static void shareCard(Activity activity, long totalMs, int totalPlays,
+                                  List<Entry> songs, List<Entry> artists,
+                                  Typeface bold, Typeface medium, Typeface regular) {
+        try {
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(1080, 1350, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            p.setColor(0xFF090E17);
+            canvas.drawRect(0, 0, 1080, 1350, p);
+            p.setShader(new android.graphics.RadialGradient(180, 150, 900,
+                    new int[] {0xD82E5E92, 0x442E5E92, 0x00090E17}, new float[] {0f, 0.5f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, 1080, 1350, p);
+            p.setShader(new android.graphics.RadialGradient(980, 480, 820,
+                    new int[] {0xBA472968, 0x33472968, 0x00090E17}, new float[] {0f, 0.5f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, 1080, 1350, p);
+            p.setShader(null);
+
+            p.setTypeface(medium);
+            p.setTextSize(34);
+            p.setColor(0xFFC2CFE0);
+            canvas.drawText("OrviTune · Listening Stats", 84, 128, p);
+
+            p.setTypeface(bold);
+            p.setTextSize(108);
+            p.setColor(0xFF7EC8F2);
+            canvas.drawText(formatDuration(totalMs), 84, 286, p);
+
+            p.setTypeface(medium);
+            p.setTextSize(38);
+            p.setColor(0xFFF0F5FA);
+            canvas.drawText(activity.getString(R.string.orvi_stats_plays_fmt, totalPlays), 84, 348, p);
+
+            float y = 456;
+            if (!songs.isEmpty()) {
+                p.setTypeface(medium);
+                p.setTextSize(30);
+                p.setColor(0xFF9FB0C7);
+                canvas.drawText(activity.getString(R.string.orvi_stats_top_songs).toUpperCase(Locale.ROOT), 84, y, p);
+                y += 56;
+                for (int i = 0; i < Math.min(5, songs.size()); i++) {
+                    Entry e = songs.get(i);
+                    p.setTypeface(medium);
+                    p.setTextSize(36);
+                    p.setColor(0xFF7EC8F2);
+                    canvas.drawText((i + 1) + ".", 84, y, p);
+                    p.setColor(0xFFF8FAFC);
+                    String t = e.label.length() > 30 ? e.label.substring(0, 29) + "…" : e.label;
+                    canvas.drawText(t, 146, y, p);
+                    p.setTypeface(regular);
+                    p.setTextSize(30);
+                    p.setColor(0xFFB4C3D6);
+                    canvas.drawText(formatDuration(e.ms), 880, y, p);
+                    y += 68;
+                }
+                y += 30;
+            }
+            if (!artists.isEmpty()) {
+                p.setTypeface(medium);
+                p.setTextSize(30);
+                p.setColor(0xFF9FB0C7);
+                canvas.drawText(activity.getString(R.string.orvi_stats_top_artists).toUpperCase(Locale.ROOT), 84, y, p);
+                y += 56;
+                for (int i = 0; i < Math.min(5, artists.size()); i++) {
+                    Entry e = artists.get(i);
+                    p.setTypeface(medium);
+                    p.setTextSize(36);
+                    p.setColor(0xFFF8FAFC);
+                    String a = e.label.length() > 30 ? e.label.substring(0, 29) + "…" : e.label;
+                    canvas.drawText((i + 1) + ".  " + a, 84, y, p);
+                    p.setTypeface(regular);
+                    p.setTextSize(30);
+                    p.setColor(0xFFB4C3D6);
+                    canvas.drawText(formatDuration(e.ms), 880, y, p);
+                    y += 62;
+                }
+            }
+
+            java.io.File out = new java.io.File(activity.getCacheDir(), "orvitune_stats_card.png");
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 95, fos);
+            }
+            bmp.recycle();
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    activity, activity.getPackageName() + ".update_provider", out);
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("image/png")
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(android.content.Intent.createChooser(send, activity.getString(R.string.orvi_stats_share)));
+        } catch (Exception e) {
+            Toast.makeText(activity, R.string.orvi_stats_share_failed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static View kpiCard(Context c, String value, String label, Typeface bold, Typeface medium) {

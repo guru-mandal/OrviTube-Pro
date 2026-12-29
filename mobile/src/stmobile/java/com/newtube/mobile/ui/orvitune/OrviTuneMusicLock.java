@@ -67,6 +67,33 @@ import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 public final class OrviTuneMusicLock extends DialogFragment {
     private static final String TAG = "orvi_music_lock";
     static final float UNLOCK_THRESHOLD = 0.78f;
+    static final int FONT_FRAUNCES = 0, FONT_GOOGLE_SANS = 1, FONT_OUTFIT = 2, FONT_JAKARTA = 3, FONT_GEIST_MONO = 4;
+    private static final String KEY_LOCK_FONT = "music_lock_font";
+
+    public static int fontChoice(@NonNull Context context) {
+        int val = OrviTune.prefs(context).getInt(KEY_LOCK_FONT, FONT_FRAUNCES);
+        return Math.max(FONT_FRAUNCES, Math.min(FONT_GEIST_MONO, val));
+    }
+
+    public static void setFontChoice(@NonNull Context context, int choice) {
+        int clamped = Math.max(FONT_FRAUNCES, Math.min(FONT_GEIST_MONO, choice));
+        OrviTune.prefs(context).edit().putInt(KEY_LOCK_FONT, clamped).apply();
+    }
+
+    private static int[] fontRes(int choice) {
+        switch (choice) {
+            case FONT_GOOGLE_SANS:
+                return new int[] {R.font.app_google_sans, R.font.app_google_sans_medium, R.font.app_google_sans_black};
+            case FONT_OUTFIT:
+                return new int[] {R.font.app_outfit, R.font.app_outfit_medium, R.font.app_outfit_black};
+            case FONT_JAKARTA:
+                return new int[] {R.font.app_plus_jakarta_sans, R.font.app_plus_jakarta_sans_medium, R.font.app_plus_jakarta_sans_black};
+            case FONT_GEIST_MONO:
+                return new int[] {R.font.app_geist_mono, R.font.app_geist_mono_medium, R.font.app_geist_mono_black};
+            default:
+                return new int[] {R.font.app_fraunces, R.font.app_fraunces_medium, R.font.app_fraunces_black};
+        }
+    }
 
     private static final int DEFAULT_PRIMARY_GLOW = 0xFF2E5E92;
     private static final int DEFAULT_SECONDARY_GLOW = 0xFF472968;
@@ -170,9 +197,10 @@ public final class OrviTuneMusicLock extends DialogFragment {
     public Dialog onCreateDialog(Bundle state) {
         setCancelable(false);
         Context context = requireContext();
-        fontRegular = loadFont(context, R.font.app_fraunces, Typeface.SERIF);
-        fontMedium = loadFont(context, R.font.app_fraunces_medium, fontRegular);
-        fontBold = loadFont(context, R.font.app_fraunces_black, Typeface.create(fontRegular, Typeface.BOLD));
+        int[] fonts = fontRes(fontChoice(context));
+        fontRegular = loadFont(context, fonts[0], Typeface.SERIF);
+        fontMedium = loadFont(context, fonts[1], fontRegular);
+        fontBold = loadFont(context, fonts[2], Typeface.create(fontRegular, Typeface.BOLD));
 
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);

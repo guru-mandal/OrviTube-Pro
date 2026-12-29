@@ -15,7 +15,7 @@ import androidx.media3.exoplayer.ExoPlayer;
  */
 public final class SleepTimer {
     public static final int OFF = 0;
-    static final int END_OF_VIDEO = -1;
+    public static final int END_OF_VIDEO = -1;
     /** The sheet's choices, in minutes. */
     static final int[] PRESETS = {OFF, 10, 15, 20, 30, 45, 60, 90, END_OF_VIDEO};
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvi_recent_settings_searches">Недавние запросы</string>
+    <string name="orvi_clear_settings_searches">Очистить недавние запросы</string>
+    <string name="orvi_seek_glow">Свечение полосы</string>
+    <string name="orvi_seek_glow_off">Выкл.</string>
+    <string name="orvi_seek_glow_song">Цвет трека</string>
+    <string name="orvi_seek_glow_blue">Синий Orvi</string>
+    <string name="orvi_music_lock">Блокировка экрана музыки</string>
+    <string name="orvi_music_unlock">Разблокировать</string>
+    <string name="orvi_music_slide_unlock">Проведите для разблокировки</string>
+    <string name="orvi_music_play">Воспроизвести</string>
+    <string name="orvi_music_pause">Пауза</string>
+    <string name="orvi_music_prev">Предыдущий трек</string>
+    <string name="orvi_music_next">Следующий трек</string>
+    <string name="orvi_stats_title">Статистика прослушивания</string>
+    <string name="orvi_stats_summary">Только на устройстве: треки, исполнители и время.</string>
+    <string name="orvi_stats_total_time">Общее время</string>
+    <string name="orvi_stats_total_plays">Прослушано треков</string>
+    <string name="orvi_stats_top_songs">Топ треков</string>
+    <string name="orvi_stats_top_artists">Топ исполнителей</string>
+    <string name="orvi_stats_clear">Очистить статистику</string>
+    <string name="orvi_stats_cleared">Статистика очищена</string>
+    <string name="orvi_stats_share">Поделиться карточкой</string>
+    <string name="orvi_lock_font">Шрифт блокировки</string>
+    <string name="orvi_clipboard_video_prompt">Открыть скопированное видео YouTube?</string>
+    <string name="orvi_clipboard_music_prompt">Открыть скопированную ссылку YouTube Music?</string>
+    <string name="orvi_clipboard_open">Открыть</string>
+    <string name="orvi_fullscreen_clock">Часы в полном экране</string>
+    <string name="orvi_fullscreen_clock_pos">Положение часов</string>
+    <string name="orvi_fullscreen_clock_opacity">Прозрачность часов</string>
+    <string name="orvi_pos_right">Справа сверху</string>
+    <string name="orvi_pos_left">Слева сверху</string>
+</resources>

@@ -193,6 +193,17 @@ public final class PlayerPages {
                 context.getString(R.string.orvi_fullscreen_clock_summary),
                 () -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.fullscreenClock(context),
                 on -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.setFullscreenClock(context, on)));
+        rows.add(SettingsRow.<Boolean>choice(context.getString(R.string.orvi_fullscreen_clock_pos))
+                .option(context.getString(R.string.orvi_pos_right), false)
+                .option(context.getString(R.string.orvi_pos_left), true)
+                .bind(() -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.fullscreenClockLeft(context),
+                        left -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.setFullscreenClockLeft(context, left)));
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.orvi_fullscreen_clock_opacity))
+                .option("60%", 60)
+                .option("80%", 80)
+                .option("100%", 100)
+                .bind(() -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.fullscreenClockOpacity(context),
+                        val -> com.newtube.mobile.ui.playback.MobilePlaybackActivity.setFullscreenClockOpacity(context, val)));
         // ORVITUBE(background): OEM battery managers kill an optimized app's screen-off audio.
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_screen_off),
                 () -> context.getString(com.newtube.mobile.ui.playback.BackgroundPlay.isExempt(context)
