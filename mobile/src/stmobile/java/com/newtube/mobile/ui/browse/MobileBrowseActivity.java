@@ -1560,7 +1560,7 @@ public class MobileBrowseActivity extends MobileActivity
         progress.setProgress((int) Math.min(100, resume.positionMs * 100d / resume.durationMs));
         View.OnClickListener resumeClick = v -> {
             hideContinuePopup(true);
-            PlayerTransitionBridge.clear();
+            com.newtube.mobile.ui.playback.PlayerTransitionBridge.clear();
             onVideoClicked(resume.video);
         };
         mContinuePopup.setOnClickListener(resumeClick);
@@ -1570,7 +1570,7 @@ public class MobileBrowseActivity extends MobileActivity
         mContinuePopup.animate().cancel();
         mContinuePopup.setVisibility(View.VISIBLE);
         mContinuePopup.setAlpha(0f);
-        mContinuePopup.setTranslationY(dp(28));
+        mContinuePopup.setTranslationY(28f * getResources().getDisplayMetrics().density);
         mContinuePopup.animate().alpha(1f).translationY(0f).setDuration(320)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         if (mContinueTimerBar != null) {
@@ -1598,7 +1598,7 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         mContinuePopup.animate().cancel();
-        mContinuePopup.animate().alpha(0f).translationY(dp(22)).setDuration(220)
+        mContinuePopup.animate().alpha(0f).translationY(22f * getResources().getDisplayMetrics().density).setDuration(220)
                 .withEndAction(() -> mContinuePopup.setVisibility(View.GONE)).start();
     }
 
