@@ -137,6 +137,19 @@ public final class OrviTuneLibrary {
         return added;
     }
 
+    private static synchronized int cleanup(Context c,String browseId){
+        JSONObject lib=load(c), playlist=playlist(lib,browseId);
+        JSONArray songs=playlist!=null?playlist.optJSONArray("songs"):null;
+        if(songs==null)return 0;
+        JSONArray clean=new JSONArray();java.util.Set<String> ids=new java.util.HashSet<>();
+        for(int i=0;i<songs.length();i++){JSONObject song=songs.optJSONObject(i);
+            if(song!=null&&!song.optString("v").isEmpty()&&ids.add(song.optString("v"))) clean.put(song);
+        }
+        int removed=songs.length()-clean.length();
+        if(removed>0)try{playlist.put("songs",clean);store(c,lib);}catch(JSONException ignored){return 0;}
+        return removed;
+    }
+
     static synchronized void remove(Context c, String browseId, String videoId) {
         JSONObject library = load(c);
         JSONObject p = playlist(library, browseId);
@@ -394,6 +407,13 @@ public final class OrviTuneLibrary {
             setPinned(a, id, !pinned);
         });
         if (isPlaylist(id)) {
+            OrviTuneSongMenu.row(content, R.drawable.ic_orvitune_delete, "Clean duplicate / invalid entries", null, () -> {
+                popup.dismiss();
+                new MaterialAlertDialogBuilder(a,R.style.MobileAlertDialog).setTitle("Clean playlist")
+                    .setMessage("Remove duplicate IDs and invalid local entries? Valid songs stay in their current order.")
+                    .setPositiveButton("Clean",(d,w)->Toast.makeText(a,cleanup(a,id)+" entries removed",Toast.LENGTH_SHORT).show())
+                    .setNegativeButton("Cancel",null).show();
+            });
             OrviTuneSongMenu.row(content, R.drawable.ic_menu_edit, a.getString(R.string.orvitune_rename), null, () -> {
                 popup.dismiss();
                 askName(a, card.title, name -> rename(a, id, name));

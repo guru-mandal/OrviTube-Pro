@@ -187,6 +187,22 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private boolean[] mRootsAfter = new boolean[0];
     private boolean[] mBranchGoesOn = new boolean[0];
     private boolean mThreaded;
+    private String mSearch = "", mBlocked = "";
+    void setFilters(String search, String blocked) {
+        mSearch = search == null ? "" : search.trim().toLowerCase(java.util.Locale.ROOT);
+        mBlocked = blocked == null ? "" : blocked.toLowerCase(java.util.Locale.ROOT);
+        mItems.clear();
+        mItems.addAll(thread());
+        notifyDataSetChanged();
+    }
+    private boolean accepts(Entry entry) {
+        String message = (String.valueOf(entry.item.getMessage()) + " " + String.valueOf(entry.item.getAuthorName())).toLowerCase(java.util.Locale.ROOT);
+        if (!message.contains(mSearch)) return false;
+        for (String word : mBlocked.split("[,\n]")) {
+            if (!word.trim().isEmpty() && message.contains(word.trim())) return false;
+        }
+        return true;
+    }
     private int mFooter = FOOTER_NONE;
     @Nullable
     private String mCreatorHandle;
@@ -230,7 +246,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         mSource.clear();
         mSource.addAll(items);
         mItems.addAll(thread());
-        notifyItemRangeInserted(start, items.size());
+        notifyItemRangeInserted(start, mItems.size());
         setFooter(footer);
     }
 
@@ -250,7 +266,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         int start = headerCount() + mSkeletons + mItems.size();
         mSource.addAll(more);
         List<Entry> now = thread();
-        if (!now.subList(0, mItems.size()).equals(mItems)) {
+        if (now.size() < mItems.size() || !now.subList(0, mItems.size()).equals(mItems)) {
             // ORVITUBE(threads): a new reply answers one higher up and goes under it.
             mItems.clear();
             mItems.addAll(now);
@@ -266,7 +282,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (oldFooter > 0) {
             notifyItemRangeRemoved(start, oldFooter);
         }
-        notifyItemRangeInserted(start, more.size());
+        notifyItemRangeInserted(start, Math.max(0, mItems.size() - (start - headerCount() - mSkeletons)));
         setFooter(footer);
     }
 
@@ -317,7 +333,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     void insertAtTop(Entry entry) {
         mSource.add(0, entry);
         List<Entry> now = thread();
-        boolean onTop = now.get(0) == entry && now.subList(1, now.size()).equals(mItems);
+        boolean onTop = !now.isEmpty() && now.get(0) == entry && now.subList(1, now.size()).equals(mItems);
         mItems.clear();
         mItems.addAll(now);
         if (onTop) {
@@ -369,7 +385,9 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         mRootsAfter = new boolean[count];
         mBranchGoesOn = new boolean[count];
         if (mParent == null || !mThreaded) {
-            return new ArrayList<>(mSource);
+            List<Entry> filtered = new ArrayList<>();
+            for (Entry entry : mSource) if (accepts(entry)) filtered.add(entry);
+            return filtered;
         }
         String op = handle(mParent.item.getAuthorName());
         List<Entry> roots = new ArrayList<>();

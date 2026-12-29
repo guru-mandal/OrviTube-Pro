@@ -160,6 +160,7 @@ public class MobileMainApplication extends MainApplication {
             com.newtube.mobile.ui.common.LastSession.clearMedia(c);
             com.newtube.mobile.ui.orvitune.OrviTuneStats.clear(c);
             com.newtube.mobile.ui.common.JanuaryExtras.clearStats(c);
+            com.newtube.mobile.ui.common.PriorityFeatures.clearHistory(c);
         };
         com.newtube.mobile.ui.settings.StoragePage.autoClear(this); // ORVITUBE(issue #474)
         // ORVITUNE(play mode): songs play by OrviTune's own mode; OrviTube's Autoplay is for videos.

@@ -698,7 +698,12 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     /** A pull to refresh, or (issue #130) a tap on the tab you are on with its feed at the top. */
+    private List<Video> mRefreshUndo;
+    private boolean mRestoredHome;
     private void refreshFeed() {
+        mRestoredHome=false;
+        mRefreshUndo=mCurrentSectionId==MediaGroup.TYPE_HOME&&mHomeChip==null&&!mCurrentVideos.isEmpty()
+                ?new ArrayList<>(mCurrentVideos):null;
         com.newtube.mobile.ui.common.RefreshFeedback.play(mContentSwipe);
         if (isHomeChip(mCurrentSectionId) && mHomeChip == null) {
             rememberSeenHome();
@@ -3399,6 +3404,7 @@ public class MobileBrowseActivity extends MobileActivity
         if (switched || mSubsChannel != null) {
             clearSubsChannel(); // ORVITUBE(feed-strip): a filter belongs to the visit that set it
         }
+        if(mCurrentSectionId!=sectionId){mRefreshUndo=null;mRestoredHome=false;}
         mCurrentSectionId = sectionId;
         showNav();
         updateStrip();
@@ -3777,6 +3783,10 @@ public class MobileBrowseActivity extends MobileActivity
     /** The cards the pill lets through. */
     private List<Video> segmented(List<Video> videos) {
         if (isHomeChip(mCurrentSectionId)) videos = filterHomeKeywords(videos);
+        if (isHomeChip(mCurrentSectionId) || isAllSubs()) {
+            if (com.newtube.mobile.ui.common.PriorityFeatures.dailyLimitReached(this)) return java.util.Collections.emptyList();
+            videos = com.newtube.mobile.ui.common.PriorityFeatures.filterFeed(this,videos,isAllSubs());
+        }
         List<Video> shown = new ArrayList<>(videos.size());
         int filter = mSegment != null && isSegmentSection() ? mSegment.filter() : ShortsSegment.ALL;
         boolean allSubs = isAllSubs();
@@ -4739,6 +4749,7 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void maybeTriggerPagination() {
+        if(mRestoredHome&&mCurrentSectionId==MediaGroup.TYPE_HOME)return;
         if (mCurrentVideos.isEmpty() || mPresenter == null) {
             return;
         }
@@ -6111,6 +6122,18 @@ public class MobileBrowseActivity extends MobileActivity
                 // First FRESH feed content is on screen -> the launch-critical /browse chain is
                 // done; now the heavy one-time session warmup can run without racing it.
                 SessionWarmup.start(this);
+                if(mRefreshUndo!=null&&mCurrentSectionId==MediaGroup.TYPE_HOME&&mHomeChip==null
+                        && group.getAction()==VideoGroup.ACTION_REPLACE){
+                    List<Video> before=mRefreshUndo;mRefreshUndo=null;
+                    com.newtube.mobile.ui.common.MobileSnackbar.show(this,"Home refreshed","Undo",()->{
+                        if(mCurrentSectionId!=MediaGroup.TYPE_HOME||mHomeChip!=null)return;
+                        cancelFeedSwap();
+                        mRestoredHome=true;
+                        mCurrentVideos.clear();mCurrentVideos.addAll(before);
+                        mAdapter.submitList(segmented(mCurrentVideos));
+                        mContentGrid.scrollToPosition(0);
+                    },6000);
+                }
             }
         });
     }

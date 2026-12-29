@@ -124,6 +124,8 @@ public class MobilePlaybackService extends Service {
                     com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
         boolean allowed = video != null && state != null && !state.isPrivatePlayback() && !video.incognito
                 && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        com.newtube.mobile.ui.common.PriorityFeatures.playback(this, allowed ? video : null,
+                mPlayer != null ? mPlayer.getCurrentPosition() : 0, allowed && mPlayer != null && mPlayer.isPlaying());
         com.newtube.mobile.ui.common.JanuaryExtras.record(this, allowed ? video.videoId : null,
                 allowed && mPlayer != null && mPlayer.isPlaying(),
                 allowed && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video));

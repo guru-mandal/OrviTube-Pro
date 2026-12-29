@@ -1184,6 +1184,20 @@ public final class AppPages {
     static SettingsPages.Page playerButtons(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         rows.add(ButtonsPreview.row(context)); // the player, edited in place
+        rows.add(SettingsRow.action("Player control presets","Minimal, Classic or Advanced", page -> {
+            android.app.Activity a=page.getActivity();
+            if(a==null)return;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(a,R.style.MobileAlertDialog)
+                .setTitle("Player controls").setItems(new String[]{"Minimal","Classic","Advanced"},(d,i)->{
+                    String[] optional={"mobile_player_cast","mobile_player_audio","mobile_player_subtitles","mobile_player_previous","mobile_player_next","mobile_player_orvitune"};
+                    for(String key:optional)com.newtube.mobile.ui.playback.WatchLook.setShown(a,key,i!=0);
+                    com.newtube.mobile.ui.playback.WatchLook.setClassic(a,i==1);
+                    com.newtube.mobile.ui.playback.WatchLook.setIconPills(a,i==2);
+                    com.newtube.mobile.ui.common.Glass.setAllBubbles(a,false,i!=0);
+                    com.newtube.mobile.ui.common.Glass.setPlayerButtons(a,i==2?com.newtube.mobile.ui.common.Glass.BUTTONS_FROSTED:com.newtube.mobile.ui.common.Glass.BUTTONS_SEE_THROUGH);
+                    android.widget.Toast.makeText(a,"Applied when the player is reopened",android.widget.Toast.LENGTH_SHORT).show();
+                }).setNegativeButton("Cancel",null).show();
+        }));
         // ORVITUBE(glass, minimal buttons): the discs under the player's, Shorts' and the mini player's
         // buttons - see-through (default) or a frost of the video; none is each page's Glass circles switch.
         rows.add(Tiles.of(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_player_buttons_look))

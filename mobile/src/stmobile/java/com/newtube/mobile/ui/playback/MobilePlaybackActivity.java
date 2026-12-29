@@ -3225,6 +3225,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     protected void onPause() {
+        if(mFloatingChatEnabled)stopFloatingChat();
         if (mVideoArea != null) {
             mVideoArea.removeCallbacks(mShortsSingleTap); // ORVITUBE(issue #172): no tap after leaving.
         }
@@ -3374,6 +3375,9 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
+        if(mFloatingChatEnabled)stopFloatingChat();
+        endSlowReplay();
+        clearRepeatCount();
         mCrossfade.stop();
         mVoiceOver.release();
         mWatchtime.stop();
@@ -5132,6 +5136,171 @@ public class MobilePlaybackActivity extends MobileActivity
             }).setNegativeButton("Close",null).show();
     }
 
+    private boolean mFloatingChatEnabled;
+    private android.widget.TextView mFloatingChat;
+    private long mFloatingChatAt;
+    private void toggleFloatingChat() {
+        if(mFloatingChatEnabled){stopFloatingChat();return;}
+        if(mVideoArea==null||mLiveChatKey==null)return;
+        mFloatingChatEnabled=true;
+        if(mChatReceiver==null&&mLiveChatAction==null)startLiveChatStream();
+        android.widget.TextView text=new android.widget.TextView(this);
+        text.setTextColor(android.graphics.Color.WHITE);
+        text.setTextSize(15);text.setSingleLine(true);text.setShadowLayer(3,1,1,android.graphics.Color.BLACK);
+        text.setPadding(dp(12),dp(6),dp(12),dp(6));
+        text.setBackgroundColor(0x99000000);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(-2,-2,android.view.Gravity.TOP|android.view.Gravity.LEFT);
+        lp.topMargin=dp(44);
+        mVideoArea.addView(text,lp);text.setVisibility(View.INVISIBLE);mFloatingChat=text;
+        android.widget.Toast.makeText(this,"Floating live chat enabled",android.widget.Toast.LENGTH_SHORT).show();
+    }
+    private void stopFloatingChat(){
+        mFloatingChatEnabled=false;
+        if(mFloatingChat!=null){mFloatingChat.animate().cancel();if(mFloatingChat.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)mFloatingChat.getParent()).removeView(mFloatingChat);mFloatingChat=null;}
+        if(mChatObserver==null)stopLiveChatStream();
+    }
+    private void displayFloatingChat(ChatItem item){
+        if(!mFloatingChatEnabled||mFloatingChat==null||mVideoArea==null||!mVideoArea.isShown())return;
+        long now=android.os.SystemClock.uptimeMillis();
+        if(now-mFloatingChatAt<6000)return;
+        String message=item.getMessage(); if(message==null||message.trim().isEmpty())return;
+        mFloatingChatAt=now;
+        android.widget.TextView text=mFloatingChat;
+        text.setText(message.length()>180?message.substring(0,180)+"…":message);
+        text.setVisibility(View.VISIBLE);
+        text.post(()->{
+            if(text!=mFloatingChat)return;
+            text.setTranslationX(mVideoArea.getWidth());
+            text.animate().translationX(-text.getWidth()).setInterpolator(new android.view.animation.LinearInterpolator())
+                .setDuration(5500).withEndAction(()->{if(text==mFloatingChat)text.setVisibility(View.INVISIBLE);}).start();
+        });
+    }
+
+    private int mRepeatRemaining;
+    private androidx.media3.common.PlaybackParameters mReplaySpeed;
+    private long mReplayEnd;
+    private final Runnable mReplayTick = new Runnable() {
+        @Override public void run() {
+            if (mReplaySpeed == null || mPlayer == null) return;
+            if (mPlayer.getCurrentPosition() >= mReplayEnd || mPlayer.getPlaybackState()==Player.STATE_ENDED) endSlowReplay();
+            else getWindow().getDecorView().postDelayed(this,150);
+        }
+    };
+    private void endSlowReplay() {
+        getWindow().getDecorView().removeCallbacks(mReplayTick);
+        if(mReplaySpeed!=null && mPlayer!=null && mPlayer.getPlaybackParameters().speed==0.5f)
+            mPlayer.setPlaybackParameters(mReplaySpeed);
+        mReplaySpeed=null;
+    }
+    private void slowReplay() {
+        if(mPlayer==null||!mPlayer.isCurrentMediaItemSeekable())return;
+        endSlowReplay();
+        mReplayEnd=mPlayer.getCurrentPosition();
+        if(mReplayEnd<1000)return;
+        mReplaySpeed=mPlayer.getPlaybackParameters();
+        mPlayer.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(0.5f,mReplaySpeed.pitch));
+        mPlayer.seekTo(Math.max(0,mReplayEnd-10000));
+        mPlayer.play();
+        getWindow().getDecorView().postDelayed(mReplayTick,150);
+    }
+    private void repeatCount() {
+        if(mPlayer==null||mPlayer.isCurrentMediaItemLive())return;
+        String[] choices={"Off","Play 2 times","Play 3 times","Play 5 times","Play 10 times"};
+        int[] counts={0,1,2,4,9};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this,R.style.MobileAlertDialog)
+            .setTitle("Repeat count").setItems(choices,(d,i)->{
+                if(mPlayer==null)return;
+                mRepeatRemaining=counts[i];
+                mPlayer.setRepeatMode(mRepeatRemaining>0?Player.REPEAT_MODE_ONE:Player.REPEAT_MODE_OFF);
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void clearRepeatCount() {
+        if(mRepeatRemaining>0&&mPlayer!=null&&mPlayer.getRepeatMode()==Player.REPEAT_MODE_ONE)
+            mPlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
+        mRepeatRemaining=0;
+    }
+    private void saveFrame() {
+        if(mPlayer==null || mPlayer.getVideoFormat()==null)return;
+        Bitmap frame=null;
+        try {
+            if(mHdrOutput&&mHdrSurface!=null)frame=copyHdrFrame(Math.max(1,mHdrSurface.getWidth()),Math.max(1,mHdrSurface.getHeight()));
+            else if(mVideoTexture!=null&&mVideoTexture.isAvailable())frame=mVideoTexture.getBitmap();
+        }catch(RuntimeException ignored){}
+        if(frame==null){android.widget.Toast.makeText(this,"Frame unavailable",android.widget.Toast.LENGTH_SHORT).show();return;}
+        final Bitmap image=frame;
+        final android.content.Context app=getApplicationContext();
+        new Thread(()->{
+            String name="Orvi_"+System.currentTimeMillis()+".jpg";
+            android.net.Uri uri=null;
+            boolean ok=false;
+            try{
+                if(android.os.Build.VERSION.SDK_INT>=29){
+                    android.content.ContentValues values=new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,name);
+                    values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+                    values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/OrviTube");
+                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
+                    uri=app.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+                    if(uri!=null)try(java.io.OutputStream out=app.getContentResolver().openOutputStream(uri)){
+                        ok=out!=null&&image.compress(Bitmap.CompressFormat.JPEG,94,out);
+                    }
+                    if(ok){android.content.ContentValues done=new android.content.ContentValues();done.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);app.getContentResolver().update(uri,done,null,null);}
+                }else{
+                    java.io.File dir=app.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
+                    if(dir!=null&&(!dir.exists()?dir.mkdirs():true))try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(dir,name))){
+                        ok=image.compress(Bitmap.CompressFormat.JPEG,94,out);
+                    }
+                }
+            }catch(Exception ignored){ok=false;}
+            finally{
+                if(!ok&&uri!=null)try{app.getContentResolver().delete(uri,null,null);}catch(Exception ignored){}
+                image.recycle();
+            }
+            final boolean saved=ok;
+            runOnUiThread(()->android.widget.Toast.makeText(app,saved?(android.os.Build.VERSION.SDK_INT>=29?"Saved in Pictures/OrviTube":"Saved in app Pictures"):"Could not save frame",android.widget.Toast.LENGTH_LONG).show());
+        },"orvi-frame-save").start();
+    }
+    private void colorFilters(){
+        if(mVideoTexture==null||mHdrOutput){android.widget.Toast.makeText(this,"Available on the standard video surface, not HDR",android.widget.Toast.LENGTH_SHORT).show();return;}
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this,R.style.MobileAlertDialog)
+            .setTitle("Video color filter").setItems(new String[]{"Original","Monochrome","Warm","Vivid"},(d,i)->{
+                if(mVideoTexture==null||mHdrOutput)return;
+                if(i==0){mVideoTexture.setLayerPaint(null);return;}
+                android.graphics.ColorMatrix matrix=new android.graphics.ColorMatrix();
+                if(i==1)matrix.setSaturation(0);
+                else if(i==2)matrix.setScale(1.08f,1f,.87f,1f);
+                else matrix.setSaturation(1.3f);
+                android.graphics.Paint paint=new android.graphics.Paint();
+                paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(matrix));
+                mVideoTexture.setLayerPaint(paint);
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void showPriorityPlayer() {
+        Video v=getVideo();VideoStateController state=mPresenter!=null?mPresenter.getController(VideoStateController.class):null;
+        boolean safe=v!=null&&v.videoId!=null&&!v.incognito&&state!=null&&!state.isPrivatePlayback()&&!v.isLocal()&&!v.isRemote;
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+        if(safe && !v.isLive){
+            labels.add("Save video timestamp");actions.add(()->{if(mPlayer!=null&&getVideo()==v)com.newtube.mobile.ui.common.PriorityFeatures.bookmark(this,v,mPlayer.getCurrentPosition());});
+            if(v.playlistId!=null){labels.add("Track playlist as series");actions.add(()->{if(mPlayer!=null&&getVideo()==v)com.newtube.mobile.ui.common.PriorityFeatures.trackSeries(this,v,mPlayer.getCurrentPosition());});}
+        }
+        if(safe&&v.channelId!=null){
+            labels.add("Assign channel to folders");actions.add(()->com.newtube.mobile.ui.common.PriorityFeatures.channelGroup(this,v));
+            labels.add("Toggle channel allowlist");actions.add(()->com.newtube.mobile.ui.common.PriorityFeatures.whitelist(this,v));
+        }
+        if(v!=null&&v.isLive&&mLiveChatKey!=null){labels.add(mFloatingChatEnabled?"Disable floating live chat":"Enable floating live chat");actions.add(this::toggleFloatingChat);}
+        if(mPlayer!=null){
+            labels.add("Repeat count");actions.add(this::repeatCount);
+            labels.add("Replay last 10 seconds slowly");actions.add(this::slowReplay);
+            labels.add("Save video frame");actions.add(this::saveFrame);
+            labels.add("Video color filter");actions.add(this::colorFilters);
+        }
+        labels.add("Advanced library & feed settings");actions.add(()->com.newtube.mobile.ui.common.PriorityFeatures.show(this));
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this,R.style.MobileAlertDialog)
+            .setTitle("Orvi advanced").setItems(labels.toArray(new String[0]),(d,i)->{if(!isFinishing())actions.get(i).run();})
+            .setNegativeButton("Close",null).show();
+    }
+
     private void showJanuaryExtras() {
         Video video = getVideo();
         VideoStateController state = mPresenter != null ? mPresenter.getController(VideoStateController.class) : null;
@@ -6824,6 +6993,8 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.orvi_january_extras,
                 null, true, this::showJanuaryExtras);
+        addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.orvi_advanced_features,
+                null, true, this::showPriorityPlayer);
         Video channelVideo = getVideo();
         if (channelVideo != null && channelVideo.channelId != null && !channelVideo.incognito) {
             addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.orvi_channel_prefs,
@@ -7871,6 +8042,12 @@ public class MobilePlaybackActivity extends MobileActivity
                 video.isLive = true;
                 updateSeekBarLine();
             }
+        }
+
+        @Override
+        public void onMediaItemTransition(@Nullable androidx.media3.common.MediaItem item,int reason) {
+            if(reason==Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && mRepeatRemaining>0 && --mRepeatRemaining==0 && mPlayer!=null)
+                mPlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
         }
 
         @Override
@@ -12236,6 +12413,7 @@ public class MobilePlaybackActivity extends MobileActivity
             while (mChatItems.size() > MAX_CHAT_ITEMS) {
                 mChatItems.remove(0);
             }
+            displayFloatingChat(item);
             if (mChatObserver != null) {
                 mChatObserver.onChatItem(item);
             }
@@ -13952,7 +14130,7 @@ public class MobilePlaybackActivity extends MobileActivity
     public void onChatSheetDismissed() {
         // Panel closed by the user: stop the invisible forever-poll opened in onChatEntryClicked.
         // A later re-open re-seeds a fresh stream via the mLiveChatAction == null gate.
-        stopLiveChatStream();
+        if(!mFloatingChatEnabled)stopLiveChatStream();
     }
 
     @Nullable
@@ -16267,6 +16445,10 @@ public class MobilePlaybackActivity extends MobileActivity
         // title (bare error-reload Video) must not blank the controls title.
         boolean sameVideo = item != null && Helpers.equals(item.videoId, mWatchVideoId);
         if (!sameVideo) {
+            if(mFloatingChatEnabled)stopFloatingChat();
+            clearRepeatCount();
+            endSlowReplay();
+            if(mVideoTexture!=null)mVideoTexture.setLayerPaint(null);
             mChannelPresetVideo = null;
             mVideoShapePending = true; // NEWTUBE(issue #69): known again at its first frame
             showPlaybackNotice(null);

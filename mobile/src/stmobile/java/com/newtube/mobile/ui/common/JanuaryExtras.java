@@ -71,7 +71,7 @@ public final class JanuaryExtras {
     public static void show(Activity a) {
         String[] rows = {"Watch time dashboard", "Listening streak", "Favourite lyric lines", "Mood tags",
                 "Quick launch", "Dynamic theme schedule: " + (ThemeMode.isScheduled(a) ? "On" : "Off"),
-                "Ultra Lite profile: " + (BatterySaver.isManual(a) ? "On" : "Off")};
+                "Ultra Lite profile: " + (BatterySaver.isManual(a) ? "On" : "Off"), "Advanced features"};
         dialog(a).setTitle("Orvi extras").setItems(rows, (d, index) -> {
             switch(index) {
                 case 0: dashboard(a); break;
@@ -81,6 +81,7 @@ public final class JanuaryExtras {
                 case 4: quickLaunch(a); break;
                 case 5: dialog(a).setTitle("Day / night theme").setMessage("Light from 06:00 to 19:00, dark at night. Uses your local time.").setPositiveButton(ThemeMode.isScheduled(a) ? "Turn off" : "Turn on", (td, i) -> ThemeMode.setScheduled(a,!ThemeMode.isScheduled(a))).setNegativeButton("Cancel",null).show(); break;
                 case 6: BatterySaver.setManual(a,!BatterySaver.isManual(a)); break;
+                case 7: PriorityFeatures.show(a); break;
             }
         }).setNegativeButton("Close", null).show();
     }

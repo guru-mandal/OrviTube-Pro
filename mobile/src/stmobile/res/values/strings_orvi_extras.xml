@@ -1,4 +1,6 @@
 <resources>
     <string name="orvi_january_extras">Orvi extras</string>
     <string name="orvi_channel_prefs">Channel preferences</string>
+    <string name="orvi_comment_search">Search and filter comments</string>
+    <string name="orvi_advanced_features">Advanced features</string>
 </resources>
