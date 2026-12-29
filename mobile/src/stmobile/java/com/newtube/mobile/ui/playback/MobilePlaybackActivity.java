@@ -429,6 +429,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mNewChip;
     private TextView mWatchedChip;
     private TextView[] mRelatedChipViews;
+    private boolean mPinChips;
+    private final android.graphics.Rect mPinnedClip = new android.graphics.Rect();
     /** The Up next chip whose videos show (mAllChip: the related list itself). */
     private TextView mPickedChip;
     @Nullable private MediaItemMetadata mChipMetadata;
@@ -2264,6 +2266,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // Related-list paging: when the content is scrolled near the bottom, page the last row.
         NestedScrollView.OnScrollChangeListener paging = (v, scrollX, scrollY, oldX, oldY) -> {
+            pinRelatedChips();
             View child = v.getChildAt(0);
             if (child == null) {
                 return;
@@ -2276,6 +2279,16 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchScroll.setOnScrollChangeListener(paging);
         // ORVITUBE(issue #230): Up next in its own column
         ((NestedScrollView) findViewById(R.id.mobile_watch_side_scroll)).setOnScrollChangeListener(paging);
+        // Reposition pinned chips whenever layout height/visibility changes.
+        View.OnLayoutChangeListener moved = (v, l, t, r, b, ol, ot, or, ob) -> pinRelatedChips();
+        mWatchContent.addOnLayoutChangeListener(moved);
+        findViewById(R.id.mobile_watch_side_content).addOnLayoutChangeListener(moved);
+        mWatchRelated.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView list, @NonNull MotionEvent e) {
+                return e.getActionMasked() == MotionEvent.ACTION_DOWN && e.getY() < mRelatedChips.getTranslationY();
+            }
+        });
 
         // Reflect the initial (empty) button states.
         updateButtonVisual(R.id.action_thumbs_up, BUTTON_OFF);
@@ -2695,6 +2708,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         mPlayer = mPlayerInitializer.createPlayer(
                 trackSelector, mExoPlayerController.getMediaSourceFactory().getBandwidthMeter());
+        applySkipSilence(); // a restarted engine starts with it off
         // NEWTUBE(diagnostics): media3's stock per-event logcat tap (tag EventLogger) - track/ABR
         // switches, renderer state, loadError. Debug builds only, kept permanently.
         // NOTE: stock EventLogger does NOT emit loadStarted/loadCompleted lines, so per-chunk
@@ -3028,6 +3042,8 @@ public class MobilePlaybackActivity extends MobileActivity
     protected void onResume() {
         super.onResume();
         WatchLook.arrangeWatchButtons(this); // a new order from Settings > Player buttons, the activity kept
+        mPinChips = WatchLook.pinChips(this);
+        pinRelatedChips();
         updatePinButton(getVideo());
         if (mOrviTune != null && mOrviTune.isShown() && !MiniPlayerBridge.isActive()
                 && mOrviTune.stale(this)) {
@@ -4340,7 +4356,9 @@ public class MobilePlaybackActivity extends MobileActivity
                     && !(chapterActive && isOn(mChapterButton, windowX, windowY))
                     && !isOn(mLiveChip, windowX, windowY) && !isOn(mActionsToggle, windowX, windowY)
                     && !isOn(mSpeedPill, windowX, windowY) && !isOn(mQualityPill, windowX, windowY)
-                    && !isOn(mAudioTrackPill, windowX, windowY) && !isOn(mVoicePill, windowX, windowY);
+                    && !isOn(mAudioTrackPill, windowX, windowY) && !isOn(mVoicePill, windowX, windowY)
+                    && !(mRelatedChips != null && mRelatedChips.getTranslationY() > 0f
+                            && (isOn(mRelatedChips, windowX, windowY) || isOn(mRelatedTrack, windowX, windowY)));
         }
 
         @Override
@@ -4969,10 +4987,20 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
+    /** OrviTune's Skip silence: its songs only, a video always plays whole. */
+    void applySkipSilence() {
+        boolean skip = com.newtube.mobile.ui.orvitune.OrviTuneEq.skipsSilence(
+                com.newtube.mobile.ui.orvitune.OrviTune.skipSilence(this));
+        if (mPlayer == null || mPlayer.getSkipSilenceEnabled() == skip) return;
+        mPlayer.setSkipSilenceEnabled(skip);
+        NetPath.log("skip-silence=" + (skip ? "on" : "off"));
+    }
+
     private void updateOrviTune(@Nullable Video item) {
         boolean music = item != null && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(item)
                 && com.newtube.mobile.ui.orvitune.OrviTune.musicPlayer(this);
         com.newtube.mobile.ui.orvitune.OrviTuneEq.setPlaying(music); // OrviTune's equalizer: its songs only
+        applySkipSilence();
         if (mExoPlayerController != null) { // OrviTune's Streaming quality: its songs only
             mExoPlayerController.setMaxAudioBitrate(music
                     ? com.newtube.mobile.ui.orvitune.OrviTune.maxAudioBitrate(this) : Integer.MAX_VALUE);
@@ -10258,7 +10286,8 @@ public class MobilePlaybackActivity extends MobileActivity
      * no haptics); past it, letting go rotates - the fullscreen button's own toggle.
      */
     private int beginFullscreenSwipe(int swipe) {
-        if (mPlayer == null || mMorphAnimator != null || mMorphFraction != 0f) {
+        if (mPlayer == null || mMorphAnimator != null || mMorphFraction != 0f
+                || !PlayerGesturePrefs.isFullscreenSwipeOn(this)) { // Settings > Gestures can turn it off
             return PlayerContainerLayout.SWIPE_NONE;
         }
         if (mFullscreenSettle != null) {
@@ -15680,7 +15709,34 @@ public class MobilePlaybackActivity extends MobileActivity
             mRelatedTrack.setVisibility(View.GONE);
             syncRelatedChips();
             mRelatedChips.scrollTo(0, 0);
+            mWatchRelated.setMinimumHeight(0);
         }
+    }
+
+    /** Where the row of Up next chips starts on its page. */
+    private int relatedChipsTop() {
+        View row = mRelatedTrack.getVisibility() == View.VISIBLE ? mRelatedTrack : mRelatedChips;
+        return row.getTop() - ((ViewGroup.MarginLayoutParams) row.getLayoutParams()).topMargin;
+    }
+
+    /**
+     * Scrolled past, the Up next chips stay right under the player while the cards scroll beneath.
+     * The list is clipped below the chips so the page background shows cleanly behind them.
+     */
+    private void pinRelatedChips() {
+        if (mRelatedChips == null || mWatchRelated == null || mRelatedChips.getParent() == null
+                || !(mRelatedChips.getParent().getParent() instanceof View)) {
+            return;
+        }
+        boolean shown = (mRelatedChips.getVisibility() == View.VISIBLE || mRelatedTrack.getVisibility() == View.VISIBLE)
+                && (mRelatedSkeleton == null || mRelatedSkeleton.getVisibility() != View.VISIBLE);
+        View page = (View) mRelatedChips.getParent().getParent();
+        int offset = WatchLook.pinnedOffset(mPinChips && shown, page.getScrollY(), relatedChipsTop(), mWatchRelated.getHeight());
+        mRelatedChips.setTranslationY(offset);
+        mRelatedTrack.setTranslationY(offset);
+        mWatchRelated.setTranslationZ(offset > 0 ? -1f : 0f);
+        mPinnedClip.set(0, offset, mWatchRelated.getWidth(), mWatchRelated.getHeight());
+        mWatchRelated.setClipBounds(offset > 0 ? mPinnedClip : null);
     }
 
     private void bindRelatedChips(MediaItemMetadata metadata) {
@@ -15700,6 +15756,16 @@ public class MobilePlaybackActivity extends MobileActivity
     private void onRelatedChip(TextView chip) {
         if (chip == mPickedChip) {
             return;
+        }
+        if (mRelatedChips != null && mRelatedChips.getParent() != null
+                && mRelatedChips.getParent().getParent() instanceof View) {
+            View page = (View) mRelatedChips.getParent().getParent();
+            int top = relatedChipsTop();
+            boolean pinned = mPinChips && page.getScrollY() >= top;
+            mWatchRelated.setMinimumHeight(pinned ? page.getHeight() - (mWatchRelated.getTop() - top) : 0);
+            if (pinned) {
+                page.scrollTo(0, top);
+            }
         }
         RxHelper.disposeActions(mChipAction);
         mChipPage = null;

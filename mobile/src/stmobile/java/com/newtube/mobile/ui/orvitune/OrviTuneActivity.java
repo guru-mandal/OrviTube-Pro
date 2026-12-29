@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -271,11 +270,10 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             }
         });
         mSearchField.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                search(v.getText().toString().trim());
-                return true;
-            }
-            return false;
+            // Issue #752: some keyboards send Done or a plain Enter for their Search key. Enter comes as a
+            // press and a release: the release searches.
+            if (event == null || event.getAction() == android.view.KeyEvent.ACTION_UP) searchTyped();
+            return true;
         });
 
         Menu menu = mNav.getMenu();
@@ -465,6 +463,16 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             boolean show = (!tags.isEmpty() || mSuggestSongs.getItemCount() > 0)
                     && mSearchField.hasFocus() && mSearchGlass.getVisibility() == View.VISIBLE;
             mSuggestions.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (error != null) android.util.Log.w("OrviTune", "suggestions not loaded: " + error);
+            if (mQuery != null || current() != mTabs[SEARCH]) return;
+            // Issue #752: nothing searched yet, so the start text is what shows without suggestions. With
+            // words typed it has a button to search them, and a failed request says so.
+            boolean typed = !query.isEmpty();
+            if (typed && found == null) {
+                message(getString(R.string.orvitune_error), getString(R.string.orvitune_retry), this::searchTyped);
+            } else {
+                message(getString(R.string.orvitune_search_empty), typed ? getString(R.string.orvitune_search) : null, this::searchTyped);
+            }
         });
     }
 
@@ -647,7 +655,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             return;
         }
         if (search) {
-            if (page.rows == null) {
+            if (page.rows == null && mQuery != null) {
+                runSearch(mQuery); // it failed, or the page was left before it came: not back to the start text
+            } else if (page.rows == null) {
                 mAdapter.setRows(new ArrayList<>());
                 message(getString(R.string.orvitune_search_empty), null, null);
             } else {
@@ -934,6 +944,10 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         });
     }
 
+    private void searchTyped() {
+        search(mSearchField.getText().toString().trim());
+    }
+
     private void search(String query) {
         if (query.isEmpty()) return;
         mQuery = query;
@@ -1139,6 +1153,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             mProgress.setVisibility(View.GONE);
             com.newtube.mobile.ui.search.SiriGlow.end(this);
             if (rows == null) {
+                android.util.Log.w("OrviTune", "search not loaded: " + error);
                 message(getString(R.string.orvitune_error), getString(R.string.orvitune_retry), () -> runSearch(query));
                 return;
             }
@@ -1204,6 +1219,9 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         if (list) mSettings.setVisibility(View.VISIBLE); // the avatar beside Sort, as on Home
         if (page.rows.isEmpty()) {
             message(getString(R.string.orvitune_empty), null, null);
+        } else if (page == mTabs[SEARCH] && page.rows.size() == 1 && mQuery != null) { // the filter chips alone
+            String query = mQuery;
+            message(getString(R.string.mobile_search_no_results, query), getString(R.string.orvitune_retry), () -> runSearch(query));
         } else {
             mMessage.setVisibility(View.GONE);
         }

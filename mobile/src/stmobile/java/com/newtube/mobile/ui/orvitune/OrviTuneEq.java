@@ -161,6 +161,11 @@ public final class OrviTuneEq {
         }
     }
 
+    /** Whether the player skips silence now: OrviTune songs only. */
+    public static boolean skipsSilence(boolean on) {
+        return sPlaying && on;
+    }
+
     /** The player says whether what plays now is a OrviTune song. */
     public static void setPlaying(boolean playing) {
         sPlaying = playing;

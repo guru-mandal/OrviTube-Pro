@@ -583,7 +583,9 @@ public class Media3PlayerInitializer {
                     new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[] {
+                    // Skip silence tuned for music (2s of near silence); stock 0.1s cuts rests inside songs.
+                    .setAudioProcessorChain(new androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain(
+                            new androidx.media3.common.audio.AudioProcessor[] {
                             HeadphoneEq.processor(context),
                             karaoke,
                             eq,
@@ -591,7 +593,11 @@ public class Media3PlayerInitializer {
                             com.newtube.mobile.ui.orvitune.OrviTuneSpatial.processor(context),
                             com.newtube.mobile.ui.orvitune.OrviTuneSlowed.processor(context), // ORVITUNE: Slowed + reverb, songs only
                             mBassSwap.processor(), // ORVITUNE(automix)
-                            StableVolume.processor(context)}) // ORVITUBE(issue #663): last, it levels what is heard
+                            StableVolume.processor(context)}, // ORVITUBE(issue #663): last, it levels what is heard
+                            new androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor(2_000_000, 0.1f, 2_000_000,
+                                    androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor.DEFAULT_MIN_VOLUME_TO_KEEP_PERCENTAGE,
+                                    (short) 256),
+                            new androidx.media3.common.audio.SonicAudioProcessor()))
                     .build())));
         }
 

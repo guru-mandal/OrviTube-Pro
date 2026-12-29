@@ -328,6 +328,12 @@ final class OrviTuneSettings {
                 getString(R.string.orvitune_smooth_switch_summary), OrviTune.smoothSwitch(mActivity), false,
                 v -> OrviTune.setSmoothSwitch(mActivity, !OrviTune.smoothSwitch(mActivity)));
         playback.addView(divider());
+        tip(playback, R.drawable.ic_orvitune_forward, getString(R.string.orvitune_skip_silence),
+                getString(R.string.orvitune_skip_silence_summary), OrviTune.skipSilence(mActivity), false, v -> {
+                    OrviTune.setSkipSilence(mActivity, !OrviTune.skipSilence(mActivity));
+                    com.newtube.mobile.ui.playback.MiniPlayerBridge.applySkipSilence();
+                });
+        playback.addView(divider());
         tip(playback, R.drawable.ic_player_replay, getString(R.string.orvitune_start_over),
                 getString(R.string.orvitune_start_over_summary), OrviTune.startOver(mActivity), false,
                 v -> OrviTune.setStartOver(mActivity, !OrviTune.startOver(mActivity))); // issue #497

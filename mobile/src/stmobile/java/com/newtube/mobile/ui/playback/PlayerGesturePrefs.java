@@ -18,6 +18,7 @@ public final class PlayerGesturePrefs {
     private static final String PREFS_NAME = "newtube_gestures";
     private static final String KEY_LEVEL_SWIPES = "level_swipes";
     private static final String KEY_SEEK_SWIPE = "seek_swipe";
+    private static final String KEY_FULLSCREEN_SWIPE = "fullscreen_swipe";
     private static final String KEY_BRIGHTNESS_SWIPE = "brightness_swipe";
     private static final String KEY_VOLUME_SWIPE = "volume_swipe";
     private static final String KEY_REMEMBER_BRIGHTNESS = "remember_brightness";
@@ -82,5 +83,14 @@ public final class PlayerGesturePrefs {
 
     public static void setSeekSwipeOn(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_SEEK_SWIPE, on).apply();
+    }
+
+    /** Swipe up on the video into full screen, down in its middle out of it. */
+    public static boolean isFullscreenSwipeOn(Context context) {
+        return prefs(context).getBoolean(KEY_FULLSCREEN_SWIPE, true);
+    }
+
+    public static void setFullscreenSwipeOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_FULLSCREEN_SWIPE, on).apply();
     }
 }

@@ -25,6 +25,23 @@ public final class WatchLook {
         return prefs(context).getBoolean(KEY_CLASSIC, false);
     }
 
+    /** The Up next filters stay under the player while the page scrolls. */
+    public static boolean pinChips(Context context) {
+        return prefs(context).getBoolean("watch_pin_chips", true);
+    }
+
+    public static void setPinChips(Context context, boolean pin) {
+        prefs(context).edit().putBoolean("watch_pin_chips", pin).apply();
+    }
+
+    /**
+     * How far down its page a row that starts at {@code top} moves to stay in sight at
+     * {@code scrollY}: never above its own place, nor further than the {@code room} under it.
+     */
+    static int pinnedOffset(boolean on, int scrollY, int top, int room) {
+        return on ? Math.max(0, Math.min(scrollY - top, room)) : 0;
+    }
+
     public static void setClassic(Context context, boolean classic) {
         prefs(context).edit().putBoolean(KEY_CLASSIC, classic).apply();
     }
