@@ -246,7 +246,7 @@ public final class GlassDrawable extends Drawable {
             host.getViewTreeObserver().addOnPreDrawListener(() -> {
                 // The tint alone is the same wherever it sits, and a host faded to nothing (the player's
                 // buttons as the video shrinks into the mini card) would re-blur each frame unseen.
-                boolean sampling = mSource.sampling && !Glass.flat();
+                boolean sampling = mSource.sampling;
                 if ((mSampled != sampling || (sampling && !mPaused && moved())) && host.isShown() && !faded(host)) {
                     invalidateSelf();
                 }
