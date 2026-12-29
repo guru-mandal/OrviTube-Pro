@@ -714,8 +714,7 @@ public class MobilePlaybackService extends Service {
         boolean publicMedia = state != null && !state.isPrivatePlayback() && !video.incognito
                 && video.videoId != null && video.videoId.equals(mMediaVideoId);
         if (publicMedia && !com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video) && !video.isLive
-                && !video.belongsToShorts() && !video.isLocal() && !video.isRemote
-                && !com.newtube.mobile.ui.party.Party.isOn()) {
+                && !video.belongsToShorts() && !video.isLocal() && !video.isRemote) {
             com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,
                     mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
         }

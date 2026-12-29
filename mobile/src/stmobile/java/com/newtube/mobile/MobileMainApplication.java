@@ -1053,8 +1053,7 @@ public class MobileMainApplication extends MainApplication {
         FeedCache.init(this);
         // ORVITUBE: music.youtube.com links (opened or shared) go to OrviTune.
         com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter.sMusicLink =
-                (context, intent) -> com.newtube.mobile.ui.party.Party.openLink(context, intent)
-                        || com.newtube.mobile.ui.orvitune.OrviTune.openLink(context, intent);
+                com.newtube.mobile.ui.orvitune.OrviTune::openLink;
         MediaServiceManager.instance().addAccountListener(account -> {
             FeedCache.clear();
             getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit().clear().apply(); // issue #678: the old account's Home page

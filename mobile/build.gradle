@@ -172,11 +172,6 @@ android {
         // NEWTUBE(fdroid): -Pfdroid turns the in-app updater off - F-Droid delivers the updates, and
         // its inclusion policy forbids self-updates that aren't an explicit opt-in.
         buildConfigField "boolean", "IN_APP_UPDATES", project.hasProperty('fdroid') ? "false" : "true"
-        def partyRelay = (project.findProperty('orviPartyRelay') ?: '').toString().replaceAll('/+$', '')
-        if (partyRelay && !(partyRelay ==~ /https:\/\/[A-Za-z0-9.-]+(:[0-9]+)?/)) {
-            throw new GradleException('orviPartyRelay must be an HTTPS origin')
-        }
-        buildConfigField "String", "ORVI_PARTY_RELAY", groovy.json.JsonOutput.toJson(partyRelay)
 
         // The content of Universal apk
         ndk {

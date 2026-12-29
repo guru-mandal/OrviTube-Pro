@@ -647,43 +647,6 @@ public final class OrviTune {
         PlaybackPresenter.instance(context).openVideo(video);
     }
 
-    /** ORVITUBE(party): the song a party's host plays, for the caller to open. */
-    public static Video partySong(Context context, String videoId, String title, String artist, long positionMs) {
-        MusicApi.Item item = partyItem(videoId, title, artist);
-        ITEMS.put(videoId, item);
-        if (item.art != null) ART.put(videoId, item.art);
-        Video video = video(item);
-        offline(context, video);
-        if (video.localUri == null) OrviTuneAddons.warm(context, item);
-        sPlaylistId = video.playlistId;
-        sVideoId = videoId;
-        SONGS.add(videoId);
-        video.pendingPosMs = positionMs;
-        return video;
-    }
-
-    /** ORVITUBE(party): a song friends chose, for the host's queue. */
-    public static Video partyNext(Context context, String videoId, String title, String artist) {
-        MusicApi.Item song = partyItem(videoId, title, artist);
-        ITEMS.put(videoId, song);
-        QUEUED.add(videoId); // it plays as a song
-        Video video = video(song);
-        offline(context, video);
-        return video;
-    }
-
-    private static MusicApi.Item partyItem(String videoId, String title, String artist) {
-        MusicApi.Item song = ITEMS.get(videoId); // this phone may know it better
-        if (song == null) {
-            song = new MusicApi.Item();
-            song.kind = MusicApi.SONG;
-            song.videoId = videoId;
-            song.title = title;
-            song.subtitle = song.artist = artist;
-        }
-        return song;
-    }
-
     // ------------------------------------------------------------------ ORVITUNE(video song)
     // Play video song: the song's video plays as the song, its picture where the cover sits in OrviTune's
     // player (Convert to video instead leaves OrviTune for OrviTube's player).

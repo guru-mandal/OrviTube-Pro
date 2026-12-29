@@ -265,7 +265,7 @@ public class VideoLoaderController extends BasePlayerController {
 
     public void loadPrevious() {
         mUnplayableBudget.onUserPick();
-        if (getPlayer() == null || PlaybackPresenter.sPartyGuest) {
+        if (getPlayer() == null) {
             return;
         }
 
@@ -281,7 +281,7 @@ public class VideoLoaderController extends BasePlayerController {
     }
 
     public void loadNext() {
-        if (getPlayer() == null || getVideo() == null || PlaybackPresenter.sPartyGuest) {
+        if (getPlayer() == null || getVideo() == null) {
             return;
         }
 
@@ -302,7 +302,7 @@ public class VideoLoaderController extends BasePlayerController {
     public void onPlayEnd() {
         stopPlayedClock();
         Utils.removeCallbacks(mNextPrefetchDue);
-        if (getPlayer() == null || PlaybackPresenter.sPartyGuest) {
+        if (getPlayer() == null) {
             return;
         }
 

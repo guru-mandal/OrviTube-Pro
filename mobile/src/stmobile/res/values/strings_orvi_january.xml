@@ -2,8 +2,6 @@
 <resources>
     <string name="orvi_recent_settings_searches">Recent settings searches</string>
     <string name="orvi_clear_settings_searches">Clear recent searches</string>
-    <string name="orvi_party_not_configured">Orvi Party relay is not configured in this build.</string>
-    <string name="orvi_party_chat_latest">Jump to the newest message</string>
     <string name="orvi_seek_glow">Seek bar glow</string>
     <string name="orvi_seek_glow_off">Off</string>
     <string name="orvi_seek_glow_song">Song colour</string>

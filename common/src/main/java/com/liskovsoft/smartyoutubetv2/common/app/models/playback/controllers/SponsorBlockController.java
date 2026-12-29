@@ -1,6 +1,5 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
@@ -299,7 +298,7 @@ public class SponsorBlockController extends BasePlayerController {
         }
 
         // Fix looping messages at the end of the video (playback mode: pause at the end of the video)
-        if (!getPlayer().isPlaying() || PlaybackPresenter.sPartyGuest) {
+        if (!getPlayer().isPlaying()) {
             clearCountdown();
             return;
         }

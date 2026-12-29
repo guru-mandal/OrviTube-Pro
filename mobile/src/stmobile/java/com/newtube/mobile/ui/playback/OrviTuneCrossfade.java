@@ -156,7 +156,6 @@ final class OrviTuneCrossfade {
 
     /** The blend's length, 0 when off. */
     private long fadeMs() {
-        if (com.newtube.mobile.ui.party.Party.isOn()) return 0;
         int seconds = com.newtube.mobile.ui.orvitune.OrviTune.crossfadeSeconds(mContext);
         if (seconds == 0 && com.newtube.mobile.ui.orvitune.OrviTune.automix(mContext)) seconds = AUTOMIX_DEFAULT_S;
         return seconds * 1000L;

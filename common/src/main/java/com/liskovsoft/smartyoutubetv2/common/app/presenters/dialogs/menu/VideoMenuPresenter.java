@@ -199,7 +199,6 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
-        appendAddToPartyButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -221,7 +220,6 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         }
 
         appendReturnToBackgroundVideoButton();
-        appendAddToPartyButton();
 
         for (Long menuItem : MainUIData.instance(getContext()).getMenuItemsOrdered()) {
             MenuAction menuAction = mMenuMapping.get(menuItem);
@@ -1089,22 +1087,6 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                         optionItem -> getViewManager().startView(PlaybackView.class)
                 )
         );
-    }
-
-    /** ORVITUBE(party): puts a video on the party's up next list; null while there is none to add to. */
-    public static java.util.function.Consumer<Video> sPartyAdd;
-    public static String sPartyAddTitle;
-
-    private void appendAddToPartyButton() {
-        java.util.function.Consumer<Video> add = sPartyAdd;
-        if (add == null || mVideo == null || !mVideo.hasVideo()) {
-            return;
-        }
-
-        mDialogPresenter.appendSingleButton(UiOptionItem.from(sPartyAddTitle, optionItem -> {
-            closeDialog();
-            add.accept(mVideo);
-        }));
     }
 
     private void appendAddToPlaybackQueueButton() {
