@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="orvi_music_lock">音乐防误触锁</string>
-    <string name="orvi_music_unlock">解锁</string>
-    <string name="orvi_music_slide_unlock">滑动解锁</string>
     <string name="orvi_stats_title">收听统计</string>
     <string name="orvi_stats_total_time">总收听时长</string>
     <string name="orvi_stats_total_plays">播放次数</string>
     <string name="orvi_stats_clear">清除统计</string>
     <string name="orvi_stats_share">分享统计卡片</string>
-    <string name="orvi_lock_font">锁屏字体</string>
     <string name="orvi_clipboard_video_prompt">打开复制的 YouTube 视频？</string>
     <string name="orvi_clipboard_music_prompt">打开复制的 YouTube Music 链接？</string>
     <string name="orvi_clipboard_open">打开</string>

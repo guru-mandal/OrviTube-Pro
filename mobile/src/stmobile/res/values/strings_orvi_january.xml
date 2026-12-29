@@ -8,12 +8,6 @@
     <string name="orvi_seek_glow_blue">Orvi blue</string>
     <string name="orvi_last_session">Restore last session</string>
     <string name="orvi_last_session_summary">Reopen the last Tube or Tune tab from the launcher. No automatic playback or saved searches.</string>
-    <string name="orvi_music_lock">Music touch lock</string>
-    <string name="orvi_music_unlock">Unlock</string>
-    <string name="orvi_music_slide_unlock">Slide to unlock</string>
-    <string name="orvi_music_unlock_unavailable">Device credential screen unavailable. Exit the app to unlock.</string>
-    <string name="orvi_music_play">Play</string>
-    <string name="orvi_music_pause">Pause</string>
     <string name="orvi_resume_video">Resume last video</string>
     <string name="orvi_resume_video_summary">Offer to continue the last unfinished public video when opening the app. Requires Restore last session and watch history.</string>
     <string name="orvi_resume_video_prompt">Continue your last video from %1$s?</string>
@@ -21,8 +15,6 @@
     <string name="orvi_resume_forget">Forget</string>
     <string name="orvi_fullscreen_clock">Fullscreen video clock</string>
     <string name="orvi_fullscreen_clock_summary">Show local time when video controls are hidden. Never shown in music, Shorts or PiP.</string>
-    <string name="orvi_music_prev">Previous song</string>
-    <string name="orvi_music_next">Next song</string>
     <string name="orvi_stats_title">Listening stats</string>
     <string name="orvi_stats_summary">On-device only: top songs, artists, and total time. Never uploaded.</string>
     <string name="orvi_stats_total_time">Total listening time</string>
@@ -35,7 +27,6 @@
     <string name="orvi_stats_cleared">Listening stats cleared</string>
     <string name="orvi_stats_share">Share stats card</string>
     <string name="orvi_stats_share_failed">Could not share stats card</string>
-    <string name="orvi_lock_font">Touch lock font</string>
     <string name="orvi_sleep_minutes">%1$d min</string>
     <string name="orvi_sleep_timer_set">Sleep timer set: %1$s</string>
     <string name="orvi_sleep_timer_off">Sleep timer turned off</string>

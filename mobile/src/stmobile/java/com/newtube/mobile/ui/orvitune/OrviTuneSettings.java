@@ -1044,16 +1044,6 @@ final class OrviTuneSettings {
         }
         tiles(new int[] {R.string.orvi_seek_glow_off, R.string.orvi_seek_glow_song, R.string.orvi_seek_glow_blue},
                 glow, 112, 64, OrviTune.seekGlow(mActivity), kind -> OrviTune.setSeekGlow(mActivity, kind));
-        header(R.string.orvi_music_lock);
-        LinearLayout lockCard = card();
-        String[] lockFonts = {"Fraunces", "Google Sans", "Outfit", "Plus Jakarta Sans", "Geist Mono"};
-        int lockFontIdx = OrviTuneMusicLock.fontChoice(mActivity);
-        row(lockCard, R.drawable.ic_bar_lock, getString(R.string.orvi_lock_font), lockFonts[lockFontIdx], null, true,
-                v -> choose(getString(R.string.orvi_lock_font), lockFonts, null, OrviTuneMusicLock.fontChoice(mActivity),
-                        picked -> {
-                            OrviTuneMusicLock.setFontChoice(mActivity, picked);
-                            rebuild();
-                        }));
         header(R.string.orvitune_cust_player_shows);
         LinearLayout card = card();
         pictured(Tiles.MT_BEST_PART, row(card, 0, getString(R.string.orvitune_best_part_pill), getString(R.string.orvitune_best_part_pill_summary),

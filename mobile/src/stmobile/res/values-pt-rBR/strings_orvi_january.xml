@@ -6,13 +6,6 @@
     <string name="orvi_seek_glow_off">Desativado</string>
     <string name="orvi_seek_glow_song">Cor da música</string>
     <string name="orvi_seek_glow_blue">Azul Orvi</string>
-    <string name="orvi_music_lock">Bloqueio de toque</string>
-    <string name="orvi_music_unlock">Desbloquear</string>
-    <string name="orvi_music_slide_unlock">Deslize para desbloquear</string>
-    <string name="orvi_music_play">Reproduzir</string>
-    <string name="orvi_music_pause">Pausar</string>
-    <string name="orvi_music_prev">Música anterior</string>
-    <string name="orvi_music_next">Próxima música</string>
     <string name="orvi_stats_title">Estatísticas de reprodução</string>
     <string name="orvi_stats_summary">Apenas no dispositivo: músicas, artistas e tempo total.</string>
     <string name="orvi_stats_total_time">Tempo total</string>
@@ -22,7 +15,6 @@
     <string name="orvi_stats_clear">Limpar estatísticas</string>
     <string name="orvi_stats_cleared">Estatísticas limpas</string>
     <string name="orvi_stats_share">Compartilhar cartão</string>
-    <string name="orvi_lock_font">Fonte do bloqueio</string>
     <string name="orvi_clipboard_video_prompt">Abrir vídeo do YouTube copiado?</string>
     <string name="orvi_clipboard_music_prompt">Abrir link do YouTube Music copiado?</string>
     <string name="orvi_clipboard_open">Abrir</string>
