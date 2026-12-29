@@ -87,8 +87,8 @@ public final class OrviTuneSongMenu {
         }
         PopupWindow popup = build(activity, item, browseId -> {
             OrviTune.openOnReturn(browseId);
+            showOrviTune(activity); // first: the player docks under it
             minimize.run();
-            showOrviTune(activity);
         }, car, upgrade, withEqualizer(activity, tail, minimize));
         place(activity, popup, anchor, false);
     }
@@ -98,8 +98,8 @@ public final class OrviTuneSongMenu {
         Row[] rows = new Row[tail.length + 3];
         rows[0] = new Row(R.drawable.ic_player_equalizer, R.string.orvitune_eq, () -> {
             OrviTune.openOnReturn(OrviTune.EQUALIZER);
+            showOrviTune(activity); // first: the player docks under it
             minimize.run();
-            showOrviTune(activity);
         });
         rows[1] = new Row(R.drawable.ic_mobile_tune, R.string.orvitune_slowed, () -> activity.getString(
                 OrviTuneSlowed.isActive(activity) ? R.string.mobile_menu_on : R.string.mobile_menu_off),

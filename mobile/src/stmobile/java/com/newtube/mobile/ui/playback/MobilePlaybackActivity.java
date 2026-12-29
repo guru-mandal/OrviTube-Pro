@@ -1556,7 +1556,7 @@ public class MobilePlaybackActivity extends MobileActivity
         footBlur.setPlain();
         footBlur.setFadeUp();
         footBlur.setBlur(28); // wide, so the short's foot bleeds on down under the bar
-        footBlur.setDownscale(4); // 28dp of blur hides the 4x; full size it was half the swipe jank
+        footBlur.setDownscale(16); // 28dp of blur hides it; at 4x the blur was 14 passes a frame
         com.newtube.mobile.ui.common.Glass.blur(footBlur, findViewById(R.id.mobile_player_glass));
         ViewCompat.setOnApplyWindowInsetsListener(shortsOverlay, (v, insets) -> {
             // ORVITUBE(shorts): the content is edge to edge only while a short fills the screen.
@@ -5388,7 +5388,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     com.newtube.mobile.ui.common.MobileSnackbar.show(this, R.string.orvitune_upgraded);
                 }) : null;
         com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.showForPlayer(this, video,
-                () -> getOnBackPressedDispatcher().onBackPressed(),
+                this::dockUnderOrviTune,
                 mOrviTune != null && mOrviTune.glacier() ? findViewById(R.id.orvitune_player_more) : null, upgrade,
                 mCommentsKey != null && com.newtube.mobile.ui.orvitune.OrviTune.playerComments(this)
                         ? new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_watch_comment,
@@ -11259,6 +11259,28 @@ public class MobilePlaybackActivity extends MobileActivity
         return true;
     }
 
+    /**
+     * An artist, album or Equalizer opened from the player: OrviTune is already launched over it,
+     * so dock at once so the playing song does not look paused.
+     */
+    private void dockUnderOrviTune() {
+        if (mIsInPip || mPipEnterPending) {
+            return; // the PiP window keeps the song
+        }
+        boolean disabled = MiniSize.type(this) == MiniSize.DISABLED;
+        if (!disabled && minimizeForNavigation()) {
+            return;
+        }
+        if (mPresenter != null) {
+            mPresenter.onFinish();
+        }
+        finishReally(false);
+        if (systemDestroysHiddenActivities()) {
+            com.liskovsoft.sharedutils.helpers.MessageHelpers.showLongMessage(this,
+                    R.string.mobile_mini_needs_keep_activities);
+        }
+    }
+
     /** Developer options' "Don't keep activities": a covered activity is destroyed at once. */
     private boolean systemDestroysHiddenActivities() {
         return android.provider.Settings.Global.getInt(getContentResolver(),
@@ -13931,7 +13953,11 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mCommentTeaser != null) {
             mCommentTeaser.animate().cancel();
             if (!isDestroyed()) {
-                showTeaserText(R.string.mobile_comments_loading);
+                if (!isShortsMode()) {
+                    showTeaserText(R.string.mobile_comments_loading);
+                } else {
+                    stopTeaserPulse();
+                }
             } else {
                 stopTeaserPulse();
             }
