@@ -24,11 +24,24 @@ import java.util.regex.Pattern;
  * a one-tap snackbar prompt to open it. Never auto-opens or stores clipboard contents.
  */
 public final class ClipboardLinkPrompt {
+    private static final String PREFS = "orvi_clipboard_prompt";
+    private static final String KEY_ENABLED = "enabled";
     private static final Pattern VIDEO_URL = Pattern.compile(
-            "https?://(?:(?:www|m|music)\\.)?(?:youtube\\.com/(?:watch\\?(?:[^\\s#]*&)?v=|shorts/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})",
+            "https?://(?:(?:www|m|music)\\.)?(?:youtube\\.com/(?:watch\\?(?:[^\\s#]*&)?v=|shorts/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])",
             Pattern.CASE_INSENSITIVE);
     @Nullable
     private static String sLastPromptedId;
+
+    public static boolean isEnabled(@NonNull Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_ENABLED, true);
+    }
+
+    public static void setEnabled(@NonNull Context context, boolean enabled) {
+        context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_ENABLED, enabled).apply();
+        if (!enabled) sLastPromptedId = null;
+    }
 
     static final class Match {
         final String videoId;
@@ -63,7 +76,7 @@ public final class ClipboardLinkPrompt {
     }
 
     public static void check(@NonNull Activity activity) {
-        if (activity.isFinishing() || activity.isDestroyed() || AppLaunchLock.isLocked(activity)) {
+        if (!isEnabled(activity) || activity.isFinishing() || activity.isDestroyed() || AppLaunchLock.isLocked(activity)) {
             return;
         }
         activity.getWindow().getDecorView().post(() -> {

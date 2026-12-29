@@ -283,7 +283,6 @@ public class MobileBrowseActivity extends MobileActivity
             clearSubsChannel();
             if (!mYouShowing && mPresenter != null) mPresenter.onSectionFocused(mCurrentSectionId);
         }
-        loadHomeChips(true);
         if (mHomeChip == null && isHomeChip(mCurrentSectionId) && !mYouShowing) {
             updateStrip(); // drop the old chips now, not when the new ones land
         }
@@ -717,10 +716,6 @@ public class MobileBrowseActivity extends MobileActivity
             mShortTiles.clear();
             mShortRows.clear();
             loadSubsChannels();
-        }
-        if (isHomeChip(mCurrentSectionId) && mHomeChip == null) {
-            // A manual refresh also refreshes the recent-channel suggestions.
-            loadHomeChips(true);
         }
         if (mHomeChip != null) {
             loadHomeChip(mHomeChip);
@@ -1503,8 +1498,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** Only offer genuinely unfinished local watch sessions; never leak private history. */
     @Nullable private com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resumeHomeState() {
-        if (com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(this).getHistoryState()
-                == com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.HISTORY_DISABLED) return null;
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(this).isHistorySaved()) return null;
         List<com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State> states =
                 com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.instance(this).getStates();
         for (int i = states.size() - 1; i >= 0; i--) {
@@ -5293,7 +5287,6 @@ public class MobileBrowseActivity extends MobileActivity
         super.onResume();
         if (mBottomNav != null) saveLastNavigation(mBottomNav.getSelectedItemId());
         syncPinnedShelf();
-        if (isHomeChip(mCurrentSectionId) && !mYouShowing) loadHomeChips(true);
         finishNavLens();
         if (mVeiled > 0f && (mVeil == null || !mVeil.isRunning() || mVeiled == 1f)) {
             veil(false); // ORVITUBE(shorts veil): back from a short by any other way

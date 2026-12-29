@@ -111,7 +111,16 @@ public class LiveChatAdapter extends RecyclerView.Adapter<LiveChatAdapter.VH> {
                             try{
                                 String translated=CommentTranslator.translate(original,java.util.Locale.getDefault().getLanguage());
                                 itemView.post(()->{
-                                    if(itemView.isAttachedToWindow())new com.google.android.material.dialog.MaterialAlertDialogBuilder(context,R.style.MobileAlertDialog).setTitle("Translation").setMessage(translated).setPositiveButton("OK",null).show();
+                                    if(!itemView.isAttachedToWindow()) return;
+                                    if(context instanceof android.app.Activity){
+                                        android.app.Activity act=(android.app.Activity)context;
+                                        if(act.isFinishing()||act.isDestroyed()) return;
+                                    }
+                                    if(translated==null||translated.trim().isEmpty()){
+                                        android.widget.Toast.makeText(context,"Already in your language",android.widget.Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
+                                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(context,R.style.MobileAlertDialog).setTitle("Translation").setMessage(translated).setPositiveButton("OK",null).show();
                                 });
                             }catch(Exception e){itemView.post(()->android.widget.Toast.makeText(context,"Translation unavailable",android.widget.Toast.LENGTH_SHORT).show());}
                         },"orvi-chat-translate").start();

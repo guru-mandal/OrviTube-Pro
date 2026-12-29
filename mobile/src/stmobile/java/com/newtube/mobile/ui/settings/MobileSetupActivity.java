@@ -55,7 +55,6 @@ import com.newtube.mobile.ui.common.Motion;
 import com.newtube.mobile.ui.common.NavLens;
 import com.newtube.mobile.ui.common.ShortsFilter;
 import com.newtube.mobile.ui.common.ThemeMode;
-import com.newtube.mobile.ui.common.YouTubeMode;
 import com.newtube.mobile.ui.orvitune.OrviTune;
 import com.newtube.mobile.ui.orvitune.OrviTunePlayerSetup;
 import com.newtube.mobile.ui.playback.BackgroundPlay;
@@ -77,7 +76,6 @@ public class MobileSetupActivity extends MobileActivity {
     private static final String STATE_PAGE = "page";
     private static final String STATE_TIER = "tier";
     private static final String STATE_SCROLL = "scroll";
-    private static final String STATE_YOUTUBE_MODE = "youtube_mode";
     private static final String STATE_PICKED = "picked"; // tier tapped, player preset, player style
     private static final int REQUEST_NOTIFICATIONS = 1;
     private static final int PAGES = 6;
@@ -90,7 +88,6 @@ public class MobileSetupActivity extends MobileActivity {
     private boolean mFirst;
     private int mPage;
     private int mTier;
-    private boolean mWasYouTubeMode;
     private boolean mTierPicked;
     /** OrviTune's player as picked here, -1 while untouched. */
     private int mPreset = -1, mStyle = -1;
@@ -152,7 +149,6 @@ public class MobileSetupActivity extends MobileActivity {
             mPreset = picked[1];
             mStyle = picked[2];
         }
-        mWasYouTubeMode = state != null ? state.getBoolean(STATE_YOUTUBE_MODE) : YouTubeMode.isOn(this);
 
         setContentView(R.layout.activity_mobile_setup);
         mHolder = findViewById(R.id.setup_pages);
@@ -195,7 +191,6 @@ public class MobileSetupActivity extends MobileActivity {
         out.putInt(STATE_PAGE, mPage);
         out.putInt(STATE_TIER, mTier);
         out.putIntArray(STATE_PICKED, new int[] {mTierPicked ? 1 : 0, mPreset, mStyle});
-        out.putBoolean(STATE_YOUTUBE_MODE, mWasYouTubeMode);
         out.putInt(STATE_SCROLL, mHolder.getChildAt(mHolder.getChildCount() - 1).getScrollY());
     }
 
@@ -237,12 +232,9 @@ public class MobileSetupActivity extends MobileActivity {
         show(-1);
     }
 
-    /** Out without the effects; OG Mode was applied as it was tapped, and an open Home needs a restart for it. */
+    /** Out without applying the effects tier. */
     private void close() {
         finish();
-        if (!mFirst && YouTubeMode.isOn(this) != mWasYouTubeMode) {
-            offerRestart();
-        }
     }
 
     private void offerRestart() {
@@ -279,7 +271,7 @@ public class MobileSetupActivity extends MobileActivity {
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         } else {
             finish();
-            if (mTierPicked || YouTubeMode.isOn(this) != mWasYouTubeMode) {
+            if (mTierPicked) {
                 offerRestart();
             }
         }
@@ -529,10 +521,6 @@ public class MobileSetupActivity extends MobileActivity {
         }
         inner.addView(swatches, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         accents.addView(inner);
-
-        settingsRow(column, Tiles.toggle(SettingsRow.toggle(getString(R.string.mobile_settings_youtube_mode),
-                getString(R.string.mobile_settings_youtube_mode_summary),
-                () -> YouTubeMode.isOn(this), on -> YouTubeMode.setOn(this, on)), Tiles.YOUTUBE_MODE));
         return R.string.setup_look_title;
     }
 

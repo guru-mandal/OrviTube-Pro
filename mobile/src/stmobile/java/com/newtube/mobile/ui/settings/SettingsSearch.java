@@ -476,12 +476,6 @@ final class SettingsSearch {
         }
     }
 
-    static void forget(@NonNull Context context, @NonNull String query) {
-        List<String> recent = recent(context);
-        recent.remove(query);
-        save(context, recent);
-    }
-
     /** With the search history (Privacy: Clear search history, Don't keep search history). */
     static void forgetAll(@NonNull Context context) {
         save(context, Collections.emptyList());

@@ -37,4 +37,7 @@
     <string name="orvi_fullscreen_clock_opacity">Fullscreen clock opacity</string>
     <string name="orvi_pos_right">Top right</string>
     <string name="orvi_pos_left">Top left</string>
+    <string name="orvi_dark_theme">Dark theme</string>
+    <string name="orvi_clipboard_prompt">Clipboard link prompt</string>
+    <string name="orvi_clipboard_prompt_summary">Offer to open copied YouTube and YouTube Music links when returning to the app.</string>
 </resources>

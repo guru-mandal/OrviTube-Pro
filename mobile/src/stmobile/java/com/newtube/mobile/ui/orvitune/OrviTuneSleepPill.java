@@ -63,8 +63,7 @@ public final class OrviTuneSleepPill {
         subLp.bottomMargin = dp(activity, 16);
         root.addView(sub, subLp);
 
-        int activeMinutes = SleepTimer.isEndOfVideo() ? SleepTimer.END_OF_VIDEO
-                : SleepTimer.remainingMs() > 0 ? -99 : SleepTimer.OFF;
+        int activeMinutes = SleepTimer.picked();
 
         for (int preset : QUICK_PRESETS) {
             boolean selected = preset == activeMinutes;

@@ -11,4 +11,7 @@
     <string name="orvi_fullscreen_clock">全屏时钟</string>
     <string name="orvi_pos_right">右上角</string>
     <string name="orvi_pos_left">左上角</string>
+    <string name="orvi_dark_theme">深色主题</string>
+    <string name="orvi_clipboard_prompt">剪贴板链接提示</string>
+    <string name="orvi_clipboard_prompt_summary">返回应用时提示打开已复制的 YouTube 和 YouTube Music 链接。</string>
 </resources>

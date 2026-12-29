@@ -795,7 +795,12 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             if (hero == null || resumePanel == null) return;
             hero.setVisibility(featured ? View.VISIBLE : View.GONE);
             resumePanel.setVisibility(featured && resume != null ? View.VISIBLE : View.GONE);
-            if (!featured) return;
+            if (!featured) {
+                if (mShortTitle == null || mShortTitle.getVisibility() != View.VISIBLE) {
+                    mTitle.setVisibility(View.VISIBLE);
+                }
+                return;
+            }
             TextView heading = hero.findViewById(R.id.video_home_hero_title);
             heading.setText(mVideo.getTitle());
             // The featured title is embedded in the thumbnail; retain the ordinary byline below.

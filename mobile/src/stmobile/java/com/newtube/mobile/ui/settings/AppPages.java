@@ -96,6 +96,11 @@ public final class AppPages {
                 on -> com.newtube.mobile.ui.common.LastSession.setMediaEnabled(context, on))
                 .enabledWhen(() -> com.newtube.mobile.ui.common.LastSession.enabled(context)));
 
+        rows.add(SettingsRow.toggle(context.getString(R.string.orvi_clipboard_prompt),
+                context.getString(R.string.orvi_clipboard_prompt_summary),
+                () -> com.newtube.mobile.ui.common.ClipboardLinkPrompt.isEnabled(context),
+                on -> com.newtube.mobile.ui.common.ClipboardLinkPrompt.setEnabled(context, on)));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_voice_search),
                 context.getString(R.string.mobile_settings_voice_search_summary),
                 searchData::isInstantVoiceSearchEnabled, searchData::setInstantVoiceSearchEnabled));

@@ -5365,6 +5365,16 @@ public final class OrviTunePlayerSkin {
             mFill.setShader(mTail.shader(left, x, mTailColor));
         }
 
+        private void tailFlare(Canvas canvas, float left, float x, float cy, float half) {
+            if (!mPictureOn || mTailPref == OrviTuneSeekTail.OFF || x <= left || !mTailGlowEnabled) return;
+            mTail.draw(canvas, left, x, cy, half, mTailColor);
+        }
+
+        private void tailShader(float left, float x) {
+            if (!mPictureOn || mTailPref == OrviTuneSeekTail.OFF || x <= left) return;
+            mFill.setShader(mTail.shader(left, x, mTailColor));
+        }
+
         private final Paint mHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float mDensity;
@@ -5576,6 +5586,7 @@ public final class OrviTunePlayerSkin {
             mFill.setStyle(Paint.Style.FILL);
             if (mBar == CAPSULE) {
                 float half = 3.5f * mDensity * (1f + 0.7f * mPop);
+                tailFlare(canvas, 0, x, cy, half);
                 mCapsule.rewind(); // the played part ends straight inside the rounded track
                 mCapsule.addRoundRect(0, cy - half, w, cy + half, half, half, android.graphics.Path.Direction.CW);
                 int save = canvas.save();
@@ -5583,7 +5594,7 @@ public final class OrviTunePlayerSkin {
                 mFill.setColor(0x47FFFFFF);
                 canvas.drawRect(0, cy - half, w, cy + half, mFill);
                 mFill.setColor(0xF2FFFFFF);
-                tail(canvas, 0, x, cy, half);
+                tailShader(0, x);
                 canvas.drawRect(0, cy - half, x, cy + half, mFill);
                 mFill.setShader(null);
                 canvas.restoreToCount(save);

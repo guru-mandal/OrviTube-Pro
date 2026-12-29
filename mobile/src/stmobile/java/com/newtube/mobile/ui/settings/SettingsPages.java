@@ -160,6 +160,11 @@ public final class SettingsPages {
         rows.add(SettingsRow.page(R.drawable.ic_settings_customize, context.getString(R.string.mobile_settings_customize),
                 context.getString(R.string.mobile_settings_customize_summary), CUSTOMIZE)
                 .summary(() -> customizeSummary(context)));
+        rows.add(icon(R.drawable.ic_orvitune_appearance, SettingsRow.toggle(
+                context.getString(R.string.orvi_dark_theme),
+                null,
+                () -> !ThemeMode.isLight(context),
+                dark -> ThemeMode.set(context, dark ? ThemeMode.DARK : ThemeMode.LIGHT))));
         rows.add(SettingsRow.page(R.drawable.ic_settings_feeds, context.getString(R.string.mobile_settings_feeds),
                 context.getString(R.string.mobile_settings_feeds_summary), FEEDS));
         rows.add(SettingsRow.page(R.drawable.ic_settings_privacy, context.getString(R.string.mobile_settings_privacy),

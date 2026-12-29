@@ -79,7 +79,7 @@ public final class SleepTimer {
     }
 
     /** What the sheet marks as selected: the running preset, {@link #END_OF_VIDEO} or {@link #OFF}. */
-    static int picked() {
+    public static int picked() {
         return sEndOfVideo || sDeadlineMs > 0 ? sPicked : OFF;
     }
 

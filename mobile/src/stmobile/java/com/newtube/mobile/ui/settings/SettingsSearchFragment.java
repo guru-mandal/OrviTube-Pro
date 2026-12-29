@@ -213,7 +213,7 @@ public final class SettingsSearchFragment extends Fragment {
     private void showRecentSearches() {
         List<String> recent = SettingsSearch.recent(requireContext());
         if (recent.isEmpty()) return;
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.MobileAlertDialog)
                 .setTitle(R.string.orvi_recent_settings_searches)
                 .setItems(recent.toArray(new String[0]), (dialog, which) -> {
                     mInput.setText(recent.get(which));

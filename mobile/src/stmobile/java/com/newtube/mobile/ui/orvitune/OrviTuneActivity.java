@@ -319,9 +319,21 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         OrviTune.sHomeMore = mHomeMore;
         OrviTuneLibrary.sChanged = mLibraryChanged;
         sOpen = new java.lang.ref.WeakReference<>(this);
-        String shortcut = getIntent().getStringExtra("orvi_playlist_shortcut");
-        if (shortcut != null && (OrviTuneLibrary.exists(this,shortcut) || OrviTuneLibrary.isSaved(this,shortcut))) {
-            getIntent().removeExtra("orvi_playlist_shortcut");
+        handlePlaylistShortcut(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handlePlaylistShortcut(intent);
+    }
+
+    private void handlePlaylistShortcut(@Nullable Intent intent) {
+        if (intent == null) return;
+        String shortcut = intent.getStringExtra("orvi_playlist_shortcut");
+        if (shortcut != null && (OrviTuneLibrary.exists(this, shortcut) || OrviTuneLibrary.isSaved(this, shortcut))) {
+            intent.removeExtra("orvi_playlist_shortcut");
             openBrowse(shortcut);
         }
     }

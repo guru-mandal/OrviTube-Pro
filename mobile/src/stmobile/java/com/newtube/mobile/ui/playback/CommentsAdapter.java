@@ -196,7 +196,9 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         notifyDataSetChanged();
     }
     private boolean accepts(Entry entry) {
-        String message = (String.valueOf(entry.item.getMessage()) + " " + String.valueOf(entry.item.getAuthorName())).toLowerCase(java.util.Locale.ROOT);
+        String rawMsg = entry.item.getMessage();
+        String rawAuthor = entry.item.getAuthorName();
+        String message = ((rawMsg != null ? rawMsg : "") + " " + (rawAuthor != null ? rawAuthor : "")).toLowerCase(java.util.Locale.ROOT);
         if (!message.contains(mSearch)) return false;
         for (String word : mBlocked.split("[,\n]")) {
             if (!word.trim().isEmpty() && message.contains(word.trim())) return false;

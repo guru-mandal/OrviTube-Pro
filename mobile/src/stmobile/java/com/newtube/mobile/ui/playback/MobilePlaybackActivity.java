@@ -5183,6 +5183,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private int mRepeatRemaining;
+    private int mRepeatOriginalMode = -1;
     private androidx.media3.common.PlaybackParameters mReplaySpeed;
     private long mReplayEnd;
     private final Runnable mReplayTick = new Runnable() {
@@ -5216,14 +5217,21 @@ public class MobilePlaybackActivity extends MobileActivity
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this,R.style.MobileAlertDialog)
             .setTitle("Repeat count").setItems(choices,(d,i)->{
                 if(mPlayer==null)return;
+                if(counts[i]==0){
+                    clearRepeatCount();
+                    return;
+                }
+                if(mRepeatOriginalMode<0) mRepeatOriginalMode=mPlayer.getRepeatMode();
                 mRepeatRemaining=counts[i];
-                mPlayer.setRepeatMode(mRepeatRemaining>0?Player.REPEAT_MODE_ONE:Player.REPEAT_MODE_OFF);
+                mPlayer.setRepeatMode(Player.REPEAT_MODE_ONE);
             }).setNegativeButton("Cancel",null).show();
     }
     private void clearRepeatCount() {
-        if(mRepeatRemaining>0&&mPlayer!=null&&mPlayer.getRepeatMode()==Player.REPEAT_MODE_ONE)
-            mPlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
+        if(mRepeatRemaining>0&&mPlayer!=null&&mRepeatOriginalMode>=0){
+            mPlayer.setRepeatMode(mRepeatOriginalMode);
+        }
         mRepeatRemaining=0;
+        mRepeatOriginalMode=-1;
     }
     private void saveFrame() {
         if(mPlayer==null || mPlayer.getVideoFormat()==null)return;
@@ -5332,8 +5340,6 @@ public class MobilePlaybackActivity extends MobileActivity
                         R.string.mobile_comments_title, this::openOrviTuneComments) : null,
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_orvitune_games,
                         R.string.orvitune_games, () -> mOrviTune.openGames(this)),
-                new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_player_sleep_timer,
-                        R.string.mobile_player_sleep_timer, this::showSleepTimerSheet),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_player_speed,
                         R.string.mobile_player_speed, this::showSpeedSheet),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_mobile_settings,
@@ -8058,8 +8064,10 @@ public class MobilePlaybackActivity extends MobileActivity
 
         @Override
         public void onMediaItemTransition(@Nullable androidx.media3.common.MediaItem item,int reason) {
-            if(reason==Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && mRepeatRemaining>0 && --mRepeatRemaining==0 && mPlayer!=null)
-                mPlayer.setRepeatMode(Player.REPEAT_MODE_OFF);
+            if(reason==Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && mRepeatRemaining>0 && --mRepeatRemaining==0 && mPlayer!=null){
+                mPlayer.setRepeatMode(mRepeatOriginalMode>=0?mRepeatOriginalMode:Player.REPEAT_MODE_OFF);
+                mRepeatOriginalMode=-1;
+            }
         }
 
         @Override

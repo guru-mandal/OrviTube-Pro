@@ -23,4 +23,7 @@
     <string name="orvi_fullscreen_clock_opacity">Прозрачность часов</string>
     <string name="orvi_pos_right">Справа сверху</string>
     <string name="orvi_pos_left">Слева сверху</string>
+    <string name="orvi_dark_theme">Тёмная тема</string>
+    <string name="orvi_clipboard_prompt">Предлагать ссылки из буфера обмена</string>
+    <string name="orvi_clipboard_prompt_summary">Предлагать открыть скопированные ссылки YouTube и YouTube Music при возврате в приложение.</string>
 </resources>

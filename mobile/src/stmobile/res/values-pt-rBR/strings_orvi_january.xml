@@ -23,4 +23,7 @@
     <string name="orvi_fullscreen_clock_opacity">Opacidade do relógio</string>
     <string name="orvi_pos_right">Superior direito</string>
     <string name="orvi_pos_left">Superior esquerdo</string>
+    <string name="orvi_dark_theme">Tema escuro</string>
+    <string name="orvi_clipboard_prompt">Aviso de link da área de transferência</string>
+    <string name="orvi_clipboard_prompt_summary">Oferece abrir links copiados do YouTube e YouTube Music ao voltar ao app.</string>
 </resources>

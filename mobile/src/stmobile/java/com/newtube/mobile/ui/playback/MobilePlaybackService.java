@@ -124,11 +124,18 @@ public class MobilePlaybackService extends Service {
                     com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
         boolean allowed = video != null && state != null && !state.isPrivatePlayback() && !video.incognito
                 && video.videoId != null && video.videoId.equals(mMediaVideoId);
-        com.newtube.mobile.ui.common.PriorityFeatures.playback(this, allowed ? video : null,
-                mPlayer != null ? mPlayer.getCurrentPosition() : 0, allowed && mPlayer != null && mPlayer.isPlaying());
-        com.newtube.mobile.ui.common.JanuaryExtras.record(this, allowed ? video.videoId : null,
-                allowed && mPlayer != null && mPlayer.isPlaying(),
-                allowed && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video));
+        boolean playing = allowed && mPlayer != null && mPlayer.isPlaying();
+        long positionMs = mPlayer != null ? mPlayer.getCurrentPosition() : 0;
+        long durationMs = mPlayer != null ? mPlayer.getDuration() : 0;
+        boolean music = allowed && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video);
+        com.newtube.mobile.ui.common.PriorityFeatures.playback(this, allowed ? video : null, positionMs, playing);
+        com.newtube.mobile.ui.common.JanuaryExtras.record(this, allowed ? video.videoId : null, playing, music);
+        if (allowed && music) {
+            com.newtube.mobile.ui.orvitune.OrviTuneStats.record(getApplicationContext(), video, positionMs, playing);
+        } else if (allowed && !video.isLive && !video.belongsToShorts() && !video.isLocal() && !video.isRemote) {
+            com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,
+                    positionMs, durationMs, playing);
+        }
     }
 
     /** What the session's metadata last said: unchanged, it is not sent again. */
@@ -742,18 +749,11 @@ public class MobilePlaybackService extends Service {
         recordJanuaryStats();
         mDemoteHandler.removeCallbacks(mStatsTick);
         if (mPlayer.isPlaying()) mDemoteHandler.postDelayed(mStatsTick, 15000);
-        if (publicMedia && !com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video) && !video.isLive
-                && !video.belongsToShorts() && !video.isLocal() && !video.isRemote) {
-            com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,
-                    mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
-        }
         // ORVITUNE(resume, widgets): a OrviTune song is kept with where it is, for after the app closes.
         if (com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)) {
             if (publicMedia) {
                 com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video,
                         mPlayer.getCurrentPosition(), mPlayer.getDuration(), playing);
-                com.newtube.mobile.ui.orvitune.OrviTuneStats.record(getApplicationContext(), video,
-                        mPlayer.getCurrentPosition(), playing);
             }
             com.newtube.mobile.ui.orvitune.OrviTuneWidget.show(getApplicationContext(), Helpers.toString(video.getTitleFull()),
                     video.getAuthor(), art, playing, mContentIntent);
