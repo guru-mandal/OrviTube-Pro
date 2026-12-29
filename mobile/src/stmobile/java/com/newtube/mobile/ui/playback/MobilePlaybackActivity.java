@@ -10158,7 +10158,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mContainer.getLocationOnScreen(at);
         float width = Math.max(1, mContainer.getWidth());
         float x = (rawX - at[0]) / width;
-        int kind = SwipeLevels.kindAt(x);
+        int kind = SwipeLevels.kindAt(x, mPortraitFull && !isLandscape());
         if (kind == SwipeLevels.BRIGHTNESS && PlayerGesturePrefs.isBrightnessSwipeOn(this) && mSwipeLevels.canSwipe(kind)) {
             return SWIPE_BRIGHTNESS;
         }
