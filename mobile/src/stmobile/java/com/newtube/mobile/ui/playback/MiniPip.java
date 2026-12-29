@@ -162,7 +162,7 @@ public final class MiniPip {
 
     public static boolean preferAudioShortcut(Context context) {
         return context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
-                .getBoolean("pip_audio_shortcut", false);
+                .getBoolean("pip_audio_shortcut", true);
     }
     public static void setPreferAudioShortcut(Context context, boolean enabled) {
         context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
@@ -176,7 +176,9 @@ public final class MiniPip {
         }
         boolean playing = canFloat();
         Rational aspect = aspect();
-        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost);
+        String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost)
+                + "|" + PopupSeek.seconds(mHost) + "|" + PopupSeek.canSeek(MiniPlayerBridge.getPlayer())
+                + "|" + isShortsSession();
         if (shown.equals(mShown)) {
             return;
         }
@@ -403,17 +405,31 @@ public final class MiniPip {
         return new Rational(Math.round(ratio * 1000), 1000);
     }
 
+    private static boolean isShortsSession() {
+        com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video = MiniPlayerBridge.getVideo();
+        return video != null && (video.isShorts || video.belongsToShorts());
+    }
+
     @RequiresApi(Build.VERSION_CODES.O)
     private PictureInPictureParams params(boolean autoEnter, Rational aspect) {
         List<RemoteAction> actions = new ArrayList<>();
         boolean all = mHost.getMaxNumPictureInPictureActions() >= 4;
         boolean audioFirst = preferAudioShortcut(mHost);
-        if (all || audioFirst) actions.add(audioOnly());
-        if (all || !audioFirst) actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
-                R.drawable.ic_player_previous, R.string.mobile_player_previous));
-        actions.add(playPause());
-        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
-                R.drawable.ic_player_next, R.string.mobile_player_next));
+        if (isShortsSession()) {
+            actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+                    R.drawable.ic_player_previous, R.string.mobile_player_previous));
+            actions.add(playPause());
+            actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
+                    R.drawable.ic_player_next, R.string.mobile_player_next));
+        } else {
+            ExoPlayer player = MiniPlayerBridge.getPlayer();
+            if (all) actions.add(audioOnly());
+            actions.add(PopupSeek.action(mHost, player, false, MobilePlaybackActivity.ACTION_PIP_SEEK_BACK,
+                    MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK));
+            actions.add(all || !audioFirst ? playPause() : audioOnly());
+            actions.add(PopupSeek.action(mHost, player, true, MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD,
+                    MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD));
+        }
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)
                 .setActions(actions);

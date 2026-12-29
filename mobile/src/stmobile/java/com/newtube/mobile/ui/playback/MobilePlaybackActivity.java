@@ -740,6 +740,10 @@ public class MobilePlaybackActivity extends MobileActivity
     /** ORVITUBE(shorts-pip): a short's PiP window walks the feed like YouTube's - previous / next. */
     static final String ACTION_PIP_PREV = "com.newtube.mobile.action.PIP_PREV";
     static final String ACTION_PIP_NEXT = "com.newtube.mobile.action.PIP_NEXT";
+    static final String ACTION_PIP_SEEK_BACK = "com.newtube.mobile.action.PIP_SEEK_BACK";
+    static final String ACTION_PIP_SEEK_FORWARD = "com.newtube.mobile.action.PIP_SEEK_FORWARD";
+    static final int PIP_REQUEST_SEEK_BACK = 704;
+    static final int PIP_REQUEST_SEEK_FORWARD = 705;
     private static final int PIP_REQUEST_PREV = 702;
     private static final int PIP_REQUEST_NEXT = 703;
     /** What the PiP window was last given (play state + aspect); null outside PiP. */
@@ -4845,12 +4849,10 @@ public class MobilePlaybackActivity extends MobileActivity
             java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
             boolean all = getMaxNumPictureInPictureActions() >= 4;
             boolean audioFirst = MiniPip.preferAudioShortcut(this);
-            if (all || audioFirst) actions.add(buildAudioOnlyAction());
-            if (all || !audioFirst) actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
-                    R.string.mobile_player_previous));
-            actions.add(buildPlayPauseAction());
-            actions.add(buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
-                    R.string.mobile_player_next));
+            if (all) actions.add(buildAudioOnlyAction());
+            actions.add(PopupSeek.action(this, mPlayer, false, ACTION_PIP_SEEK_BACK, PIP_REQUEST_SEEK_BACK));
+            actions.add(all || !audioFirst ? buildPlayPauseAction() : buildAudioOnlyAction());
+            actions.add(PopupSeek.action(this, mPlayer, true, ACTION_PIP_SEEK_FORWARD, PIP_REQUEST_SEEK_FORWARD));
             builder.setActions(actions);
         }
 
@@ -5488,7 +5490,8 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mIsInPip) {
             String shown = (mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded)
                     + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive())
-                    + "/" + MiniPip.preferAudioShortcut(this);
+                    + "/" + MiniPip.preferAudioShortcut(this)
+                    + "/" + PopupSeek.seconds(this) + "/" + PopupSeek.canSeek(mPlayer);
             if (shown.equals(mPipParamsShown)) {
                 return;
             }
@@ -5522,6 +5525,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 if (intent != null && ACTION_PIP_TOGGLE.equals(intent.getAction())) {
                     togglePlayPause();
                     updatePipActions();
+                } else if (intent != null && (ACTION_PIP_SEEK_BACK.equals(intent.getAction())
+                        || ACTION_PIP_SEEK_FORWARD.equals(intent.getAction()))) {
+                    PopupSeek.seek(context, mPlayer, ACTION_PIP_SEEK_FORWARD.equals(intent.getAction()));
                 } else if (intent != null && ACTION_PIP_PREV.equals(intent.getAction()) && mPresenter != null) {
                     logPip("action prev");
                     mPresenter.onPreviousClicked();
@@ -5548,6 +5554,8 @@ public class MobilePlaybackActivity extends MobileActivity
         filter.addAction(ACTION_PIP_AUDIO);
         filter.addAction(ACTION_PIP_PREV);
         filter.addAction(ACTION_PIP_NEXT);
+        filter.addAction(ACTION_PIP_SEEK_BACK);
+        filter.addAction(ACTION_PIP_SEEK_FORWARD);
         ContextCompat.registerReceiver(this, mPipReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
