@@ -2155,7 +2155,9 @@ public class MobilePlaybackActivity extends MobileActivity
         mQueueHeader.setOnClickListener(v -> toggleQueueExpanded());
         mQueueShuffle.setOnClickListener(v -> {
             Video video = getVideo();
-            if (QueuePlaybackMode.coversQueueOf(video)) {
+            if (PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE) {
+                toggleShuffleMode(); // on from the menu: the lit button turns that off
+            } else if (QueuePlaybackMode.coversQueueOf(video)) {
                 QueuePlaybackMode.clear();
             } else if (video != null) {
                 QueuePlaybackMode.shuffle(video.getPlaylistId());
@@ -3258,6 +3260,7 @@ public class MobilePlaybackActivity extends MobileActivity
         updateFullscreenClock();
         MobileSheets.setPlayerShown(false, false); // onResume's bars pass sets it again
         applyKeepScreenOn(false); // a hidden window must not hold the screen; onStart re-applies
+        updateSwipeBrightness(); // return screen brightness to the phone while stopped
         stopProgressUpdates();
         cancelAutoHide();
         if (mShorts != null) {
@@ -7763,6 +7766,7 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerData.instance(this).setPlaybackMode(mode);
         // Reflect on the (hidden) repeat button state so the menu shows the right On/Off next time.
         setButtonState(R.id.action_repeat, mode);
+        syncQueueShuffle();
     }
 
     private void updateFullscreenIcon(int orientation) {
@@ -10421,7 +10425,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     private void updateSwipeBrightness() {
         if (mSwipeLevels != null) {
-            mSwipeLevels.setBrightnessActive(isLandscape() && !mIsInPip && !mPipEnterPending);
+            mSwipeLevels.setBrightnessActive(isLandscape() && !mIsInPip && !mPipEnterPending && !mIsStopped);
         }
     }
 
@@ -14514,6 +14518,9 @@ public class MobilePlaybackActivity extends MobileActivity
                     metadata.getAuthor(), metadata.getAuthorImageUrl()); // ORVITUBE(card avatars)
 
             // Counts: prefer the real values already synced onto the Video; fall back to metadata.
+            // Shown again: a page that sat offline hid them.
+            mWatchLikeCount.setVisibility(View.VISIBLE);
+            mWatchDislikeCount.setVisibility(showsDislikeCount() ? View.VISIBLE : View.GONE);
             if (isCountUnset(mWatchLikeCount) && !TextUtils.isEmpty(metadata.getLikeCount())) {
                 mLikeCountRaw = metadata.getLikeCount();
             }
@@ -15970,7 +15977,7 @@ public class MobilePlaybackActivity extends MobileActivity
         Video video = getVideo();
         boolean can = video != null && !TextUtils.isEmpty(video.getPlaylistId()) && mQueueVideos.size() > 2;
         mQueueShuffle.setVisibility(can ? View.VISIBLE : View.GONE);
-        boolean on = can && QueuePlaybackMode.coversQueueOf(video);
+        boolean on = can && QueuePlaybackMode.isShuffling(video, PlayerData.instance(this).getPlaybackMode());
         mQueueShuffle.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this,
                 on ? R.color.mobile_color_primary : R.color.mobile_color_on_surface_secondary)));
     }

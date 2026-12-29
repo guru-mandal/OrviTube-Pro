@@ -1797,7 +1797,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         accountMenuRow(content, R.drawable.ic_mobile_add,
                 getString(signedIn ? R.string.orvitune_add_account : R.string.orvitune_sign_in), () -> {
                     popup.dismiss();
-                    OrviTune.setNoAccount(this, false); // the account added speaks; onResume reloads
+                    mSignIns = com.newtube.mobile.ui.signin.WebSignInState.sSignIns; // onResume reloads once it goes through
                     com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start();
                 });
         View line = new View(this);
@@ -2242,6 +2242,11 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
             com.newtube.mobile.ui.common.NavStyle.applyGlass(findViewById(id));
         }
         showAvatar(); // signed in or switched on OrviTube's You page meanwhile
+        if (mSignIns >= 0 && mSignIns != com.newtube.mobile.ui.signin.WebSignInState.sSignIns) { // signIn() went through
+            mSignIns = -1;
+            OrviTune.setNoAccount(this, false); // the account added speaks
+            mAccount = ""; // the same account signed in again reloads too: its old sign-in had run out
+        }
         String account = accountKey();
         if (!account.equals(mAccount)) { // switched in OrviTune's settings (or OrviTube's) meanwhile
             boolean first = mAccount == null;
@@ -2260,6 +2265,8 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
 
     @Nullable
     private String mAccount;
+    /** The finished sign-ins when add account opened, -1 when it didn't. */
+    private int mSignIns = -1;
 
     private String accountKey() {
         return OrviTune.account(this);

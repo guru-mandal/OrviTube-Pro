@@ -34,12 +34,14 @@ import com.liskovsoft.smartyoutubetv2.common.misc.PhoneUi;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 public class SuggestionsController extends BasePlayerController {
     private static final String TAG = SuggestionsController.class.getSimpleName();
@@ -55,6 +57,8 @@ public class SuggestionsController extends BasePlayerController {
     private final Runnable mChapterHandler = this::startChapterNotificationServiceIfNeededInt;
     private static final int MAX_PLAYLIST_CONTINUATIONS = 20;
     private static final int CHAPTER_NOTIFICATION_Id = 565;
+    /** Waits before asking /next again; when they run out the page stays as it is. */
+    private static final int[] METADATA_RETRY_SEC = {1, 3, 10, 30};
 
     // NEWTUBE(mobile): the touch watch page flattens every suggestion row into one scrolling list
     // that pages itself on scroll (onScrollEnd), so the TV-style "top up small rows right away"
@@ -722,7 +726,25 @@ public class SuggestionsController extends BasePlayerController {
             });
         }
 
+        // One failed /next left the page under a playing video empty for good.
+        // The retry lives inside the request so disposeActions() cancels it cleanly.
+        int[] retries = {0};
         Disposable metadataAction = observable
+                .doOnNext(metadata -> {
+                    // The last answer is delivered whatever it holds, as before.
+                    if (isEmptyDocument(metadata) && retries[0] < METADATA_RETRY_SEC.length) {
+                        throw new IllegalStateException("empty /next document");
+                    }
+                })
+                .retryWhen(errors -> errors.flatMap(error -> {
+                    if (retries[0] >= METADATA_RETRY_SEC.length) {
+                        return Observable.<Long>error(error);
+                    }
+                    int delaySec = METADATA_RETRY_SEC[retries[0]++];
+                    NetPath.log(NetPath.context() + " suggest retry " + retries[0] + " in " + delaySec
+                            + "s: " + error.getMessage());
+                    return Observable.timer(delaySec, TimeUnit.SECONDS, AndroidSchedulers.mainThread());
+                }))
                 .subscribe(
                         callback::onMetadata,
                         error -> {
@@ -741,6 +763,12 @@ public class SuggestionsController extends BasePlayerController {
                 );
 
         mActions.add(metadataAction);
+    }
+
+    private static boolean isEmptyDocument(MediaItemMetadata metadata) {
+        List<MediaGroup> suggestions = metadata.getSuggestions();
+        return metadata.getTitle() == null && metadata.getChannelId() == null
+                && (suggestions == null || suggestions.isEmpty());
     }
 
     /**
@@ -792,9 +820,26 @@ public class SuggestionsController extends BasePlayerController {
             result = next;
         } else if ((download = nextDownload(getVideo())) != null) {
             result = download; // ORVITUBE(#353): from the downloads, the next download, offline too
-        } else if (com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode.coversQueueOf(getVideo())
-                && getPlayer().shuffledNext() != null) {
-            result = getPlayer().shuffledNext(); // ORVITUBE(#345): the card's shuffle, any playlist size
+        } else if (com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode.isShuffling(
+                getVideo(), getPlayerData().getPlaybackMode())) {
+            // Pick from the whole playlist (initRandomNext) first; the card only holds loaded pages.
+            Video whole = getVideo().isShuffled && getVideo().nextMediaItem != null
+                    ? Video.from(getVideo().nextMediaItem) : null;
+            Video shuffled = getPlayer().shuffledNext();
+            if (whole != null && !isPlayed(whole)) {
+                if (whole.playlistId == null) {
+                    whole.playlistId = getVideo().getPlaylistId(); // keep shuffle alive
+                }
+                result = whole;
+            } else if (shuffled != null) {
+                result = shuffled; // ORVITUBE(#345): the card's shuffle, any playlist size
+            } else if (mNextSectionVideo != null && !getVideo().isShuffled) {
+                result = mNextSectionVideo;
+            } else if (!getVideo().hasPlaylist() && getPlayer().firstUpNext() != null) {
+                result = getPlayer().firstUpNext();
+            } else if (getVideo().nextMediaItem != null) {
+                result = Video.from(getVideo().nextMediaItem);
+            }
         } else if (mNextSectionVideo != null && !getVideo().isShuffled) {
             result = mNextSectionVideo;
         } else if (!getVideo().hasPlaylist() && getPlayer().firstUpNext() != null) {
@@ -809,6 +854,15 @@ public class SuggestionsController extends BasePlayerController {
         }
 
         return result;
+    }
+
+    private static boolean isPlayed(Video video) {
+        for (Video played : Playlist.instance().getAll()) {
+            if (Helpers.equals(played.videoId, video.videoId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** ORVITUBE(shorts): the short two swipes ahead in the Shorts queue, or null outside Shorts. */
