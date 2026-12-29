@@ -112,11 +112,11 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             middle.add(Math.max(0, Math.min(2, NavTabs.searchPosition(context))), SEARCH);
         }
         mItems.add(TOP_HEADER);
-        mItems.add(CAST);
-        mItems.add(BELL);
         if (onTop) {
             mItems.add(SEARCH);
         }
+        mItems.add(CAST);
+        mItems.add(BELL);
         mItems.add(BOTTOM_HEADER);
         mItems.add(MediaGroup.TYPE_HOME);
         mItems.addAll(middle);
@@ -246,7 +246,7 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         int home = mItems.indexOf(MediaGroup.TYPE_HOME);
         int you = mItems.indexOf(YOU);
         if (item == SEARCH && from > home && to <= home) {
-            to = bottomHeader; // up into the top bar
+            to = mItems.indexOf(TOP_HEADER) + 1; // up into the top bar, before Cast & Bell
         } else if (item == SEARCH && from < bottomHeader && to >= bottomHeader) {
             to = home; // down to just after Home (Home moves up one as Search leaves)
         } else if (from < bottomHeader || to <= home || to >= you) {
