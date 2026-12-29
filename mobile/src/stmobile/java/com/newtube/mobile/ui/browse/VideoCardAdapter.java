@@ -794,7 +794,8 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             View resumePanel = itemView.findViewById(R.id.video_home_resume);
             if (hero == null || resumePanel == null) return;
             hero.setVisibility(featured ? View.VISIBLE : View.GONE);
-            resumePanel.setVisibility(featured && resume != null ? View.VISIBLE : View.GONE);
+            // Continue watching is shown as a floating auto-hiding popup on Home instead of inline.
+            resumePanel.setVisibility(View.GONE);
             if (!featured) {
                 if (mShortTitle == null || mShortTitle.getVisibility() != View.VISIBLE) {
                     mTitle.setVisibility(View.VISIBLE);
@@ -820,20 +821,6 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                 if (refreshPins != null) refreshPins.run();
             });
             hero.findViewById(R.id.video_home_play).setOnClickListener(v -> itemView.performClick());
-            if (resume != null) {
-                ImageView thumb = resumePanel.findViewById(R.id.video_home_resume_thumb);
-                Glide.with(context).load(resume.video.getCardImageUrl()).centerCrop().into(thumb);
-                ((TextView) resumePanel.findViewById(R.id.video_home_resume_title)).setText(resume.video.getTitle());
-                long minutes = Math.max(1, (resume.durationMs - resume.positionMs + 59999) / 60000);
-                ((TextView) resumePanel.findViewById(R.id.video_home_resume_time)).setText(
-                        context.getResources().getQuantityString(R.plurals.mobile_home_minutes_left, (int) minutes, (int) minutes));
-                ProgressBar progress = resumePanel.findViewById(R.id.video_home_resume_progress);
-                progress.setProgress((int) Math.min(100, resume.positionMs * 100d / resume.durationMs));
-                resumePanel.setOnClickListener(v -> {
-                    PlayerTransitionBridge.clear();
-                    if (click != null) click.onVideoClick(resume.video);
-                });
-            }
         }
 
         /** ORVITUBE(hyped): the card's place in a chart; 0 = none. */

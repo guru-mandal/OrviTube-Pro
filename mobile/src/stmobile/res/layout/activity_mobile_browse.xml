@@ -815,6 +815,128 @@
 
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- ORVITUBE(continue-popup): floating auto-hiding Continue watching banner shown only on Home. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_continue_popup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="10dp"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:glassCornerRadius="18dp"
+        app:glassTint="@color/orvitube_glass_tint"
+        app:layout_constraintBottom_toTopOf="@id/mobile_nav_glass"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="460dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="9dp">
+
+                <FrameLayout
+                    android:layout_width="64dp"
+                    android:layout_height="40dp">
+
+                    <ImageView
+                        android:id="@+id/mobile_continue_thumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_orvi_home_resume"
+                        android:clipToOutline="true"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+
+                    <ProgressBar
+                        android:id="@+id/mobile_continue_progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="3dp"
+                        android:layout_gravity="bottom"
+                        android:max="100"
+                        android:progressBackgroundTint="#40FFFFFF"
+                        android:progressTint="@color/mobile_color_progress" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="10dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:maxLines="1"
+                        android:text="@string/mobile_home_continue"
+                        android:textColor="@color/mobile_color_progress"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/mobile_continue_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="?attr/appFontMedium"
+                        android:maxLines="1"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/mobile_continue_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/mobile_continue_play"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_video_badge"
+                    android:contentDescription="@string/mobile_player_play"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_player_play"
+                    app:tint="@android:color/white" />
+
+                <ImageButton
+                    android:id="@+id/mobile_continue_close"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@android:string/cancel"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_sheet_close"
+                    app:tint="@color/mobile_color_on_surface_secondary" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/mobile_continue_timer_bar"
+                android:layout_width="match_parent"
+                android:layout_height="2.5dp"
+                android:background="@color/mobile_color_progress" />
+        </LinearLayout>
+    </com.newtube.mobile.ui.common.GlassView>
+
     <!-- ORVITUBE(glass): the bottom nav floats as a blurred glass capsule over the page (Glass.blur).
          The screen's content already stops above the system navigation bar (MobileActivity insets),
          so the 12dp margin is measured from there. -->

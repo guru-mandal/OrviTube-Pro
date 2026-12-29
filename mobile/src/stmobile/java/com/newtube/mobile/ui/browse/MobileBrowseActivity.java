@@ -263,6 +263,9 @@ public class MobileBrowseActivity extends MobileActivity
     private final Runnable mPhoneSubsListener = () -> runOnUiThread(this::onPhoneSubsChanged);
 
     private void onAccountSwitched() {
+        hideContinuePopup(false);
+        mContinueShownId = null;
+        mContinueDismissedId = null;
         com.newtube.mobile.ui.common.LastSession.clear(this);
         updateAccountRow();
         // ORVITUBE(issue #678): the old account's channels and RSS Shorts, and any still on their way
@@ -355,6 +358,13 @@ public class MobileBrowseActivity extends MobileActivity
     private ImageButton mCastButton;
     private ImageButton mBellButton;
     private ImageButton mIncognitoButton;
+    private View mContinuePopup;
+    private View mContinueTimerBar;
+    @Nullable private String mContinueShownId;
+    @Nullable private String mContinueDismissedId;
+    @Nullable private String mContinueActiveId;
+    private final Runnable mContinueHideRunnable = () -> hideContinuePopup(false);
+    private static final long CONTINUE_POPUP_MS = 6_000L;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -565,6 +575,7 @@ public class MobileBrowseActivity extends MobileActivity
         mIncognitoButton.setOnClickListener(v -> {
             boolean on = com.newtube.mobile.ui.common.IncognitoMode.toggle(this);
             updateIncognitoIcon();
+            if (on) hideContinuePopup(false);
             updateStrip();
             if (mAdapter != null) submitGrid();
             com.newtube.mobile.ui.common.MobileSnackbar.show(this,
@@ -594,6 +605,12 @@ public class MobileBrowseActivity extends MobileActivity
         // blur via RenderNode on API 31+, BlurView's own fallback below that).
         com.newtube.mobile.ui.common.Glass.blur(findViewById(R.id.mobile_nav_glass),
                 findViewById(R.id.mobile_blur_target));
+        mContinuePopup = findViewById(R.id.mobile_continue_popup);
+        mContinueTimerBar = findViewById(R.id.mobile_continue_timer_bar);
+        if (mContinuePopup != null) {
+            com.newtube.mobile.ui.common.Glass.blur(mContinuePopup, findViewById(R.id.mobile_blur_target));
+            mContinuePopup.findViewById(R.id.mobile_continue_close).setOnClickListener(v -> hideContinuePopup(true));
+        }
         mSearchFab = findViewById(R.id.mobile_search_fab);
         com.newtube.mobile.ui.common.Stretch.attach(findViewById(R.id.mobile_brand_glass)); // ORVITUBE(stretch, #489)
         mSnowCap = com.newtube.mobile.ui.common.SnowCap.install(findViewById(R.id.mobile_brand_glass));
@@ -1511,6 +1528,78 @@ public class MobileBrowseActivity extends MobileActivity
         } else {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
+    }
+
+    private void syncContinuePopup() {
+        if (mContinuePopup == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean miniVisible = mMiniPlayerBar != null && mMiniPlayerBar.getVisibility() == View.VISIBLE;
+        if (!isHomeAll() || miniVisible || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+            hideContinuePopup(false);
+            return;
+        }
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resume = resumeHomeState();
+        if (resume == null || resume.video == null || resume.video.videoId == null) {
+            hideContinuePopup(false);
+            return;
+        }
+        String id = resume.video.videoId;
+        if (id.equals(mContinueDismissedId) || id.equals(mContinueShownId)) {
+            return;
+        }
+        mContinueActiveId = id;
+        mContinueShownId = id;
+        ImageView thumb = mContinuePopup.findViewById(R.id.mobile_continue_thumb);
+        com.bumptech.glide.Glide.with(this).load(resume.video.getCardImageUrl()).centerCrop().into(thumb);
+        ((TextView) mContinuePopup.findViewById(R.id.mobile_continue_title)).setText(resume.video.getTitle());
+        long minutes = Math.max(1, (resume.durationMs - resume.positionMs + 59999) / 60000);
+        ((TextView) mContinuePopup.findViewById(R.id.mobile_continue_time)).setText(
+                getResources().getQuantityString(R.plurals.mobile_home_minutes_left, (int) minutes, (int) minutes));
+        android.widget.ProgressBar progress = mContinuePopup.findViewById(R.id.mobile_continue_progress);
+        progress.setProgress((int) Math.min(100, resume.positionMs * 100d / resume.durationMs));
+        View.OnClickListener resumeClick = v -> {
+            hideContinuePopup(true);
+            PlayerTransitionBridge.clear();
+            onVideoClicked(resume.video);
+        };
+        mContinuePopup.setOnClickListener(resumeClick);
+        mContinuePopup.findViewById(R.id.mobile_continue_play).setOnClickListener(resumeClick);
+
+        mContinuePopup.removeCallbacks(mContinueHideRunnable);
+        mContinuePopup.animate().cancel();
+        mContinuePopup.setVisibility(View.VISIBLE);
+        mContinuePopup.setAlpha(0f);
+        mContinuePopup.setTranslationY(dp(28));
+        mContinuePopup.animate().alpha(1f).translationY(0f).setDuration(320)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (mContinueTimerBar != null) {
+            mContinueTimerBar.animate().cancel();
+            mContinueTimerBar.setPivotX(0f);
+            mContinueTimerBar.setScaleX(1f);
+            mContinueTimerBar.animate().scaleX(0f).setDuration(CONTINUE_POPUP_MS)
+                    .setInterpolator(new android.view.animation.LinearInterpolator()).start();
+        }
+        mContinuePopup.postDelayed(mContinueHideRunnable, CONTINUE_POPUP_MS);
+    }
+
+    private void hideContinuePopup(boolean dismissed) {
+        if (mContinuePopup == null) {
+            return;
+        }
+        mContinuePopup.removeCallbacks(mContinueHideRunnable);
+        if (dismissed && mContinueActiveId != null) {
+            mContinueDismissedId = mContinueActiveId;
+        }
+        if (mContinueTimerBar != null) {
+            mContinueTimerBar.animate().cancel();
+        }
+        if (mContinuePopup.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        mContinuePopup.animate().cancel();
+        mContinuePopup.animate().alpha(0f).translationY(dp(22)).setDuration(220)
+                .withEndAction(() -> mContinuePopup.setVisibility(View.GONE)).start();
     }
 
     /** Only offer genuinely unfinished local watch sessions; never leak private history. */
@@ -2902,6 +2991,7 @@ public class MobileBrowseActivity extends MobileActivity
     /** Show the You panel over the content area (the panel is opaque; the grid stays put). */
     private void showYouPanel() {
         mYouShowing = true;
+        hideContinuePopup(false);
         mSectionFromYou = false;
         rebuildYouRows();
         updateAccountRow();
@@ -2917,6 +3007,7 @@ public class MobileBrowseActivity extends MobileActivity
         mYouPanel.setVisibility(View.GONE);
         findViewById(R.id.mobile_you_top_fade).setVisibility(View.GONE);
         onYouPanelToggled();
+        syncContinuePopup();
     }
 
     /**
@@ -4106,7 +4197,8 @@ public class MobileBrowseActivity extends MobileActivity
         applyHomeLayout();
         boolean premium = mCurrentSectionId == MediaGroup.TYPE_HOME && mHomeChip == null
                 && mSubsChannel == null && !mYouShowing && !mRowsShown;
-        mAdapter.setPremiumHome(premium, premium ? resumeHomeState() : null);
+        mAdapter.setPremiumHome(premium, null);
+        syncContinuePopup();
         updateSegment();
         if (isHomeChip(mCurrentSectionId)) {
             List<FeedStrip.Item> chips = new ArrayList<>();
@@ -5599,6 +5691,7 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onPause() {
         super.onPause();
+        hideContinuePopup(false);
         if (mOfflineWatch != null) mOfflineWatch.stop();
         mPreview.stop();
         ((com.newtube.mobile.ui.common.HomeEffect) findViewById(R.id.mobile_home_effect)).setPaused(true); // the player opens smoothly over a still field
