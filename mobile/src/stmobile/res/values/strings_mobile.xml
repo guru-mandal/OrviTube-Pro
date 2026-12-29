@@ -996,7 +996,7 @@
     <string name="mobile_video_pinned">Pinned to Home</string>
     <string name="mobile_video_unpinned">Removed from Pinned Videos</string>
     <string name="mobile_pip_audio_shortcut">PiP headphones shortcut</string>
-    <string name="mobile_pip_audio_shortcut_summary">When Android allows only three actions: On shows Rewind, Headphones, Forward; Off shows Rewind, Play/Pause, Forward. All four appear when supported. Seek time follows the double-tap setting.</string>
+    <string name="mobile_pip_audio_shortcut_summary">When Android allows only three actions, turn on to show Headphones instead of Play/Pause. Both are shown when supported.</string>
     <string name="mobile_watch_related_unavailable">Up next is temporarily unavailable</string>
     <string name="mobile_debug_verification_title">Account verification required</string>
     <string name="mobile_debug_verification_signed_out">This Debug APK has its own signed-out session. Sign in separately, then return and press Play once.</string>
@@ -1012,4 +1012,6 @@
     </plurals>
     <string name="mobile_pip_seek_back">Rewind %1$d seconds</string>
     <string name="mobile_pip_seek_forward">Forward %1$d seconds</string>
+    <string name="mobile_pip_time_seek">PiP time seek controls</string>
+    <string name="mobile_pip_time_seek_summary">On: rewind and forward by the double-tap interval. Off: previous and next video.</string>
 </resources>

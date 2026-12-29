@@ -4840,19 +4840,22 @@ public class MobilePlaybackActivity extends MobileActivity
 
         if (mShorts != null && mShorts.isActive()) {
             builder.setActions(java.util.Arrays.asList(
-                    buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_player_previous,
+                    buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_pip_previous,
                             R.string.mobile_player_previous),
                     buildPlayPauseAction(),
-                    buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_player_next,
+                    buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_pip_next,
                             R.string.mobile_player_next)));
         } else {
             java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
             boolean all = getMaxNumPictureInPictureActions() >= 4;
             boolean audioFirst = MiniPip.preferAudioShortcut(this);
             if (all) actions.add(buildAudioOnlyAction());
-            actions.add(PopupSeek.action(this, mPlayer, false, ACTION_PIP_SEEK_BACK, PIP_REQUEST_SEEK_BACK));
+            boolean timeSeek = MiniPip.useTimeSeek(this);
+            actions.add(timeSeek ? PopupSeek.action(this, mPlayer, false, ACTION_PIP_SEEK_BACK, PIP_REQUEST_SEEK_BACK)
+                    : buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_pip_previous, R.string.mobile_player_previous));
             actions.add(all || !audioFirst ? buildPlayPauseAction() : buildAudioOnlyAction());
-            actions.add(PopupSeek.action(this, mPlayer, true, ACTION_PIP_SEEK_FORWARD, PIP_REQUEST_SEEK_FORWARD));
+            actions.add(timeSeek ? PopupSeek.action(this, mPlayer, true, ACTION_PIP_SEEK_FORWARD, PIP_REQUEST_SEEK_FORWARD)
+                    : buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_pip_next, R.string.mobile_player_next));
             builder.setActions(actions);
         }
 
@@ -5433,7 +5436,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private RemoteAction buildPlayPauseAction() {
         boolean playing = mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded;
 
-        int iconRes = playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play;
+        int iconRes = playing ? R.drawable.ic_pip_pause : R.drawable.ic_pip_play;
         int labelRes = playing ? R.string.mobile_player_pause : R.string.mobile_player_play;
 
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
@@ -5491,7 +5494,8 @@ public class MobilePlaybackActivity extends MobileActivity
             String shown = (mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded)
                     + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive())
                     + "/" + MiniPip.preferAudioShortcut(this)
-                    + "/" + PopupSeek.seconds(this) + "/" + PopupSeek.canSeek(mPlayer);
+                    + "/" + PopupSeek.seconds(this) + "/" + PopupSeek.canSeek(mPlayer)
+                    + "/" + MiniPip.useTimeSeek(this);
             if (shown.equals(mPipParamsShown)) {
                 return;
             }

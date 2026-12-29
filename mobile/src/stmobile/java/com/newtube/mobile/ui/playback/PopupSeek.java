@@ -85,7 +85,7 @@ final class PopupSeek {
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Color.WHITE);
-        paint.setStrokeWidth(4f);
+        paint.setStrokeWidth(4.8f);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         // Rotate the curved arrow in opposite directions; keep the number upright.
@@ -101,7 +101,7 @@ final class PopupSeek {
         canvas.drawPath(arrow, paint);
         canvas.restore();
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        paint.setTextSize(seconds > 99 ? 17f : 23f);
+        paint.setTextSize(seconds > 99 ? 18f : 26f);
         paint.setTextAlign(Paint.Align.CENTER);
         float y = 35f - (paint.ascent() + paint.descent()) / 2f;
         canvas.drawText(Integer.toString(seconds), 32f, y, paint);

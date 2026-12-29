@@ -162,11 +162,19 @@ public final class MiniPip {
 
     public static boolean preferAudioShortcut(Context context) {
         return context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
-                .getBoolean("pip_audio_shortcut", true);
+                .getBoolean("pip_audio_shortcut", false);
     }
     public static void setPreferAudioShortcut(Context context, boolean enabled) {
         context.getSharedPreferences("orvitube_ui", Context.MODE_PRIVATE)
                 .edit().putBoolean("pip_audio_shortcut", enabled).apply();
+    }
+
+    public static boolean useTimeSeek(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pip_time_seek", true);
+    }
+
+    public static void setUseTimeSeek(Context context, boolean enabled) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pip_time_seek", enabled).apply();
     }
 
     /** Re-arm (or disarm) the window's auto-enter and refresh the PiP window's action. */
@@ -178,7 +186,7 @@ public final class MiniPip {
         Rational aspect = aspect();
         String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost)
                 + "|" + PopupSeek.seconds(mHost) + "|" + PopupSeek.canSeek(MiniPlayerBridge.getPlayer())
-                + "|" + isShortsSession();
+                + "|" + isShortsSession() + "|" + useTimeSeek(mHost);
         if (shown.equals(mShown)) {
             return;
         }
@@ -417,18 +425,21 @@ public final class MiniPip {
         boolean audioFirst = preferAudioShortcut(mHost);
         if (isShortsSession()) {
             actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
-                    R.drawable.ic_player_previous, R.string.mobile_player_previous));
+                    R.drawable.ic_pip_previous, R.string.mobile_player_previous));
             actions.add(playPause());
             actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
-                    R.drawable.ic_player_next, R.string.mobile_player_next));
+                    R.drawable.ic_pip_next, R.string.mobile_player_next));
         } else {
             ExoPlayer player = MiniPlayerBridge.getPlayer();
             if (all) actions.add(audioOnly());
-            actions.add(PopupSeek.action(mHost, player, false, MobilePlaybackActivity.ACTION_PIP_SEEK_BACK,
-                    MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK));
+            boolean timeSeek = useTimeSeek(mHost);
+            actions.add(timeSeek ? PopupSeek.action(mHost, player, false, MobilePlaybackActivity.ACTION_PIP_SEEK_BACK,
+                    MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK)
+                    : transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2, R.drawable.ic_pip_previous, R.string.mobile_player_previous));
             actions.add(all || !audioFirst ? playPause() : audioOnly());
-            actions.add(PopupSeek.action(mHost, player, true, MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD,
-                    MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD));
+            actions.add(timeSeek ? PopupSeek.action(mHost, player, true, MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD,
+                    MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD)
+                    : transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3, R.drawable.ic_pip_next, R.string.mobile_player_next));
         }
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)
@@ -481,7 +492,7 @@ public final class MiniPip {
                 new Intent(MobilePlaybackActivity.ACTION_PIP_TOGGLE).setPackage(mHost.getPackageName()),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new RemoteAction(Icon.createWithResource(mHost,
-                playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play), label, label, toggle);
+                playing ? R.drawable.ic_pip_pause : R.drawable.ic_pip_play), label, label, toggle);
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
