@@ -144,7 +144,7 @@
                     android:layout_height="48dp"
                     android:layout_gravity="bottom|end"
                     android:layout_marginEnd="12dp"
-                    android:layout_marginBottom="24dp"
+                    android:layout_marginBottom="32dp"
                     android:background="@drawable/bg_video_badge"
                     android:padding="12dp"
                     android:src="@drawable/ic_player_play"
@@ -218,10 +218,13 @@
             android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:layout_marginTop="12dp"
+            android:layout_marginBottom="10dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame" />
+            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame"
+            app:layout_constraintVertical_bias="0.0" />
         <!-- ORVITUBE(collab avatars): a collab's second channel, overlapping the first (shrunk). -->
         <ImageView
             android:id="@+id/video_avatar_2"
@@ -269,12 +272,15 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/ripple_round"
             android:contentDescription="@string/mobile_player_more"
             android:padding="8dp"
             android:src="@drawable/ic_mobile_more_vert"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame" />
+            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame"
+            app:layout_constraintVertical_bias="0.0" />
 
         <!-- One quiet meta line: "Channel · 1.2M views · 3 weeks ago" (falls back to channel). -->
         <TextView
@@ -291,9 +297,11 @@
             android:textSize="13sp"
             app:layout_constraintBottom_toTopOf="@id/video_trending_rank"
             app:layout_goneMarginBottom="10dp"
+            app:layout_goneMarginTop="3dp"
             app:layout_constraintEnd_toStartOf="@id/video_overflow"
             app:layout_constraintStart_toEndOf="@id/video_avatar"
             app:layout_constraintTop_toBottomOf="@id/video_title"
+            app:layout_constraintVertical_bias="0.0"
             app:layout_goneMarginStart="4dp"
             tools:text="Channel name · 1.2M views · 3 weeks ago" />
 

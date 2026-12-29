@@ -796,6 +796,21 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             hero.setVisibility(featured ? View.VISIBLE : View.GONE);
             // Continue watching is shown as a floating auto-hiding popup on Home instead of inline.
             resumePanel.setVisibility(View.GONE);
+            // When the featured title is moved onto the thumbnail, mTitle is GONE; vertically
+            // center mMeta alongside the 36dp avatar (and reset cleanly when recycled).
+            ViewGroup.LayoutParams rawMetaLp = mMeta.getLayoutParams();
+            if (rawMetaLp instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams metaLp =
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) rawMetaLp;
+                float density = itemView.getResources().getDisplayMetrics().density;
+                int targetGoneTop = !featured ? Math.round(3 * density)
+                        : mAvatar.getVisibility() == View.VISIBLE ? Math.round(21 * density)
+                        : Math.round(10 * density);
+                if (metaLp.goneTopMargin != targetGoneTop) {
+                    metaLp.goneTopMargin = targetGoneTop;
+                    mMeta.setLayoutParams(metaLp);
+                }
+            }
             if (!featured) {
                 if (mShortTitle == null || mShortTitle.getVisibility() != View.VISIBLE) {
                     mTitle.setVisibility(View.VISIBLE);
