@@ -249,6 +249,11 @@ final class LyricsSheet {
         }
         for (int i = 0; i < lyrics.lines.size(); i++) {
             TextView line = line(lines, lyrics.text(i, romanized), 22, R.color.mobile_color_on_surface_secondary);
+            final String savedLine = lyrics.text(i, romanized).toString();
+            line.setOnLongClickListener(v -> {
+                com.newtube.mobile.ui.common.JanuaryExtras.saveLyric(v.getContext(), lyrics.title, savedLine);
+                return true;
+            });
             line.setTypeface(com.newtube.mobile.ui.common.AppFont.bold(line.getContext()));
             line.setPadding(0, 0, 0, Math.round(14 * content.getResources().getDisplayMetrics().density));
             lines.addView(line);

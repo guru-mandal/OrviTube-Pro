@@ -70,6 +70,12 @@ public final class DownloadMenu {
                         MobileDownloadService.resume(context, item);
                     }));
         }
+        if (item.state == DownloadItem.STATE_QUEUED) {
+            dialog.appendSingleButton(UiOptionItem.from("Move to front of queue", optionItem -> {
+                dialog.closeDialog();
+                DownloadRegistry.instance(context).prioritize(item);
+            }));
+        }
         if (item.state == DownloadItem.STATE_QUEUED || item.state == DownloadItem.STATE_DOWNLOADING) {
             dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.mobile_download_pause),
                     optionItem -> {

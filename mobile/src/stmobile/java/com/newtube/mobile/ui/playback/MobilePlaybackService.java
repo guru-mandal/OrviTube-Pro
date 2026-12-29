@@ -109,6 +109,26 @@ public class MobilePlaybackService extends Service {
         mSyncPosted = false;
         syncSession();
     };
+    private final Runnable mStatsTick = new Runnable() {
+        @Override public void run() {
+            if (mPlayer == null) return;
+            recordJanuaryStats();
+            if (mPlayer.isPlaying()) mDemoteHandler.postDelayed(this, 15000);
+        }
+    };
+
+    private void recordJanuaryStats() {
+        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController state =
+                mPresenter != null ? mPresenter.getController(
+                    com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
+        boolean allowed = video != null && state != null && !state.isPrivatePlayback() && !video.incognito
+                && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        com.newtube.mobile.ui.common.JanuaryExtras.record(this, allowed ? video.videoId : null,
+                allowed && mPlayer != null && mPlayer.isPlaying(),
+                allowed && com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video));
+    }
+
     /** What the session's metadata last said: unchanged, it is not sent again. */
     @Nullable private String mMetadataKey;
     @Nullable private String mMediaVideoId;
@@ -555,6 +575,9 @@ public class MobilePlaybackService extends Service {
     }
 
     private void releaseInternal(boolean removeNotification) {
+        mDemoteHandler.removeCallbacks(mStatsTick);
+        recordJanuaryStats();
+        com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
         if (mNotificationManager != null) {
             mNotificationManager.setPlayer(null); // triggers onNotificationCancelled -> stopForeground
             mNotificationManager = null;
@@ -703,6 +726,7 @@ public class MobilePlaybackService extends Service {
     private void syncWidget(boolean playing) {
         Video video = mPresenter != null ? mPresenter.getVideo() : null;
         if (video == null) {
+            com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
             return;
         }
         Bitmap art = usableArt(artworkUrl(video));
@@ -713,6 +737,9 @@ public class MobilePlaybackService extends Service {
                         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.class) : null;
         boolean publicMedia = state != null && !state.isPrivatePlayback() && !video.incognito
                 && video.videoId != null && video.videoId.equals(mMediaVideoId);
+        recordJanuaryStats();
+        mDemoteHandler.removeCallbacks(mStatsTick);
+        if (mPlayer.isPlaying()) mDemoteHandler.postDelayed(mStatsTick, 15000);
         if (publicMedia && !com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video) && !video.isLive
                 && !video.belongsToShorts() && !video.isLocal() && !video.isRemote) {
             com.newtube.mobile.ui.common.LastSession.recordVideo(getApplicationContext(), video.videoId,

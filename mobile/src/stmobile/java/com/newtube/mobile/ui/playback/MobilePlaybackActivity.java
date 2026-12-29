@@ -5082,6 +5082,63 @@ public class MobilePlaybackActivity extends MobileActivity
         return com.newtube.mobile.ui.orvitune.OrviTune.isMusic(getVideo());
     }
 
+    private String mChannelPresetVideo;
+    private android.content.SharedPreferences channelPresets() {
+        return getSharedPreferences("orvi_channel_quality", MODE_PRIVATE);
+    }
+
+    private void applyChannelQuality() {
+        Video v = getVideo();
+        if (v == null || v.incognito || v.channelId == null || v.videoId == null || v.isLocal()
+                || com.newtube.mobile.ui.orvitune.OrviTune.isMusic(v)) return;
+        VideoStateController state = mPresenter != null ? mPresenter.getController(VideoStateController.class) : null;
+        if (state == null || state.isPrivatePlayback() || v.videoId.equals(mChannelPresetVideo)) return;
+        String quality = channelPresets().getString(v.channelId,null);
+        if (quality == null) return;
+        java.util.List<FormatItem> formats = getVideoFormats();
+        if (formats == null || formats.isEmpty()) return;
+        for (FormatItem item : formats) {
+            if (!isAutoFormat(item) && quality.equals(qualityLabel(item))) {
+                mChannelPresetVideo = v.videoId;
+                PlayerData pd = PlayerData.instance(this);
+                pd.setVideoVideoFormat(v.videoId,item);
+                setFormat(item);
+                return;
+            }
+        }
+    }
+
+    private void showChannelPreferences() {
+        Video v = getVideo();
+        VideoStateController state = mPresenter != null ? mPresenter.getController(VideoStateController.class) : null;
+        if (v == null || v.channelId == null || v.incognito || state == null || state.isPrivatePlayback()) return;
+        PlayerData pd = PlayerData.instance(this);
+        FormatItem quality = chosenVideoFormat();
+        String current = isAutoFormat(quality) ? "Auto" : qualityLabel(quality);
+        String saved = channelPresets().getString(v.channelId,"Auto");
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this,R.style.MobileAlertDialog)
+            .setTitle("Channel preferences").setItems(new String[]{
+                "Remember current quality: "+current, "Clear saved quality: "+saved,
+                "Remember speed per channel: "+(pd.isSpeedPerChannelEnabled()?"On":"Off"),
+                "Remember captions per channel: "+(pd.isSubtitlesPerChannelEnabled()?"On":"Off")
+            },(d,i)->{
+                if(i==0) {
+                    if (isAutoFormat(quality)) channelPresets().edit().remove(v.channelId).apply();
+                    else channelPresets().edit().putString(v.channelId,current).apply();
+                    mChannelPresetVideo=v.videoId;
+                } else if(i==1) channelPresets().edit().remove(v.channelId).apply();
+                else if(i==2) pd.setSpeedPerChannelEnabled(!pd.isSpeedPerChannelEnabled());
+                else pd.setSubtitlesPerChannelEnabled(!pd.isSubtitlesPerChannelEnabled());
+            }).setNegativeButton("Close",null).show();
+    }
+
+    private void showJanuaryExtras() {
+        Video video = getVideo();
+        VideoStateController state = mPresenter != null ? mPresenter.getController(VideoStateController.class) : null;
+        boolean privateMode = state == null || state.isPrivatePlayback() || (video != null && video.incognito);
+        com.newtube.mobile.ui.common.JanuaryExtras.player(this, getSharedPlayer(), privateMode ? null : video);
+    }
+
     private void showOrviTuneMenu() {
         Video video = getVideo();
         if (video == null || isFinishing()) {
@@ -5105,6 +5162,8 @@ public class MobilePlaybackActivity extends MobileActivity
                         R.string.mobile_player_sleep_timer, this::showSleepTimerSheet),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_player_speed,
                         R.string.mobile_player_speed, this::showSpeedSheet),
+                new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_mobile_settings,
+                        R.string.orvi_january_extras, this::showJanuaryExtras),
                 com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.karaoke(this),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_orvitune_video, R.string.orvitune_canvas,
                         () -> com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.canvas(this, video, mOrviTune.canvasIsLoop(),
@@ -6763,6 +6822,13 @@ public class MobilePlaybackActivity extends MobileActivity
             addMenuRow(content, sheet, R.drawable.ic_player_transcript, R.string.mobile_transcript,
                     null, true, this::showTranscriptSheet);
         }
+        addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.orvi_january_extras,
+                null, true, this::showJanuaryExtras);
+        Video channelVideo = getVideo();
+        if (channelVideo != null && channelVideo.channelId != null && !channelVideo.incognito) {
+            addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.orvi_channel_prefs,
+                    null, true, this::showChannelPreferences);
+        }
         // Speed: the native preset sheet; the exhaustive TV dialog nests behind its "More speeds".
         addMenuRow(content, sheet, R.drawable.ic_player_speed, R.string.mobile_player_speed,
                 currentSpeedLabel(), true, this::showSpeedSheet);
@@ -7775,6 +7841,7 @@ public class MobilePlaybackActivity extends MobileActivity
             updateHdrOutput();
             updateAudioTrackPill(); // a dubbed video's tracks are known now
             updateVoicePill(); // a new video: live or not
+            if (mExoPlayerController != null) applyChannelQuality();
         }
 
         @Override
@@ -16200,6 +16267,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // title (bare error-reload Video) must not blank the controls title.
         boolean sameVideo = item != null && Helpers.equals(item.videoId, mWatchVideoId);
         if (!sameVideo) {
+            mChannelPresetVideo = null;
             mVideoShapePending = true; // NEWTUBE(issue #69): known again at its first frame
             showPlaybackNotice(null);
             hideSkipSegment();

@@ -569,7 +569,10 @@ public class MobileBrowseActivity extends MobileActivity
         };
         mCastButton.setOnLongClickListener(barSettings);
         mBellButton.setOnLongClickListener(barSettings);
-        findViewById(R.id.mobile_search_button).setOnLongClickListener(barSettings);
+        findViewById(R.id.mobile_search_button).setOnLongClickListener(v -> {
+            com.newtube.mobile.ui.common.JanuaryExtras.quickLaunch(this);
+            return true;
+        });
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         // ORVITUBE(glass): the floating nav pill blurs the page scrolling under it (real backdrop

@@ -194,6 +194,8 @@ public final class SettingsPages {
                 null, BATTERY).summary(() -> context.getString(BatterySaver.isManual(context)
                 ? R.string.mobile_settings_battery_manual_on : BatterySaver.mode(context) == BatterySaver.LIGHT
                 ? R.string.mobile_settings_battery_light : R.string.mobile_settings_battery_keep)));
+        rows.add(SettingsRow.action(R.drawable.ic_settings_battery, "Watch time & extras", null,
+                page -> { if (page.getActivity() != null) com.newtube.mobile.ui.common.JanuaryExtras.show(page.getActivity()); }));
         rows.add(SettingsRow.page(R.drawable.ic_settings_advanced, context.getString(R.string.mobile_settings_advanced),
                 context.getString(R.string.mobile_settings_advanced_summary), ADVANCED));
         rows.add(SettingsRow.page(R.drawable.ic_settings_about, context.getString(R.string.mobile_settings_about),

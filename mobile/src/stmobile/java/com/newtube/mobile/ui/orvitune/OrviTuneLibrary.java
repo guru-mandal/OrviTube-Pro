@@ -212,6 +212,31 @@ public final class OrviTuneLibrary {
         store(c, library);
     }
 
+    static String folder(Context c, String id) {
+        JSONObject lib = load(c);
+        JSONObject item = isPlaylist(id) ? playlist(lib,id) : saved(lib,id);
+        return item != null ? item.optString("folder","") : "";
+    }
+
+    private static void moveFolder(Context c, String id, String name) {
+        JSONObject lib = load(c);
+        JSONObject item = isPlaylist(id) ? playlist(lib,id) : saved(lib,id);
+        if (item == null) return;
+        try { item.put("folder",name.trim()); } catch (JSONException ignored) { return; }
+        store(c,lib);
+    }
+
+    private static void chooseFolder(Activity a, String id) {
+        android.widget.EditText input = new android.widget.EditText(a);
+        input.setSingleLine(true);
+        input.setHint("Folder name");
+        input.setText(folder(a,id));
+        new MaterialAlertDialogBuilder(a,R.style.MobileAlertDialog).setTitle("Move to folder")
+                .setView(input).setPositiveButton("Save",(d,w)->moveFolder(a,id,input.getText().toString()))
+                .setNeutralButton("Remove from folder",(d,w)->moveFolder(a,id,""))
+                .setNegativeButton(android.R.string.cancel,null).show();
+    }
+
     /** The Library's "On this phone" row: New playlist, then pinned cards, then the rest (newest first). */
     static MusicApi.Shelf shelf(Context c) {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
@@ -374,6 +399,14 @@ public final class OrviTuneLibrary {
                 askName(a, card.title, name -> rename(a, id, name));
             });
         }
+        OrviTuneSongMenu.row(content, R.drawable.ic_menu_pin, "Save quick launch", null, () -> {
+            popup.dismiss();
+            com.newtube.mobile.ui.common.JanuaryExtras.savePlaylistShortcut(a,id,card.title);
+        });
+        OrviTuneSongMenu.row(content, R.drawable.ic_orvitune_card_playlist, "Move to folder", null, () -> {
+            popup.dismiss();
+            chooseFolder(a,id);
+        });
         OrviTuneSongMenu.row(content, R.drawable.ic_orvitune_delete, a.getString(isPlaylist(id)
                 ? R.string.orvitune_delete_playlist : R.string.orvitune_unsave_phone), null, () -> {
             popup.dismiss();

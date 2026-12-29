@@ -159,6 +159,11 @@ public final class DownloadPicker {
             long bytes = clip && !option.isWebm() ? partBytes(option.totalBytes, lengthMs, clipStartMs, clipEndMs)
                     : option.totalBytes;
             String size = DownloadOptions.formatBytes(bytes);
+            if (size.isEmpty() && option.totalBytes <= 0) {
+                long estimate = option.estimatedBytes(clip && !option.isWebm() ? clipEndMs - clipStartMs : lengthMs);
+                String approx = DownloadOptions.formatBytes(estimate);
+                if (!approx.isEmpty()) size = "≈ " + approx;
+            }
             int mp3Kbps = option.isAudioOnly() ? DownloadFolder.mp3Kbps(context) : 0;
             if (mp3Kbps > 0) { // ORVITUBE(issue #665): the MP3 it is saved as, and that file's size
                 format = "MP3" + MetaSeparator.DOT + mp3Kbps + " kbps";

@@ -319,6 +319,16 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         OrviTune.sHomeMore = mHomeMore;
         OrviTuneLibrary.sChanged = mLibraryChanged;
         sOpen = new java.lang.ref.WeakReference<>(this);
+        String shortcut = getIntent().getStringExtra("orvi_playlist_shortcut");
+        if (shortcut != null && (OrviTuneLibrary.exists(this,shortcut) || OrviTuneLibrary.isSaved(this,shortcut))) {
+            getIntent().removeExtra("orvi_playlist_shortcut");
+            openBrowse(shortcut);
+        }
+    }
+
+    public static void openPlaylistShortcut(android.app.Activity activity, String browseId) {
+        if (OrviTune.off(activity)) return;
+        activity.startActivity(new Intent(activity, OrviTuneActivity.class).putExtra("orvi_playlist_shortcut",browseId));
     }
 
     /** OrviTune's screen while it is open, so Convert to video can close it (Back then lands in OrviTube). */
@@ -831,8 +841,19 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         order.add(phone.items.get(0)); // New playlist
         if (liked != null) order.add(liked);
         order.addAll(phone.items.subList(1, phone.items.size())); // pinned first, as the phone keeps them
+        java.util.Map<String, MusicApi.Shelf> folders = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (MusicApi.Item item : order) {
-            if (item.browseId == null || seen.add(item.browseId)) sections[Math.max(0, section(item))].items.add(item);
+            if (item.browseId != null && !seen.add(item.browseId)) continue;
+            String folder = item.browseId != null ? OrviTuneLibrary.folder(this,item.browseId) : "";
+            if (!folder.isEmpty()) {
+                MusicApi.Shelf group = folders.get(folder);
+                if (group == null) {
+                    group = new MusicApi.Shelf();
+                    group.title = folder;
+                    folders.put(folder,group);
+                }
+                group.items.add(item);
+            } else sections[Math.max(0, section(item))].items.add(item);
         }
         List<MusicApi.Shelf> out = new ArrayList<>();
         out.add(top);
@@ -849,6 +870,7 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
         }
         for (MusicApi.Item item : sections[0].items) dress(item);
         for (MusicApi.Shelf section : sections) if (!section.items.isEmpty()) out.add(section);
+        out.addAll(folders.values());
         out.addAll(others);
         return out;
     }

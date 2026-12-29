@@ -34,6 +34,22 @@ public final class DownloadOption {
         this.totalBytes = totalBytes;
     }
 
+    /** Only estimate when every stream declares a valid average bitrate. */
+    public long estimatedBytes(long durationMs) {
+        if (totalBytes > 0) return totalBytes;
+        if (durationMs <= 0) return -1;
+        long bits = bitrate(video) + bitrate(audio);
+        if (bits <= 0 || (video != null && bitrate(video) <= 0)
+                || (audio != null && bitrate(audio) <= 0)) return -1;
+        return (long) (bits * (durationMs / 8000d));
+    }
+
+    private static long bitrate(MediaFormat format) {
+        if (format == null) return 0;
+        try { return Long.parseLong(format.getBitrate()); }
+        catch (NumberFormatException e) { return 0; }
+    }
+
     public boolean isAudioOnly() {
         return kind == KIND_AUDIO;
     }
