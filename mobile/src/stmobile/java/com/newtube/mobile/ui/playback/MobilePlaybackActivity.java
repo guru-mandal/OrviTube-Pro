@@ -1416,6 +1416,12 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         mWatchContent = findViewById(R.id.mobile_watch_content);
         mWatchSide = findViewById(R.id.mobile_watch_side);
+        // Minimizing fades these every frame; without this each one is drawn to a buffer of its own first.
+        for (View faded : new View[] {mWatchContent, mWatchSide}) {
+            if (faded != null) {
+                faded.forceHasOverlappingRendering(false);
+            }
+        }
         mWatchTitle = findViewById(R.id.mobile_watch_title);
         mWatchMeta = findViewById(R.id.mobile_watch_meta);
         mWatchDescription = findViewById(R.id.mobile_watch_description);
@@ -1550,7 +1556,7 @@ public class MobilePlaybackActivity extends MobileActivity
         footBlur.setPlain();
         footBlur.setFadeUp();
         footBlur.setBlur(28); // wide, so the short's foot bleeds on down under the bar
-        footBlur.setDownscale(4); // 28dp of blur hides the 4x; full size it was half the swipe jank
+        footBlur.setDownscale(16); // 28dp of blur hides it; at 4x the blur was 14 passes a frame
         com.newtube.mobile.ui.common.Glass.blur(footBlur, findViewById(R.id.mobile_player_glass));
         ViewCompat.setOnApplyWindowInsetsListener(shortsOverlay, (v, insets) -> {
             // ORVITUBE(shorts): the content is edge to edge only while a short fills the screen.
@@ -3041,6 +3047,9 @@ public class MobilePlaybackActivity extends MobileActivity
     @Override
     protected void onResume() {
         super.onResume();
+        if (mHdrOutput && com.newtube.mobile.player.VideoColors.isOn(this)) {
+            updateHdrOutput(); // colours picked in Settings meanwhile
+        }
         WatchLook.arrangeWatchButtons(this); // a new order from Settings > Player buttons, the activity kept
         mPinChips = WatchLook.pinChips(this);
         pinRelatedChips();
@@ -3179,6 +3188,7 @@ public class MobilePlaybackActivity extends MobileActivity
             // place it over the source rect, then grow it into the watch page while Browse remains
             // visible through the rest of our window.
             showHandoffStill(launch.frame);
+            mVideoStill.clearColorFilter();
             mStillAwaitFrame = false; // do not lift the source image before the morph completes
             if (fromMini) {
                 // The old stream is still producing frames after its texture was re-parented.
@@ -5382,7 +5392,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     com.newtube.mobile.ui.common.MobileSnackbar.show(this, R.string.orvitune_upgraded);
                 }) : null;
         com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.showForPlayer(this, video,
-                () -> getOnBackPressedDispatcher().onBackPressed(),
+                this::dockUnderOrviTune,
                 mOrviTune != null && mOrviTune.glacier() ? findViewById(R.id.orvitune_player_more) : null, upgrade,
                 mCommentsKey != null && com.newtube.mobile.ui.orvitune.OrviTune.playerComments(this)
                         ? new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_watch_comment,
@@ -7075,6 +7085,8 @@ public class MobilePlaybackActivity extends MobileActivity
         addMenuRow(content, sheet, R.drawable.ic_player_equalizer, R.string.mobile_settings_equalizer,
                 com.newtube.mobile.ui.settings.EqualizerSheet.summary(this).toString(), true,
                 () -> showPlayerSheet(com.newtube.mobile.ui.settings.EqualizerSheet.create(this)));
+        addGearRow(content, sheet, R.drawable.ic_player_colors, R.string.video_colors_title,
+                com.newtube.mobile.ui.settings.VideoColorsSheet.summary(this), true, this::showVideoColors);
         // Settings > Audio's Volume boost, here too: louder than recorded, or as recorded.
         addGearSwitchRow(content, sheet, R.drawable.ic_player_volume_up, R.string.mobile_settings_volume_boost,
                 com.newtube.mobile.player.AudioPreferences.isVolumeBoostEnabled(this), this::toggleVolumeBoost);
@@ -8312,6 +8324,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private void updateHdrOutput() {
         // Shorts stay on the texture (SDR): the SurfaceView fought the overlay's glass, peek and paging
         boolean want = mPlayer != null && mHdrTrack && mMorphFraction == 0f && !MiniPlayerBridge.isActive()
+                && !com.newtube.mobile.player.VideoColors.isOn(this) // the picked colours can only be put on the texture
                 && (mShorts == null || !mShorts.isActive())
                 // a video song draws in OrviTune's own card: taking its picture left it, and the next video, black
                 && !(com.newtube.mobile.ui.orvitune.OrviTune.isMusic(getVideo())
@@ -8503,6 +8516,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // after a paused seek) punched through an OPAQUE TextureView and the translucent player
         // window, showing Home inside the video box. Blended, such a frame shows the black box.
         mVideoTexture.setOpaque(false);
+        com.newtube.mobile.player.VideoColors.track(mVideoTexture);
         mVideoTexture.setSurfaceTextureListener(mVideoTextureListener);
         contentFrame.addView(mVideoTexture, 0, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -8572,6 +8586,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         if (mShortFreeze == null) {
             mShortFreeze = new ImageView(this);
+            com.newtube.mobile.player.VideoColors.track(mShortFreeze);
             mShortFreeze.setScaleType(ImageView.ScaleType.FIT_XY);
             mPlayerView.getContentFrame().addView(mShortFreeze, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -8856,6 +8871,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mStillAwaitFrame = false;
         android.graphics.drawable.Drawable seed = takeStillSeed(item.videoId);
         mVideoStill.animate().cancel();
+        mVideoStill.clearColorFilter();
         mVideoStill.setImageDrawable(seed); // the seed, or solid black, until the thumbnail lands
         mVideoStill.setAlpha(1f);
         mVideoStill.setVisibility(View.VISIBLE);
@@ -8982,6 +8998,8 @@ public class MobilePlaybackActivity extends MobileActivity
         mStillAwaitFrame = true;
         mVideoStill.animate().cancel();
         mVideoStill.setImageBitmap(frame);
+        // A raw frame of the video; a thumbnail (below, and the tapped one at the open) keeps its own colours.
+        mVideoStill.setColorFilter(com.newtube.mobile.player.VideoColors.filter(com.newtube.mobile.player.VideoColors.get(this)));
         mVideoStill.setAlpha(1f);
         mVideoStill.setVisibility(View.VISIBLE);
     }
@@ -11253,6 +11271,28 @@ public class MobilePlaybackActivity extends MobileActivity
         return true;
     }
 
+    /**
+     * An artist, album or Equalizer opened from the player: OrviTune is already launched over it,
+     * so dock at once so the playing song does not look paused.
+     */
+    private void dockUnderOrviTune() {
+        if (mIsInPip || mPipEnterPending) {
+            return; // the PiP window keeps the song
+        }
+        boolean disabled = MiniSize.type(this) == MiniSize.DISABLED;
+        if (!disabled && minimizeForNavigation()) {
+            return;
+        }
+        if (mPresenter != null) {
+            mPresenter.onFinish();
+        }
+        finishReally(false);
+        if (systemDestroysHiddenActivities()) {
+            com.liskovsoft.sharedutils.helpers.MessageHelpers.showLongMessage(this,
+                    R.string.mobile_mini_needs_keep_activities);
+        }
+    }
+
     /** Developer options' "Don't keep activities": a covered activity is destroyed at once. */
     private boolean systemDestroysHiddenActivities() {
         return android.provider.Settings.Global.getInt(getContentResolver(),
@@ -12851,6 +12891,28 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
+    /** ORVITUBE(video colours): under the video upright, a card beside it sideways, so each change is seen. */
+    private void showVideoColors() {
+        Bitmap frame = null;
+        if (mVideoTexture != null && mVideoTexture.getWidth() > 0) {
+            int height = Math.min(512, 256 * mVideoTexture.getHeight() / mVideoTexture.getWidth());
+            frame = height <= 0 ? null : mHdrOutput ? copyHdrFrame(256, height)
+                    : mVideoTexture.isAvailable() ? mVideoTexture.getBitmap(256, height) : null;
+        }
+        BottomSheetDialog dialog = com.newtube.mobile.ui.settings.VideoColorsSheet.create(this, frame, this::updateHdrOutput);
+        if (!isLandscape()) {
+            int below = sheetHeightBelowVideo();
+            dialog.getBehavior().setMaxHeight(below > 0 ? below : getWindow().getDecorView().getHeight() / 2);
+        }
+        showPlayerSheet(dialog, true);
+        Window window = dialog.getWindow();
+        if (window != null) { // after show: the Mist sheet style dims and blurs what is behind
+            window.setDimAmount(0f);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        }
+        hideControls(); // the picture is what is being set
+    }
+
     /** In portrait, a sheet's cap that stops it at the bottom of the video; 0 (no cap) otherwise. */
     private int sheetHeightBelowVideo() {
         if (isLandscape() || mVideoArea == null) {
@@ -13925,7 +13987,11 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mCommentTeaser != null) {
             mCommentTeaser.animate().cancel();
             if (!isDestroyed()) {
-                showTeaserText(R.string.mobile_comments_loading);
+                if (!isShortsMode()) {
+                    showTeaserText(R.string.mobile_comments_loading);
+                } else {
+                    stopTeaserPulse();
+                }
             } else {
                 stopTeaserPulse();
             }

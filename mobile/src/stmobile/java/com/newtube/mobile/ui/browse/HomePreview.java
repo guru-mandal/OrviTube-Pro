@@ -173,6 +173,7 @@ public final class HomePreview implements HomePreviewPlayer.Callback {
 
         mOverlay = new FrameLayout(mContext);
         mTexture = new TextureView(mContext);
+        com.newtube.mobile.player.VideoColors.track(mTexture);
         mTexture.setAlpha(0f);
         mOverlay.addView(mTexture, new FrameLayout.LayoutParams(-1, -1));
         mCues = new TextView(mContext);
