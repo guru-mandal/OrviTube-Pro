@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.playback;
 
 import org.junit.Test;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 public class PopupSeekTest {
@@ -20,5 +21,24 @@ public class PopupSeekTest {
     @Test public void invalidTimelineDoesNotJump() {
         assertEquals(4000L, PopupSeek.destination(4000, -1, 10000, true));
         assertEquals(4000L, PopupSeek.destination(4000, 90000, 0, false));
+    }
+
+    @Test public void selectsPiPControlsForEachAndroidSlotLimit() {
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_PREV, PopupSeek.SLOT_SEEK_BACK,
+                PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_SEEK_FORWARD, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(6, true, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_PREV, PopupSeek.SLOT_SEEK_BACK,
+                PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_SEEK_FORWARD, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(5, true, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_SEEK_BACK,
+                PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_SEEK_FORWARD, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(5, true, true));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_SEEK_BACK,
+                PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_SEEK_FORWARD},
+                PopupSeek.slots(4, true, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_PREV, PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(3, false, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_SEEK_BACK, PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_SEEK_FORWARD},
+                PopupSeek.slots(3, true, true));
     }
 }

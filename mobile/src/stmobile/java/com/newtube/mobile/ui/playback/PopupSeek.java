@@ -25,9 +25,41 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /** Shared seek actions for both ways of entering Android's floating video window. */
 final class PopupSeek {
+    static final int SLOT_AUDIO = 0;
+    static final int SLOT_PREV = 1;
+    static final int SLOT_SEEK_BACK = 2;
+    static final int SLOT_PLAY_PAUSE = 3;
+    static final int SLOT_SEEK_FORWARD = 4;
+    static final int SLOT_NEXT = 5;
+
     private static final Map<Integer, Icon> ICONS = new HashMap<>();
 
     private PopupSeek() {}
+
+    /**
+     * Picks the best combination of PiP controls allowed by {@code maxActions}:
+     * 6+ shows Audio, Prev, Seek back, Play/Pause, Seek forward, and Next together;
+     * 5 shows Seek + Next with either Audio or Prev;
+     * 4 shows Audio, Play/Pause, and either Seek or Prev/Next;
+     * 3 shows Play/Pause (or Audio) with either Seek or Prev/Next.
+     */
+    static int[] slots(int maxActions, boolean timeSeek, boolean audioFirst) {
+        if (maxActions >= 6) {
+            return new int[] {SLOT_AUDIO, SLOT_PREV, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD, SLOT_NEXT};
+        }
+        if (maxActions == 5) {
+            return audioFirst
+                    ? new int[] {SLOT_AUDIO, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD, SLOT_NEXT}
+                    : new int[] {SLOT_PREV, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD, SLOT_NEXT};
+        }
+        if (maxActions == 4) {
+            return new int[] {SLOT_AUDIO, timeSeek ? SLOT_SEEK_BACK : SLOT_PREV,
+                    SLOT_PLAY_PAUSE, timeSeek ? SLOT_SEEK_FORWARD : SLOT_NEXT};
+        }
+        return new int[] {timeSeek ? SLOT_SEEK_BACK : SLOT_PREV,
+                audioFirst ? SLOT_AUDIO : SLOT_PLAY_PAUSE,
+                timeSeek ? SLOT_SEEK_FORWARD : SLOT_NEXT};
+    }
 
     static int seconds(Context context) {
         return Math.max(1, stepMs(context) / 1000);

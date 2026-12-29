@@ -186,7 +186,8 @@ public final class MiniPip {
         Rational aspect = aspect();
         String shown = playing + "|" + aspect + "|" + mPinned + "|" + preferAudioShortcut(mHost)
                 + "|" + PopupSeek.seconds(mHost) + "|" + PopupSeek.canSeek(MiniPlayerBridge.getPlayer())
-                + "|" + isShortsSession() + "|" + useTimeSeek(mHost);
+                + "|" + isShortsSession() + "|" + useTimeSeek(mHost)
+                + "|" + mHost.getMaxNumPictureInPictureActions();
         if (shown.equals(mShown)) {
             return;
         }
@@ -421,8 +422,6 @@ public final class MiniPip {
     @RequiresApi(Build.VERSION_CODES.O)
     private PictureInPictureParams params(boolean autoEnter, Rational aspect) {
         List<RemoteAction> actions = new ArrayList<>();
-        boolean all = mHost.getMaxNumPictureInPictureActions() >= 4;
-        boolean audioFirst = preferAudioShortcut(mHost);
         if (isShortsSession()) {
             actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
                     R.drawable.ic_pip_previous, R.string.mobile_player_previous));
@@ -431,15 +430,34 @@ public final class MiniPip {
                     R.drawable.ic_pip_next, R.string.mobile_player_next));
         } else {
             ExoPlayer player = MiniPlayerBridge.getPlayer();
-            if (all) actions.add(audioOnly());
-            boolean timeSeek = useTimeSeek(mHost);
-            actions.add(timeSeek ? PopupSeek.action(mHost, player, false, MobilePlaybackActivity.ACTION_PIP_SEEK_BACK,
-                    MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK)
-                    : transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2, R.drawable.ic_pip_previous, R.string.mobile_player_previous));
-            actions.add(all || !audioFirst ? playPause() : audioOnly());
-            actions.add(timeSeek ? PopupSeek.action(mHost, player, true, MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD,
-                    MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD)
-                    : transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3, R.drawable.ic_pip_next, R.string.mobile_player_next));
+            int[] slots = PopupSeek.slots(mHost.getMaxNumPictureInPictureActions(),
+                    useTimeSeek(mHost), preferAudioShortcut(mHost));
+            for (int slot : slots) {
+                switch (slot) {
+                    case PopupSeek.SLOT_AUDIO:
+                        actions.add(audioOnly());
+                        break;
+                    case PopupSeek.SLOT_PREV:
+                        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_PREV, 2,
+                                R.drawable.ic_pip_previous, R.string.mobile_player_previous));
+                        break;
+                    case PopupSeek.SLOT_SEEK_BACK:
+                        actions.add(PopupSeek.action(mHost, player, false,
+                                MobilePlaybackActivity.ACTION_PIP_SEEK_BACK, MobilePlaybackActivity.PIP_REQUEST_SEEK_BACK));
+                        break;
+                    case PopupSeek.SLOT_PLAY_PAUSE:
+                        actions.add(playPause());
+                        break;
+                    case PopupSeek.SLOT_SEEK_FORWARD:
+                        actions.add(PopupSeek.action(mHost, player, true,
+                                MobilePlaybackActivity.ACTION_PIP_SEEK_FORWARD, MobilePlaybackActivity.PIP_REQUEST_SEEK_FORWARD));
+                        break;
+                    case PopupSeek.SLOT_NEXT:
+                        actions.add(transport(MobilePlaybackActivity.ACTION_PIP_NEXT, 3,
+                                R.drawable.ic_pip_next, R.string.mobile_player_next));
+                        break;
+                }
+            }
         }
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
                 .setAspectRatio(aspect)

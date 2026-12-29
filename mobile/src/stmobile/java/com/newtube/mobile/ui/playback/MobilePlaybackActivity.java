@@ -4847,15 +4847,32 @@ public class MobilePlaybackActivity extends MobileActivity
                             R.string.mobile_player_next)));
         } else {
             java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
-            boolean all = getMaxNumPictureInPictureActions() >= 4;
-            boolean audioFirst = MiniPip.preferAudioShortcut(this);
-            if (all) actions.add(buildAudioOnlyAction());
-            boolean timeSeek = MiniPip.useTimeSeek(this);
-            actions.add(timeSeek ? PopupSeek.action(this, mPlayer, false, ACTION_PIP_SEEK_BACK, PIP_REQUEST_SEEK_BACK)
-                    : buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_pip_previous, R.string.mobile_player_previous));
-            actions.add(all || !audioFirst ? buildPlayPauseAction() : buildAudioOnlyAction());
-            actions.add(timeSeek ? PopupSeek.action(this, mPlayer, true, ACTION_PIP_SEEK_FORWARD, PIP_REQUEST_SEEK_FORWARD)
-                    : buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_pip_next, R.string.mobile_player_next));
+            int[] slots = PopupSeek.slots(getMaxNumPictureInPictureActions(),
+                    MiniPip.useTimeSeek(this), MiniPip.preferAudioShortcut(this));
+            for (int slot : slots) {
+                switch (slot) {
+                    case PopupSeek.SLOT_AUDIO:
+                        actions.add(buildAudioOnlyAction());
+                        break;
+                    case PopupSeek.SLOT_PREV:
+                        actions.add(buildPipAction(ACTION_PIP_PREV, PIP_REQUEST_PREV, R.drawable.ic_pip_previous,
+                                R.string.mobile_player_previous));
+                        break;
+                    case PopupSeek.SLOT_SEEK_BACK:
+                        actions.add(PopupSeek.action(this, mPlayer, false, ACTION_PIP_SEEK_BACK, PIP_REQUEST_SEEK_BACK));
+                        break;
+                    case PopupSeek.SLOT_PLAY_PAUSE:
+                        actions.add(buildPlayPauseAction());
+                        break;
+                    case PopupSeek.SLOT_SEEK_FORWARD:
+                        actions.add(PopupSeek.action(this, mPlayer, true, ACTION_PIP_SEEK_FORWARD, PIP_REQUEST_SEEK_FORWARD));
+                        break;
+                    case PopupSeek.SLOT_NEXT:
+                        actions.add(buildPipAction(ACTION_PIP_NEXT, PIP_REQUEST_NEXT, R.drawable.ic_pip_next,
+                                R.string.mobile_player_next));
+                        break;
+                }
+            }
             builder.setActions(actions);
         }
 
@@ -5501,7 +5518,8 @@ public class MobilePlaybackActivity extends MobileActivity
                     + "/" + getVideoAspectRatio() + "/" + (mShorts != null && mShorts.isActive())
                     + "/" + MiniPip.preferAudioShortcut(this)
                     + "/" + PopupSeek.seconds(this) + "/" + PopupSeek.canSeek(mPlayer)
-                    + "/" + MiniPip.useTimeSeek(this);
+                    + "/" + MiniPip.useTimeSeek(this)
+                    + "/" + getMaxNumPictureInPictureActions();
             if (shown.equals(mPipParamsShown)) {
                 return;
             }
