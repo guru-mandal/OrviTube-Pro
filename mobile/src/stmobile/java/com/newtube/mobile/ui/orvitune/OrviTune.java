@@ -1765,6 +1765,15 @@ public final class OrviTune {
         return prefs(context).getBoolean("smooth_switch", true);
     }
 
+    /** The silent parts of songs skipped (off by default). */
+    public static boolean skipSilence(Context context) {
+        return prefs(context).getBoolean("skip_silence", false);
+    }
+
+    static void setSkipSilence(Context context, boolean on) {
+        prefs(context).edit().putBoolean("skip_silence", on).apply();
+    }
+
     static void setSmoothSwitch(Context context, boolean on) {
         prefs(context).edit().putBoolean("smooth_switch", on).apply();
     }

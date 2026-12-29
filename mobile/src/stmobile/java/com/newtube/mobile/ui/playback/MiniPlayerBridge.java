@@ -467,6 +467,12 @@ public final class MiniPlayerBridge {
         if (activity != null) activity.applyOrviTuneQuality();
     }
 
+    /** OrviTune's Skip silence changed: the song playing takes it now. */
+    public static void applySkipSilence() {
+        MobilePlaybackActivity activity = sActivity.get();
+        if (activity != null) activity.applySkipSilence();
+    }
+
     public static boolean claim(boolean music) {
         if (!isActive()) {
             com.newtube.mobile.ui.orvitune.OrviTubeSongPill.hide();
