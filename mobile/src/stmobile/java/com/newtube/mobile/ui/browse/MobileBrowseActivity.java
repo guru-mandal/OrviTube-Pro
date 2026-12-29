@@ -574,7 +574,6 @@ public class MobileBrowseActivity extends MobileActivity
             return true;
         });
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
-        findViewById(R.id.mobile_home_more).setOnClickListener(this::showHomeMore);
 
         // ORVITUBE(glass): the floating nav pill blurs the page scrolling under it (real backdrop
         // blur via RenderNode on API 31+, BlurView's own fallback below that).
@@ -1500,26 +1499,6 @@ public class MobileBrowseActivity extends MobileActivity
         } else {
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
-    }
-
-    /** The Home shortcuts stay in the overflow instead of taking up feed space. */
-    private void showHomeMore(View anchor) {
-        androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(this, anchor);
-        menu.getMenu().add(0, 1, 0, R.string.mobile_you_watch_later);
-        menu.getMenu().add(0, 2, 1, R.string.mobile_home_downloads);
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) {
-                Video playlist = new Video();
-                playlist.playlistId = "WL";
-                playlist.title = getString(R.string.mobile_you_watch_later);
-                com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter.instance(this)
-                        .openChannel(playlist);
-            } else {
-                openTabOrFromYou(VideoDownloads.SECTION_ID);
-            }
-            return true;
-        });
-        menu.show();
     }
 
     /** Only offer genuinely unfinished local watch sessions; never leak private history. */
@@ -5357,7 +5336,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
         mBellButton.setContentDescription(getString(R.string.mobile_settings_home_bell)
                 + (unseen == 0 ? "" : ", " + getResources().getQuantityString(R.plurals.mobile_new_uploads_summary, unseen, unseen)));
-        ((View) mCastButton.getParent().getParent()).setVisibility(View.VISIBLE);
+        ((View) mCastButton.getParent().getParent()).setVisibility(castShown || bellShown || searchOnTop ? View.VISIBLE : View.GONE);
         updateStrip();
         if (isAllSubs() && mPostsShown != com.newtube.mobile.ui.common.HomeBar.subsPostsShown(this)) {
             submitGrid(); // issue #662: switched in Settings
