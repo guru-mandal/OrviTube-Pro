@@ -350,7 +350,7 @@ public final class MiniCardSwipe implements View.OnTouchListener {
 
     private boolean startScrub(MotionEvent event) {
         Player player = mPlayer.get();
-        if (mBar == null || player == null || isPill() || !mCallback.canSwipe() // the pill has a ring, not a bar
+        if (mBar == null || mBar.getVisibility() != View.VISIBLE || player == null || !mCallback.canSwipe()
                 || player.getDuration() <= 0 || !player.isCurrentMediaItemSeekable()) {
             return false;
         }

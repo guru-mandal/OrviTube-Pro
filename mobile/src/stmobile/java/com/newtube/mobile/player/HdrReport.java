@@ -68,7 +68,7 @@ public final class HdrReport implements AnalyticsListener {
                 + "\ndecoder=" + mDecoder + " output=" + output
                 + "\nhdr-setting=" + (enabled ? "on" : "off") + " screen=" + screenTypes(context)
                 + "\nhdr-streams=" + (streams.length() > 0 ? streams : "none")
-                + "\nrenderer=" + VideoRenderer.get(context) + " colours=" + (VideoColors.isOn(context) ? "on" : "off");
+                + "\nrenderer=" + VideoRenderer.get(context);
     }
 
     /** "yes", or the first thing on the way that made it SDR. */
