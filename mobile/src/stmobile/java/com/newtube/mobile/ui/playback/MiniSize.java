@@ -255,14 +255,6 @@ public final class MiniSize {
             audio.setScaleX(bar ? 0f : 1f);
             audio.setScaleY(bar ? 0f : 1f);
         }
-        View transport = activity.findViewById(R.id.mobile_mini_transport_row);
-        if (transport != null) {
-            transport.setScaleX(bar ? 0f : 1f);
-            transport.setScaleY(bar ? 0f : 1f);
-            if (bar) {
-                transport.setVisibility(View.GONE);
-            }
-        }
         if (pause != null) {
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) pause.getLayoutParams();
             params.width = box;

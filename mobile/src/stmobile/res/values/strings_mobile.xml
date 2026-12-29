@@ -1011,8 +1011,6 @@
     </plurals>
     <string name="mobile_pip_seek_back">Rewind %1$d seconds</string>
     <string name="mobile_pip_seek_forward">Forward %1$d seconds</string>
-    <string name="mobile_mini_rewind">Rewind</string>
-    <string name="mobile_mini_forward">Forward</string>
     <string name="mobile_pip_time_seek">PiP time seek controls</string>
     <string name="mobile_pip_time_seek_summary">On: rewind and forward by the double-tap interval (shown alongside Previous, Next and Audio mode when Android allows 5–6+ PiP buttons). Off: previous and next video.</string>
 </resources>

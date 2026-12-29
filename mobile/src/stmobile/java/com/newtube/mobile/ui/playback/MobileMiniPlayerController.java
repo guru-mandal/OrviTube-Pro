@@ -84,39 +84,6 @@ public final class MobileMiniPlayerController {
         com.newtube.mobile.ui.common.GlassDrawable.applyButton(activity.findViewById(R.id.mobile_mini_audio), null, inset, false);
     }
 
-    /** Wires Prev, -10s, +10s, and Next buttons on the in-app Mini Player card. */
-    public static void wireTransportButtons(Activity activity, MiniControls controls) {
-        View prev = activity.findViewById(R.id.mobile_mini_prev);
-        View back = activity.findViewById(R.id.mobile_mini_seek_back);
-        View fwd = activity.findViewById(R.id.mobile_mini_seek_forward);
-        View next = activity.findViewById(R.id.mobile_mini_next);
-        String pkg = activity.getPackageName();
-        if (prev != null) {
-            prev.setOnClickListener(v -> {
-                v.getContext().sendBroadcast(new android.content.Intent(MobilePlaybackActivity.ACTION_PIP_PREV).setPackage(pkg));
-                if (controls != null) controls.show();
-            });
-        }
-        if (back != null) {
-            back.setOnClickListener(v -> {
-                PopupSeek.seek(v.getContext(), MiniPlayerBridge.getPlayer(), false);
-                if (controls != null) controls.show();
-            });
-        }
-        if (fwd != null) {
-            fwd.setOnClickListener(v -> {
-                PopupSeek.seek(v.getContext(), MiniPlayerBridge.getPlayer(), true);
-                if (controls != null) controls.show();
-            });
-        }
-        if (next != null) {
-            next.setOnClickListener(v -> {
-                v.getContext().sendBroadcast(new android.content.Intent(MobilePlaybackActivity.ACTION_PIP_NEXT).setPackage(pkg));
-                if (controls != null) controls.show();
-            });
-        }
-    }
-
     public MobileMiniPlayerController(Activity activity) {
         mActivity = activity;
         mBar = activity.findViewById(R.id.mobile_mini_player);
@@ -126,11 +93,7 @@ public final class MobileMiniPlayerController {
         mClose = activity.findViewById(R.id.mobile_mini_close);
         mProgress = activity.findViewById(R.id.mobile_mini_progress);
         glassButtons(activity);
-        View transport = activity.findViewById(R.id.mobile_mini_transport_row);
-        mControls = transport != null
-                ? new MiniControls(mPlayPause, mClose, activity.findViewById(R.id.mobile_mini_audio), transport)
-                : new MiniControls(mPlayPause, mClose, activity.findViewById(R.id.mobile_mini_audio));
-        wireTransportButtons(activity, mControls);
+        mControls = new MiniControls(mPlayPause, mClose, activity.findViewById(R.id.mobile_mini_audio));
 
         View.OnClickListener expand = v -> {
             if (mClosing || !MiniPlayerBridge.isActive()) {
@@ -453,10 +416,6 @@ public final class MobileMiniPlayerController {
 
     private View[] controls() {
         View audio = mActivity.findViewById(R.id.mobile_mini_audio);
-        View transport = mActivity.findViewById(R.id.mobile_mini_transport_row);
-        if (audio != null && transport != null) {
-            return new View[] {mPlayPause, mClose, audio, transport, mProgress};
-        }
         return audio != null ? new View[] {mPlayPause, mClose, audio, mProgress} : new View[] {mPlayPause, mClose, mProgress};
     }
 

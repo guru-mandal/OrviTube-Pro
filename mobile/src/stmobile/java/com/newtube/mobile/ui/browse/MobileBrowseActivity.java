@@ -648,13 +648,8 @@ public class MobileBrowseActivity extends MobileActivity
         mMiniPlayPause = findViewById(R.id.mobile_mini_play_pause);
         mMiniProgress = findViewById(R.id.mobile_mini_progress);
         com.newtube.mobile.ui.playback.MobileMiniPlayerController.glassButtons(this);
-        View miniTransport = findViewById(R.id.mobile_mini_transport_row);
-        mMiniControls = miniTransport != null
-                ? new com.newtube.mobile.ui.playback.MiniControls(mMiniPlayPause,
-                        findViewById(R.id.mobile_mini_close), findViewById(R.id.mobile_mini_audio), miniTransport)
-                : new com.newtube.mobile.ui.playback.MiniControls(mMiniPlayPause,
-                        findViewById(R.id.mobile_mini_close), findViewById(R.id.mobile_mini_audio));
-        com.newtube.mobile.ui.playback.MobileMiniPlayerController.wireTransportButtons(this, mMiniControls);
+        mMiniControls = new com.newtube.mobile.ui.playback.MiniControls(mMiniPlayPause,
+                findViewById(R.id.mobile_mini_close), findViewById(R.id.mobile_mini_audio));
         setupMiniPlayerBar();
         mMiniPip = new com.newtube.mobile.ui.playback.MiniPip(this, mMiniPlayerBar, () -> {
             hideMiniPlayer();
@@ -663,7 +658,7 @@ public class MobileBrowseActivity extends MobileActivity
             // the player finishes, so this copy goes with its window.
             finishAndRemoveTask();
         }, mMiniPlayPause, findViewById(R.id.mobile_mini_close), mMiniProgress,
-                findViewById(R.id.mobile_mini_audio), miniTransport);
+                findViewById(R.id.mobile_mini_audio));
         // NEWTUBE(mini-inset): the last card can scroll clear of the docked mini-player.
         com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(mMiniPlayerBar, mContentGrid);
     }
