@@ -1415,6 +1415,7 @@ public class Media3PlayerController implements Player.Listener {
             mPlayer = null;
             if (sCurrent == this) sCurrent = null;
         }
+        DiscordPresence.update(mContext, this); // ORVITUBE(discord): released, clear the card
         mHoldBase = null;
         mTempoTrim = 1f;
     }

@@ -96,7 +96,7 @@ public class ProfilesTest {
 
     @Test
     public void anAddedProfileHasItsOwnSettings() {
-        String defaults = "com.orvitube.app_preferences";
+        String defaults = "com.orvitube.guru_preferences";
         for (String name : Arrays.asList(defaults, "newtube_downloads", "orvitune", "last_session", "orvitube_profiles")) {
             assertEquals(name, ProfileSettings.file(name)); // the main profile keeps its files
         }

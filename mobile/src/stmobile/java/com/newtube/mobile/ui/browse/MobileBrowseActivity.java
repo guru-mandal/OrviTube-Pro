@@ -476,6 +476,7 @@ public class MobileBrowseActivity extends MobileActivity
         boolean asksWho = savedInstanceState == null && com.newtube.mobile.ui.common.LastSession.isColdLauncherStart()
                 && com.newtube.mobile.Profiles.asksAtStart(this);
         if (asksWho) {
+            findViewById(android.R.id.content).setVisibility(View.INVISIBLE);
             com.newtube.mobile.ui.common.LaunchSplash.skip();
         }
         com.newtube.mobile.ui.common.LaunchSplash.play(this);
@@ -505,6 +506,8 @@ public class MobileBrowseActivity extends MobileActivity
                 com.newtube.mobile.ui.common.LastSession.claim(this);
         flushNavRebuild();
         if (asksWho) {
+            mAskedWho = ASKING;
+            mPendingAskedLast = last;
             com.newtube.mobile.ui.profiles.ProfilePickerActivity.open(this);
             overridePendingTransition(0, 0);
         } else if (last != null) {
@@ -5432,8 +5435,25 @@ public class MobileBrowseActivity extends MobileActivity
     // Lifecycle
     // ---------------------------------------------------------------------------------
 
+    private static final int ASKING = 1;
+    private static final int ASKED = 2;
+    private int mAskedWho;
+    @Nullable private com.newtube.mobile.ui.common.LastSession.Snapshot mPendingAskedLast;
+
     @Override
     protected void onResume() {
+        if (mAskedWho == ASKING) {
+            mAskedWho = ASKED;
+        } else if (mAskedWho == ASKED) {
+            mAskedWho = 0;
+            findViewById(android.R.id.content).setVisibility(View.VISIBLE);
+            if (mPendingAskedLast != null) {
+                com.newtube.mobile.ui.common.LastSession.Snapshot snap = mPendingAskedLast;
+                mPendingAskedLast = null;
+                mPendingLastRestore = true;
+                mBottomNav.post(() -> restoreLastNavigation(snap));
+            }
+        }
         super.onResume();
         if (mBottomNav != null) saveLastNavigation(mBottomNav.getSelectedItemId());
         syncPinnedShelf();
