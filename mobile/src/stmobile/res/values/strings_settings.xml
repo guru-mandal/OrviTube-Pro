@@ -1014,8 +1014,10 @@
     <string name="mobile_settings_pin_chips">Pin Up next filters</string>
     <string name="mobile_settings_pin_chips_summary">The filters over Up next stay right under the player while you scroll</string>
     <string name="mobile_settings_player_menu">Player menu</string>
-    <string name="mobile_settings_player_menu_summary">Which rows the gear menu shows, for videos and Shorts</string>
-    <string name="mobile_settings_player_menu_note">Turn off what you don\'t use in the gear menu. More always stays, and a row only shows where it applies.</string>
+    <string name="mobile_settings_player_menu_summary">Which rows are in the gear menu, under More or hidden, for videos and Shorts</string>
+    <string name="mobile_settings_player_menu_note">Pick where each row goes: the gear menu itself, its More section, or hidden. A row only shows where it applies.</string>
+    <string name="mobile_settings_player_menu_main">Main menu</string>
+    <string name="mobile_settings_player_menu_hidden">Hidden</string>
     <string name="mobile_settings_info_place">Drag the info to its place on the screen</string>
     <string name="mobile_settings_info_time">Time left</string>
     <string name="mobile_settings_info_battery">Battery</string>
