@@ -7,6 +7,35 @@ OrviTube release history.<br>
 
 </div>
 
+## 4.2.0
+
+> **Major Update** · `versionCode 40200`
+
+### What's New
+- **Profiles:** Add `Normal`, `Kids`, `Student`, and `Incognito` profiles on one Google account, each with its own settings, history, limits, and optional PIN. Long-press the **You** tab or open **Settings → Profiles** to switch (aligned with the top-bar **Incognito** toggle).
+- **OrviTune Lock Screen:** Full-screen music lock screen with customizable layout, live preview (`OrviTuneLockSettings`), biometric/PIN unlock, optional auto-open when the screen turns off, and close on unlock.
+- **Built-in Discord Status:** Optional Discord Rich Presence compiled directly into OrviTube (no external dex download) with Keystore-encrypted token storage, `Watching` / `Listening to` toggles, and backup exclusion (`discord.xml`).
+- **Home Redesign & Top Bar:** Bottom navigation (`Home · Shorts · Subs · Downloads · You`), top bar (`Search · Cast · Bell · Incognito`), subscribed community posts on Home, and a Home-only 6-second floating **Continue watching** popup.
+- **Video Colours:** 16 presets (such as Vivid and Cinema) plus sliders for brightness, contrast, saturation, and more, with ambient glow tinting to match.
+- **Speed Mode & Gestures:** Improved hold `2x` pill with slide-to-open `0.25x–5x` speed panel, optional hold speed mode setting, swipe-up/down fullscreen toggle, and portrait fullscreen volume/brightness swipes.
+- **Customizable Player Menu:** Choose **Main menu**, **More**, or **Hidden** per row for videos and Shorts.
+- **Enhance Sound & Audio Upgrades:** OrviTune **Enhance sound** toggle, **Skip silence**, cleaner **Karaoke**, spatial moving visuals, offline song lyrics, and **Keep playing when closed** (songs play on after recents swipe; videos stop).
+- **Caption Upgrades:** Always-on captions in your language, caption lines limit (`Auto` or `1–4` in **Settings → Captions**), and two-language **CC** toggle.
+- **Downloads & Playlists:** Keep both or replace prompt on re-download, auto-resume for large playlist downloads, download action on channel playlists, YouTube playlist creation, and full saved playlists list.
+- **Android Auto & Artist Controls:** Playlists-first option in Android Auto, OrviTune artist **Subscribe**, and Android PiP transport controls.
+- **Translations:** Expanded Ukrainian (`uk`), Bulgarian (`bg`), and Polish (`pl`) translations across the app.
+
+### Improvements
+- **Theme Switch:** Top-level Light / Dark theme switch in Settings and streamlined first-run Setup (OG Mode removed).
+- **Performance & UI Polish:** Downscaled frosted glass, docked frosted glass behind pinned Up next filters, smoother Shorts swiping, faster minimize frames, 4K SurfaceView routing, and search history menu icons.
+- **Playback Reliability:** Stuck-loading recovery, `RouteRecovery` for Android Auto and Home previews, Home continuation resume, and deleted searches staying deleted.
+- **Module Hygiene:** Documented `macrobenchmark` and `sabr-media3` modules and removed 407 unused `ExtraTranslation` keys to keep release `lintVital` green.
+
+### Fixes
+- **Featured Card Layout:** Fixed circular channel avatar clipping, meta text vertical alignment, and play button / duration badge spacing.
+- **UI & Overlay Fixes:** Fixed mini player clearance over keyboard, search bar overlap, Play all / Save overlap, Download all loading state, greeting page insets, and OrviTune paused-state display.
+- **Audit Fixes:** Fixed Discord presence clearing on player release, guarded `OrviTunePlayerSkin.stale()` while Lock Screen is open, eliminated 1-frame Home flash behind cold-start profile picker, removed duplicate `ACCESS_LOCAL_NETWORK` permission, cleared upstream Discord App IDs, and aligned `ProfilesTest` with `com.orvitube.guru_preferences`.
+
 ## 4.1.7
 
 > **Bug Fixes** · `versionCode 40107`
