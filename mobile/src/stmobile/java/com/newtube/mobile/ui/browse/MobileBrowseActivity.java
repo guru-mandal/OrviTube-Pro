@@ -1644,42 +1644,12 @@ public class MobileBrowseActivity extends MobileActivity
         return null;
     }
 
-    /** Recently watched channels belong to You, not the Home category chips. */
+    /** Hidden: the "Your channels" row is removed from the You section. */
     private void bindYouChannels(List<Video> history) {
         LinearLayout row = findViewById(R.id.mobile_you_channel_items);
         View block = findViewById(R.id.mobile_you_channels);
-        if (row == null || block == null) return;
-        List<Video> recent = topChannels(history, HOME_CHIPS_MAX);
-        row.removeAllViews();
-        block.setVisibility(recent.isEmpty() ? View.GONE : View.VISIBLE);
-        float density = getResources().getDisplayMetrics().density;
-        for (Video channel : recent) {
-            if (channel.incognito) continue;
-            LinearLayout tile = new LinearLayout(this);
-            tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            tile.setPadding(0, Math.round(4 * density), 0, Math.round(8 * density));
-            row.addView(tile, new LinearLayout.LayoutParams(Math.round(84 * density), -2));
-            ImageView avatar = new ImageView(this);
-            tile.addView(avatar, new LinearLayout.LayoutParams(Math.round(48 * density), Math.round(48 * density)));
-            String name = channel.getAuthor();
-            android.graphics.drawable.Drawable fallback = com.newtube.mobile.ui.common.ChannelAvatars.placeholder(name);
-            String image = com.newtube.mobile.ui.common.ChannelAvatars.get(this, channel.channelId, name);
-            if (image == null) avatar.setImageDrawable(fallback);
-            else com.bumptech.glide.Glide.with(this).load(image).circleCrop().placeholder(fallback).into(avatar);
-            TextView text = new TextView(this);
-            text.setText(name);
-            text.setTextSize(12);
-            text.setGravity(android.view.Gravity.CENTER);
-            text.setSingleLine(true);
-            text.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            text.setTextColor(getColorInt(R.color.mobile_color_on_surface));
-            tile.addView(text, new LinearLayout.LayoutParams(-1, -2));
-            tile.setContentDescription(name);
-            tile.setOnClickListener(v -> com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager
-                    .chooseChannelPresenter(this, channel));
-        }
-        if (row.getChildCount() == 0) block.setVisibility(View.GONE);
+        if (row != null) row.removeAllViews();
+        if (block != null) block.setVisibility(View.GONE);
     }
 
     private void setupContentGrid() {
