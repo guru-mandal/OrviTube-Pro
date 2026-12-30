@@ -170,11 +170,11 @@ public final class MiniPip {
     }
 
     public static boolean useTimeSeek(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pip_time_seek", true);
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pip_time_seek_v2", false);
     }
 
     public static void setUseTimeSeek(Context context, boolean enabled) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pip_time_seek", enabled).apply();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pip_time_seek_v2", enabled).apply();
     }
 
     /** Re-arm (or disarm) the window's auto-enter and refresh the PiP window's action. */
