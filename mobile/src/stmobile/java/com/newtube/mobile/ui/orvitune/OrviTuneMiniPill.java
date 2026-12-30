@@ -174,6 +174,12 @@ final class OrviTuneMiniPill {
             MiniPlayerBridge.expand(mActivity);
         });
         mPlay.setOnClickListener(v -> {
+            if (mResuming && com.newtube.mobile.ui.playback.MobilePlaybackService.closedPlays()) {
+                Haptics.click(v);
+                com.newtube.mobile.ui.playback.MobilePlaybackService.pauseClosed();
+                refresh();
+                return;
+            }
             ExoPlayer player = MiniPlayerBridge.getPlayer();
             if (player == null || mResuming) {
                 if (mResuming) {

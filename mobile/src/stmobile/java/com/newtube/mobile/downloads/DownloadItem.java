@@ -46,6 +46,10 @@ public final class DownloadItem {
     public volatile long clipEndMs;
     /** ORVITUNE: downloaded from OrviTune: listed on its Library's Downloads, not on OrviTube's. */
     public volatile boolean song;
+    /** The quality a playlist track was requested in; formats are picked when its turn comes (0 = ready). */
+    public volatile int wanted;
+    /** How many times this item was auto-requeued after a transient refusal. */
+    public volatile int retries;
 
     public volatile int state = STATE_QUEUED;
     public volatile long bytesDone;
@@ -88,18 +92,35 @@ public final class DownloadItem {
     public static DownloadItem create(String videoId, String title, @Nullable String author,
                                       @Nullable String thumbUrl, DownloadOption option) {
         DownloadItem item = new DownloadItem(UUID.randomUUID().toString(), videoId, title, author, thumbUrl,
-                option.kind, option.qualityLabel,
-                option.video != null ? option.video.getITag() : null,
-                option.audio != null ? option.audio.getITag() : null,
-                System.currentTimeMillis());
-        item.videoUrl = option.video != null ? option.video.getUrl() : null;
-        item.audioUrl = option.audio != null ? option.audio.getUrl() : null;
-        item.audioTrack = DownloadOptions.audioTrackKey(option.audio);
-        item.videoLength = DownloadOptions.lengthOf(option.video);
-        item.audioLength = DownloadOptions.lengthOf(option.audio);
-        item.setRanges(option.video, option.audio);
-        item.bytesTotal = option.totalBytes;
+                option.kind, null, null, null, System.currentTimeMillis());
+        item.take(option);
         return item;
+    }
+
+    /** A playlist track queued before its formats are resolved. */
+    static DownloadItem waiting(String videoId, String title, @Nullable String author, @Nullable String thumbUrl,
+                                int quality, boolean song) {
+        boolean audio = song || quality == AutoDownload.AUDIO || quality == DownloadPicker.AUDIO_LOW;
+        DownloadItem item = new DownloadItem(UUID.randomUUID().toString(), videoId, title, author, thumbUrl,
+                audio ? DownloadOption.KIND_AUDIO : DownloadOption.KIND_VIDEO, null, null, null, System.currentTimeMillis());
+        item.wanted = quality;
+        item.song = song;
+        return item;
+    }
+
+    void take(DownloadOption option) {
+        kind = option.kind;
+        qualityLabel = option.qualityLabel;
+        videoItag = option.video != null ? option.video.getITag() : null;
+        audioItag = option.audio != null ? option.audio.getITag() : null;
+        videoUrl = option.video != null ? option.video.getUrl() : null;
+        audioUrl = option.audio != null ? option.audio.getUrl() : null;
+        audioTrack = DownloadOptions.audioTrackKey(option.audio);
+        videoLength = DownloadOptions.lengthOf(option.video);
+        audioLength = DownloadOptions.lengthOf(option.audio);
+        setRanges(option.video, option.audio);
+        bytesTotal = option.totalBytes;
+        wanted = 0;
     }
 
     void setRanges(@Nullable com.liskovsoft.mediaserviceinterfaces.data.MediaFormat video,
@@ -199,6 +220,8 @@ public final class DownloadItem {
         json.put("durationMs", durationMs);
         json.putOpt("error", error);
         if (song) json.put("song", true);
+        if (wanted != 0) json.put("wanted", wanted);
+        if (retries != 0) json.put("retries", retries);
         return json;
     }
 
@@ -220,6 +243,8 @@ public final class DownloadItem {
         item.durationMs = json.optLong("durationMs", 0);
         item.error = optString(json, "error");
         item.song = json.optBoolean("song", false);
+        item.wanted = json.optInt("wanted", 0);
+        item.retries = json.optInt("retries", 0);
         return item;
     }
 

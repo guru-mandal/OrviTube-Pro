@@ -5433,6 +5433,7 @@ public class MobileBrowseActivity extends MobileActivity
         ((com.newtube.mobile.ui.common.HomeEffect) findViewById(R.id.mobile_home_effect)).setPaused(false);
         mTopBar.syncMark(this);
         com.newtube.mobile.downloads.SmartOffline.onAppVisible(this); // ORVITUBE(issue #301)
+        com.newtube.mobile.downloads.MobileDownloadService.onAppVisible(this); // auto-resume queued playlist downloads
         if (mOfflineWatch == null) mOfflineWatch = new com.newtube.mobile.ui.common.OfflineWatch(this, this::syncOffline);
         mOfflineWatch.start();
         com.newtube.mobile.downloads.DownloadRegistry.saveMissingSponsorBlock(this); // ORVITUBE(issue #366)

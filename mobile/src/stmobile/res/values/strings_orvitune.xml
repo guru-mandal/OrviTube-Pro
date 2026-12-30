@@ -298,6 +298,8 @@
     <string name="orvitune_start_over_summary">A song you play again starts over instead of going on from where you left it</string>
     <string name="orvitune_skip_silence">Skip silence</string>
     <string name="orvitune_skip_silence_summary">Skips the silent parts of songs</string>
+    <string name="orvitune_keep_on_close">Keep playing when closed</string>
+    <string name="orvitune_keep_on_close_summary">Songs and their queue keep playing after you swipe OrviTube away from recent apps</string>
     <string name="orvitune_smooth_switch">Smooth song changes</string>
     <string name="orvitune_word_lyrics">Word-by-word lyrics</string>
     <string name="orvitune_word_lyrics_summary">Lights each word as it is sung, where the lyrics have word timing. Off, the whole line lights at once. In OrviTube’s lyrics too</string>
