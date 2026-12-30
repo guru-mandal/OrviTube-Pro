@@ -13106,10 +13106,15 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private void endHoldSpeed() {
+        boolean wasHeld = mSpeedModeHeld;
         if (mExoPlayerController != null) {
             mExoPlayerController.endHoldSpeed();
         }
         mSpeedModeHeld = false;
+        mSpeedModeSlid = false;
+        if (wasHeld && !mScrubbing) {
+            showTopPill(null);
+        }
         closeSpeedMode();
     }
 
@@ -13119,7 +13124,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * casting. The finger lifting later finds nothing to end.
      */
     private void cancelHoldSpeed() {
-        if (mExoPlayerController != null && mExoPlayerController.isHoldSpeedOn()) {
+        if (mSpeedModeHeld || (mExoPlayerController != null && mExoPlayerController.isHoldSpeedOn())) {
             endHoldSpeed();
         }
     }
