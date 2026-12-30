@@ -14,5 +14,8 @@ public class PinnedChipsTest {
         assertEquals(4000, WatchLook.pinnedOffset(true, 6000, 900, 4000));
         assertEquals(0, WatchLook.pinnedOffset(true, 1500, 900, 0));
         assertEquals(0, WatchLook.pinnedOffset(false, 1500, 900, 4000));
+        assertEquals(0f, WatchLook.docked(0, 100), 0.001f);
+        assertEquals(1f, WatchLook.docked(100, 100), 0.001f);
+        assertEquals(1f, WatchLook.docked(250, 100), 0.001f);
     }
 }

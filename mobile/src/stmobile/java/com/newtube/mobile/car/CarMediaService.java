@@ -30,12 +30,11 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.ListeningExecutorService;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
-import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.player.CarMediaSource;
+import com.newtube.mobile.player.RouteRecovery;
 import com.newtube.mobile.ui.orvitune.CarMusic;
 import com.newtube.mobile.ui.playback.CarLyrics;
 
@@ -114,8 +113,7 @@ public class CarMediaService extends MediaLibraryService {
     /** The song whose radio was last added, so it is fetched once. */
     @Nullable private String mRadioFor;
     private final Runnable mLyricTick = this::showLyricLine;
-    /** The queue position already given fresh links once after an error (-1: none). */
-    private int mRetriedIndex = -1;
+    private final RouteRecovery mRecovery = new RouteRecovery();
 
     @Override
     public void onCreate() {
@@ -123,6 +121,7 @@ public class CarMediaService extends MediaLibraryService {
         mPlayer = soundPlayer(this);
         mSelector = (DefaultTrackSelector) mPlayer.getTrackSelector();
         com.newtube.mobile.player.AudioEffects.boost(this, mPlayer);
+        mPlayer.addAnalyticsListener(mRecovery);
         mPlayer.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
@@ -131,7 +130,7 @@ public class CarMediaService extends MediaLibraryService {
 
             @Override
             public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
-                mRetriedIndex = -1;
+                mRecovery.onNewPlay();
                 onSongChanged();
             }
 
@@ -174,13 +173,6 @@ public class CarMediaService extends MediaLibraryService {
                 .build();
     }
 
-    /** Blocking: the next /player answer for a video whose links were refused comes from another client. */
-    public static void freshRoute(String videoId) {
-        VideoInfoService.instance().anchorRouteToVideo(videoId);
-        VideoInfoService.instance().markCurrentPlaybackRouteForbidden();
-        YouTubeServiceManager.instance().applyNoPlaybackFix();
-    }
-
     @Nullable
     @Override
     public MediaLibrarySession onGetSession(@NonNull MediaSession.ControllerInfo controller) {
@@ -218,18 +210,16 @@ public class CarMediaService extends MediaLibraryService {
         int index = player.getCurrentMediaItemIndex();
         String videoId = CarMediaSource.videoId(item.mediaId);
         NetPath.log("car error video=" + videoId + " code=" + error.getErrorCodeName());
-        if (index != mRetriedIndex && videoId != null && item.localConfiguration == null) {
-            mRetriedIndex = index;
+        if (videoId != null && item.localConfiguration == null && mRecovery.take(videoId)) {
             mWork.execute(() -> {
-                freshRoute(videoId);
+                mRecovery.freshRoute(videoId, error);
                 mMain.post(() -> {
-                    if (mPlayer == player && index < player.getMediaItemCount()) {
-                        player.replaceMediaItem(index, item);
+                    if (mPlayer == player) {
                         player.prepare();
                     }
                 });
             });
-        } else if (player.hasNextMediaItem()) {
+        } else if (mRecovery.skip(player.hasNextMediaItem() ? player.getMediaItemCount() : 0)) {
             player.seekToNextMediaItem();
             player.prepare();
         }
