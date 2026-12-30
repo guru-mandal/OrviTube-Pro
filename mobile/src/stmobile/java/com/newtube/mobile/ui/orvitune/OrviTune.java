@@ -1541,6 +1541,11 @@ public final class OrviTune {
         if (on) shuffleQueue();
     }
 
+    /** The lock screen's repeat button: Repeat one song, or back to Autoplay. */
+    public static void setRepeatOne(Context context, boolean on) {
+        prefs(context).edit().putInt("play_mode", on ? PLAY_MODES[2] : PLAY_MODES[0]).apply();
+    }
+
     /** The next mode in {@link #PLAY_MODES}, saved; OrviTube's own Autoplay setting stays as it is. */
     public static int nextPlayMode(Context context) {
         int current = playMode(context);

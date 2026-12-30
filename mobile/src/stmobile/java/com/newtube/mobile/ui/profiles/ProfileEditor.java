@@ -465,7 +465,7 @@ final class ProfileEditor {
             case Profiles.STUDENT:
                 return R.string.profile_kind_student;
             case Profiles.INCOGNITO:
-                return R.string.mobile_incognito;
+                return R.string.orvi_incognito;
             default:
                 return R.string.profile_kind_normal;
         }

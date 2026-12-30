@@ -132,7 +132,7 @@ public final class ProfileAvatar {
             case Profiles.STUDENT:
                 return R.drawable.ic_profile_student;
             case Profiles.INCOGNITO:
-                return R.drawable.ic_mobile_incognito;
+                return R.drawable.ic_incognito;
             default:
                 return 0;
         }

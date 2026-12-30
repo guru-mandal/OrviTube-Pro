@@ -4916,13 +4916,13 @@ public final class OrviTunePlayerSkin {
     }
 
     /** The heart is YouTube Music's like (OrviTube's video like never takes for a song). */
-    private void like() {
+    void like() {
         if (mVideo != null && mRoot.getContext() instanceof android.app.Activity) {
             com.newtube.mobile.ui.orvitune.OrviTune.toggleLike((android.app.Activity) mRoot.getContext(), mVideo, this::update);
         }
     }
 
-    private boolean liked() {
+    boolean liked() {
         return mVideo != null && com.newtube.mobile.ui.orvitune.OrviTune.liked(mVideo.videoId);
     }
 

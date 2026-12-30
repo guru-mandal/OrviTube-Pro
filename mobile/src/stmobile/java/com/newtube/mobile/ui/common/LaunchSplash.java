@@ -55,6 +55,11 @@ public final class LaunchSplash {
         }
     }
 
+    /** ORVITUBE(profiles): skip the splash when the profile picker opens first. */
+    public static void skip() {
+        sPlayed = true;
+    }
+
     public static void play(Activity activity) {
         if (sPlayed) {
             return;
