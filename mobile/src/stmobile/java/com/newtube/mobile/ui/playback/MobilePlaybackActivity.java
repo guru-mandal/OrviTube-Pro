@@ -2935,7 +2935,10 @@ public class MobilePlaybackActivity extends MobileActivity
             mDebugInfoManager.show(false);
             mDebugInfoManager = null;
         }
-        mSubtitleManager = null;
+        if (mSubtitleManager != null) {
+            mSubtitleManager.clearStack();
+            mSubtitleManager = null;
+        }
         if (mDualCaptions != null) {
             mPlayer.removeListener(mDualCaptions);
             mDualCaptions = null;

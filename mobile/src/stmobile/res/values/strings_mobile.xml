@@ -676,6 +676,11 @@
     <string name="mobile_download_open_folder">Open in folder</string>
     <string name="mobile_download_saved_in">Saved in %1$s</string>
     <string name="mobile_download_retry">Retry download</string>
+    <string name="mobile_download_again">Download again</string>
+    <string name="mobile_download_keep_both">Keep both</string>
+    <string name="mobile_download_keep_both_description">The new download is saved next to the old one</string>
+    <string name="mobile_download_replace">Replace</string>
+    <string name="mobile_download_replace_description">The old download is deleted once the new one has finished</string>
     <string name="mobile_download_folder">Download folder</string>
     <string name="mobile_download_folder_video">Video folder</string>
     <string name="mobile_download_folder_audio">Music folder</string>

@@ -50,6 +50,10 @@ public final class DownloadItem {
     public volatile int wanted;
     /** How many times this item was auto-requeued after a transient refusal. */
     public volatile int retries;
+    /** Made by Download again: keep an earlier copy unless {@link #replacesId} names it. */
+    public volatile boolean again;
+    /** The download this one replaces once finished; null keeps both. */
+    @Nullable public volatile String replacesId;
 
     public volatile int state = STATE_QUEUED;
     public volatile long bytesDone;
@@ -133,6 +137,16 @@ public final class DownloadItem {
 
     public boolean isAudioOnly() {
         return kind == DownloadOption.KIND_AUDIO;
+    }
+
+    /**
+     * Whether {@code other} is removed once this download finishes: one copy per video/kind/clip,
+     * or for Download again only the copy it was explicitly told to replace.
+     */
+    boolean retires(DownloadItem other) {
+        if (other == this || !isDone() || !other.isDone() || !other.videoId.equals(videoId)) return false;
+        if (again) return other.id.equals(replacesId);
+        return other.kind == kind && other.clipStartMs == clipStartMs && other.clipEndMs == clipEndMs;
     }
 
     public boolean isClip() {
@@ -222,6 +236,8 @@ public final class DownloadItem {
         if (song) json.put("song", true);
         if (wanted != 0) json.put("wanted", wanted);
         if (retries != 0) json.put("retries", retries);
+        if (again) json.put("again", true);
+        json.putOpt("replacesId", replacesId);
         return json;
     }
 
@@ -245,6 +261,8 @@ public final class DownloadItem {
         item.song = json.optBoolean("song", false);
         item.wanted = json.optInt("wanted", 0);
         item.retries = json.optInt("retries", 0);
+        item.again = json.optBoolean("again", false);
+        item.replacesId = optString(json, "replacesId");
         return item;
     }
 
