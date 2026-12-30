@@ -432,7 +432,10 @@ public class MobilePlaybackActivity extends MobileActivity
     private TextView mWatchedChip;
     private TextView[] mRelatedChipViews;
     private boolean mPinChips;
-    private final android.graphics.Rect mPinnedClip = new android.graphics.Rect();
+    /** Behind the pinned chips: the cards, blurred, melting into the list below. */
+    private com.newtube.mobile.ui.common.GlassView mRelatedFrost;
+    /** mWatchRelated's own box, what mRelatedFrost blurs. */
+    private com.newtube.mobile.ui.common.GlassSource mRelatedSource;
     /** The Up next chip whose videos show (mAllChip: the related list itself). */
     private TextView mPickedChip;
     @Nullable private MediaItemMetadata mChipMetadata;
@@ -1523,6 +1526,13 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchRelated = findViewById(R.id.mobile_watch_related);
         mRelatedChips = findViewById(R.id.mobile_watch_related_chips);
         mRelatedTrack = findViewById(R.id.mobile_watch_related_track);
+        mRelatedSource = findViewById(R.id.mobile_watch_related_source);
+        mRelatedFrost = findViewById(R.id.mobile_watch_related_frost);
+        mRelatedFrost.setTint((getColorInt(R.color.mobile_color_background) & 0xFFFFFF) | 0x59000000);
+        mRelatedFrost.setBlur(24);
+        mRelatedSource.setBackgroundColor(getColorInt(R.color.mobile_color_background));
+        mRelatedSource.setSeeThrough(true); // under the frost only: the list itself shows the page's glow
+        mRelatedFrost.setSource(mRelatedSource);
         if (ThemeMode.isLight(this)) {
             mRelatedTrack.setGlassSource(null);
         } else {
@@ -15978,9 +15988,12 @@ public class MobilePlaybackActivity extends MobileActivity
         int offset = WatchLook.pinnedOffset(mPinChips && shown, page.getScrollY(), relatedChipsTop(), mWatchRelated.getHeight());
         mRelatedChips.setTranslationY(offset);
         mRelatedTrack.setTranslationY(offset);
-        mWatchRelated.setTranslationZ(offset > 0 ? -1f : 0f);
-        mPinnedClip.set(0, offset, mWatchRelated.getWidth(), mWatchRelated.getHeight());
-        mWatchRelated.setClipBounds(offset > 0 ? mPinnedClip : null);
+        mRelatedSource.setTranslationZ(offset > 0 ? -1f : 0f);
+        int row = mRelatedSource.getTop() - relatedChipsTop();
+        mRelatedFrost.setVisibility(offset > 0 ? View.VISIBLE : View.INVISIBLE);
+        mRelatedFrost.setAlpha(WatchLook.docked(offset, row));
+        mRelatedFrost.setTranslationY(offset + row - mRelatedFrost.getHeight()
+                + getResources().getDimensionPixelSize(R.dimen.mobile_watch_frost_fade));
     }
 
     private void bindRelatedChips(MediaItemMetadata metadata) {
@@ -16006,7 +16019,7 @@ public class MobilePlaybackActivity extends MobileActivity
             View page = (View) mRelatedChips.getParent().getParent();
             int top = relatedChipsTop();
             boolean pinned = mPinChips && page.getScrollY() >= top;
-            mWatchRelated.setMinimumHeight(pinned ? page.getHeight() - (mWatchRelated.getTop() - top) : 0);
+            mWatchRelated.setMinimumHeight(pinned ? page.getHeight() - (mRelatedSource.getTop() - top) : 0);
             if (pinned) {
                 page.scrollTo(0, top);
             }
