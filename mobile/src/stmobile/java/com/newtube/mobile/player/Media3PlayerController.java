@@ -203,6 +203,12 @@ public class Media3PlayerController implements Player.Listener {
     private long mFadeInMs = SWITCH_IN_MS;
     private boolean mFadingPause;
     @Nullable private static Media3PlayerController sCurrent;
+
+    /** True when the current player instance is actively playing or armed to play. */
+    public static boolean isAnyPlaying() {
+        Media3PlayerController c = sCurrent;
+        return c != null && c.mPlayer != null && c.mPlayer.getPlayWhenReady();
+    }
     @Nullable private Runnable mSwitchFade;
     @Nullable private Runnable mPendingOpen;
     private boolean mFadeInArmed;

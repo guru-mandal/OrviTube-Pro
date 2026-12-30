@@ -363,6 +363,8 @@ public class MobileBrowseActivity extends MobileActivity
     @Nullable private String mContinueShownId;
     @Nullable private String mContinueDismissedId;
     @Nullable private String mContinueActiveId;
+    /** Once per cold app start/restart: never re-shows randomly while using the app. */
+    private static boolean sContinuePopupOffered;
     private final Runnable mContinueHideRunnable = () -> hideContinuePopup(false);
     private static final long CONTINUE_POPUP_MS = 6_000L;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
@@ -1560,8 +1562,18 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         boolean miniVisible = mMiniPlayerBar != null && mMiniPlayerBar.getVisibility() == View.VISIBLE;
-        if (!isHomeAll() || miniVisible || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+        boolean playing = MiniPlayerBridge.isActive()
+                || com.newtube.mobile.player.Media3PlayerController.isAnyPlaying();
+        if (miniVisible || playing) {
+            sContinuePopupOffered = true;
             hideContinuePopup(false);
+            return;
+        }
+        if (!isHomeAll() || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+            hideContinuePopup(false);
+            return;
+        }
+        if (sContinuePopupOffered) {
             return;
         }
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resume = resumeHomeState();
@@ -1573,6 +1585,7 @@ public class MobileBrowseActivity extends MobileActivity
         if (id.equals(mContinueDismissedId) || id.equals(mContinueShownId)) {
             return;
         }
+        sContinuePopupOffered = true;
         mContinueActiveId = id;
         mContinueShownId = id;
         ImageView thumb = mContinuePopup.findViewById(R.id.mobile_continue_thumb);
