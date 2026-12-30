@@ -96,6 +96,8 @@ final class Lyrics {
     static final String[] PROVIDERS = {"Lastwave", "lrc.red", "BiniLyrics", "BetterLyrics", "BetterLyrics Portato",
             "LyricsPlus", "Unison", "YouTube Music", "KuGou", "LRCLIB", "PaxSenix", "Genius"};
     private static final int BINI = 2;
+    /** The song file's own lyrics, in {@link Song#shown}. */
+    static final int OWN = -1;
     private static final int LRCLIB_AT = 9;
     /** How long better ranked sources still get once an answer that will do is in. */
     private static final long GRACE_MS = 1500;
@@ -351,6 +353,41 @@ final class Lyrics {
         return low - 1;
     }
 
+    /** {@code result} gets the song's lyrics (file's own first when local), on the main thread. */
+    static void fetch(@NonNull android.content.Context context, @NonNull String videoId,
+                      String fallbackTitle, String fallbackArtist, @NonNull Consumer<Song> result) {
+        if (LocalLyrics.is(videoId)) {
+            Handler main = new Handler(Looper.getMainLooper());
+            android.content.Context app = context.getApplicationContext();
+            POOL.execute(() -> {
+                Lyrics own = LocalLyrics.read(app, videoId, fallbackTitle, fallbackArtist);
+                int seconds = LocalLyrics.seconds(app, videoId);
+                if (own != null && own.times != null) {
+                    Song local = new Song(new LyricsSources.Query(cleanTitle(fallbackTitle, fallbackArtist),
+                            fallbackArtist, seconds, null), false, seconds > 0, null);
+                    local.own = own;
+                    local.shown = OWN;
+                    main.post(() -> result.accept(local));
+                    return;
+                }
+                main.post(() -> fetch(videoId, fallbackTitle, fallbackArtist, seconds, song -> {
+                    if (own != null) {
+                        Lyrics online = song != null ? song.lyrics(song.shown) : null;
+                        if (song == null) {
+                            song = new Song(new LyricsSources.Query(cleanTitle(fallbackTitle, fallbackArtist),
+                                    fallbackArtist, seconds, null), false, seconds > 0, null);
+                        }
+                        song.own = own;
+                        if (online == null || online.times == null) song.shown = OWN;
+                    }
+                    result.accept(song);
+                }));
+            });
+            return;
+        }
+        fetch(videoId, fallbackTitle, fallbackArtist, 0, result);
+    }
+
     /** {@code result} gets the song, its lyrics found, on the main thread, or null when no source has them. */
     static void fetch(@NonNull String videoId, String fallbackTitle, String fallbackArtist,
                       @NonNull Consumer<Song> result) {
@@ -566,6 +603,14 @@ final class Lyrics {
         final Lyrics[] answers = new Lyrics[PROVIDERS.length];
         /** The source whose lyrics are shown. */
         int shown;
+        /** The lyrics that came with the song's file on the phone ({@link #OWN}), null when none. */
+        @Nullable
+        Lyrics own;
+
+        /** What the chooser calls {@code provider}. */
+        String name(int provider) {
+            return provider == OWN ? own.source : PROVIDERS[provider];
+        }
 
         /** The sources were asked about the video's own length (no recording identified). */
         final boolean videoLength;
@@ -578,12 +623,13 @@ final class Lyrics {
         }
 
         boolean asked(int provider) {
-            return answers[provider] != null;
+            return provider == OWN || answers[provider] != null;
         }
 
         /** {@code provider}'s lyrics, their timing kept only when it is this video's; null when none. */
         @Nullable
         Lyrics lyrics(int provider) {
+            if (provider == OWN) return own;
             Lyrics answer = answers[provider];
             return answer == null || answer == MISS ? null : timed(answer) ? answer : answer.untimed();
         }

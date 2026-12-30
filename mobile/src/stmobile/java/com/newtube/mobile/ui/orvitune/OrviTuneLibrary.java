@@ -491,7 +491,7 @@ public final class OrviTuneLibrary {
             boolean[] picked = new boolean[lists.size()];
             for (int i = 0; i < names.length; i++) {
                 OrviTuneSpotify.Playlist p = lists.get(i);
-                names[i] = p.name + " (" + a.getResources().getQuantityString(R.plurals.orvitune_playlist_count, p.count, p.count) + ")";
+                names[i] = p.count < 0 ? p.name : p.name + " (" + a.getResources().getQuantityString(R.plurals.orvitune_playlist_count, p.count, p.count) + ")";
             }
             new MaterialAlertDialogBuilder(a, R.style.MobileAlertDialog_GlassCheck)
                     .setTitle(R.string.orvitune_spotify_import)

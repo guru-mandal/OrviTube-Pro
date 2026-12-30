@@ -42,6 +42,9 @@ public class Media3SubtitleManager implements Player.Listener, OnDataChange {
     /** ORVITUBE(dual captions): the line said now in the second caption language, or null. */
     @androidx.annotation.Nullable
     private java.util.function.Supplier<CharSequence> mSecondLine;
+    /** The second line stands in for the captions themselves / with them kept under it. */
+    private java.util.function.BooleanSupplier mReplaces = () -> false;
+    private java.util.function.BooleanSupplier mKeepsOriginal = () -> false;
 
     /**
      * ORVITUBE(glass captions): with the frosted glass style the lines go on a card over the video,
@@ -204,8 +207,11 @@ public class Media3SubtitleManager implements Player.Listener, OnDataChange {
         }
     }
 
-    public void setSecondLine(@androidx.annotation.Nullable java.util.function.Supplier<CharSequence> secondLine) {
+    public void setSecondLine(@androidx.annotation.Nullable java.util.function.Supplier<CharSequence> secondLine,
+                              java.util.function.BooleanSupplier replaces, java.util.function.BooleanSupplier keepsOriginal) {
         mSecondLine = secondLine;
+        mReplaces = replaces;
+        mKeepsOriginal = keepsOriginal;
     }
 
     public void show(boolean show) {
@@ -238,6 +244,11 @@ public class Media3SubtitleManager implements Player.Listener, OnDataChange {
         }
 
         CharSequence second = lines.length() > 0 && mSecondLine != null ? mSecondLine.get() : null;
+        if (!TextUtils.isEmpty(second) && mReplaces.getAsBoolean()) {
+            CharSequence original = mKeepsOriginal.getAsBoolean() ? lines : null;
+            lines = new SpannableStringBuilder(second);
+            second = original;
+        }
         if (!TextUtils.isEmpty(second) && !TextUtils.equals(second.toString().trim(), lines.toString().trim())) {
             // Smaller and a little faded under the original, so the eye reads the original first.
             int start = lines.length() + 1;

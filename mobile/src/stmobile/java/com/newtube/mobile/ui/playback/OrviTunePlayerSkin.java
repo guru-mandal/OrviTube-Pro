@@ -124,6 +124,7 @@ public final class OrviTunePlayerSkin {
     private final SeekBar mSeek;
     private final TextView mElapsed;
     private final TextView mRemaining;
+    private final TextView mEnhance;
     private final ImageView mPlay;
     private final SeekBar mVolume;
     private final AudioManager mAudio;
@@ -287,6 +288,11 @@ public final class OrviTunePlayerSkin {
         ((GlowSeek) mSeek).setPictureThumb(true); // OrviTune's own seek bar picture, when one is picked
         mElapsed = mRoot.findViewById(R.id.orvitune_player_elapsed);
         mRemaining = mRoot.findViewById(R.id.orvitune_player_remaining);
+        mEnhance = mRoot.findViewById(R.id.orvitune_player_enhance);
+        if (mEnhance != null) {
+            mEnhance.setText("\u2726 " + mRoot.getResources().getString(R.string.orvitune_enhanced));
+            glowEnhance(Color.WHITE);
+        }
         mPlay = mRoot.findViewById(R.id.orvitune_player_play);
         mVolume = mRoot.findViewById(R.id.orvitune_player_volume);
         mAudio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -1356,12 +1362,17 @@ public final class OrviTunePlayerSkin {
     /** The output media plays on, if it is not the phone's own speaker; null for the phone. */
     @Nullable
     private android.media.AudioDeviceInfo output() {
-        if (mAudio == null) return null;
+        return output(mAudio);
+    }
+
+    @Nullable
+    public static android.media.AudioDeviceInfo output(@Nullable AudioManager audio) {
+        if (audio == null) return null;
         java.util.List<android.media.AudioDeviceInfo> routed = null;
         boolean activeRouteKnown = false;
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             try {
-                routed = mAudio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
+                routed = audio.getAudioDevicesForAttributes(new android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
                 activeRouteKnown = routed != null && !routed.isEmpty();
@@ -1370,7 +1381,7 @@ public final class OrviTunePlayerSkin {
             }
         }
         if (!activeRouteKnown) {
-            routed = java.util.Arrays.asList(mAudio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
+            routed = java.util.Arrays.asList(audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS));
         }
         int[] order = {android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, 26 /* BLE_HEADSET */, 27 /* BLE_SPEAKER */,
                 android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
@@ -1379,10 +1390,10 @@ public final class OrviTunePlayerSkin {
             if (!activeRouteKnown) {
                 // A connected device is not always the one playing media.
                 // BLE Audio (26/27) may not set legacy isBluetoothA2dpOn().
-                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && !mAudio.isBluetoothA2dpOn()) continue;
+                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && !audio.isBluetoothA2dpOn()) continue;
                 if ((type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
                         || type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET)
-                        && !mAudio.isWiredHeadsetOn()) continue;
+                        && !audio.isWiredHeadsetOn()) continue;
             }
             for (android.media.AudioDeviceInfo device : routed) {
                 if (device.getType() == type) return device;
@@ -4872,7 +4883,18 @@ public final class OrviTunePlayerSkin {
         return mVideo != null && com.newtube.mobile.ui.orvitune.OrviTune.liked(mVideo.videoId);
     }
 
-    private void update() {
+    /** The Enhance sound label under the bar: the cover's colour, pale, with a soft glow. */
+    private void glowEnhance(int accent) {
+        if (mEnhance == null) return;
+        mEnhance.setTextColor(androidx.core.graphics.ColorUtils.blendARGB(accent | 0xFF000000, Color.WHITE, 0.6f));
+        mEnhance.setShadowLayer(5 * mRoot.getResources().getDisplayMetrics().density, 0f, 0f, accent | 0xFF000000);
+    }
+
+    void update() {
+        if (mEnhance != null) {
+            mEnhance.setVisibility(com.newtube.mobile.ui.orvitune.OrviTuneEnhance.isEnabled(mRoot.getContext())
+                    ? View.VISIBLE : View.GONE);
+        }
         long duration = mControls.duration();
         long position = mControls.position();
         boolean live = mControls.live();

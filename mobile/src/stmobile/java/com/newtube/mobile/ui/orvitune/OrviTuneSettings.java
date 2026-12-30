@@ -281,7 +281,12 @@ final class OrviTuneSettings {
         card.addView(divider());
         row(card, R.drawable.ic_player_volume_up, getString(R.string.orvitune_spatial), spatial[spatialLevel], null, true,
                 v -> choose(getString(R.string.orvitune_spatial), spatial, spatialNotes, spatialLevel,
+                        level -> new OrviTuneSpatialPicture(mActivity, level),
                         picked -> OrviTuneSpatial.setLevel(mActivity, picked)));
+        card.addView(divider());
+        tip(card, R.drawable.ic_effects_sparkle, getString(R.string.orvitune_enhance),
+                getString(R.string.orvitune_enhance_summary), OrviTuneEnhance.isEnabled(mActivity), false,
+                v -> OrviTuneEnhance.setEnabled(mActivity, !OrviTuneEnhance.isEnabled(mActivity)));
         // ORVITUNE(issue #262): Head tracking, by the phone's own spatial audio (Android 13+).
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             card.addView(divider());
@@ -416,6 +421,11 @@ final class OrviTuneSettings {
         card.addView(divider());
         tip(card, R.drawable.ic_orvitune_card_local, getString(R.string.orvitune_local_folders),
                 getString(R.string.orvitune_local_folders_summary), null, true, v -> OrviTuneLocal.pickFolders(mActivity, null));
+        card.addView(divider());
+        tip(card, R.drawable.ic_orvitune_card_local, getString(R.string.orvitune_lrc_folder),
+                getString(R.string.orvitune_lrc_folder_summary), null, true, v -> mActivity.startActivity(
+                        new android.content.Intent(mActivity, com.newtube.mobile.downloads.DownloadFolderActivity.class)
+                                .putExtra(com.newtube.mobile.downloads.DownloadFolderActivity.EXTRA_LYRICS, true)));
         note(R.string.orvitune_library_note);
     }
 
@@ -1002,6 +1012,12 @@ final class OrviTuneSettings {
     /** OrviTube's choice sheet (its settings' radio list in the frosted bottom sheet); a pick rebuilds the page. */
     private void choose(String title, String[] labels, @Nullable String[] notes, int current,
                         java.util.function.IntConsumer onPick) {
+        choose(title, labels, notes, current, null, onPick);
+    }
+
+    /** The same with a picture of each choice at its row's end. */
+    private void choose(String title, String[] labels, @Nullable String[] notes, int current,
+                        @Nullable java.util.function.IntFunction<View> picture, java.util.function.IntConsumer onPick) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet = Haptics.watch(
                 new com.google.android.material.bottomsheet.BottomSheetDialog(mActivity));
         View content = mInflater.inflate(R.layout.sheet_mobile_speed, null);
@@ -1016,6 +1032,12 @@ final class OrviTuneSettings {
             description.setText(notes != null ? notes[i] : null);
             description.setVisibility(notes != null ? View.VISIBLE : View.GONE);
             view.findViewById(R.id.settings_choice_icon).setVisibility(View.GONE);
+            if (picture != null) {
+                float dp = mActivity.getResources().getDisplayMetrics().density;
+                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(Math.round(92 * dp), Math.round(64 * dp));
+                size.setMarginStart(Math.round(12 * dp));
+                ((ViewGroup) view).addView(picture.apply(i), size);
+            }
             int which = i;
             view.setOnClickListener(v -> {
                 sheet.dismiss();
