@@ -93,9 +93,14 @@ public class MobilePlaybackService extends Service {
     private static final long DEMOTE_GRACE_MS = 10_000;
     private final android.os.Handler mDemoteHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable mDemote = () -> {
+        // Keep the network alive while a stalled video is retrying recovery.
+        if (recovering()) {
+            this.mDemoteHandler.postDelayed(this.mDemote, DEMOTE_GRACE_MS);
+            return;
+        }
         // ORVITUBE(issue #398): 0, not DETACH: the paused notification stays tied to the service, so
         // Android removes it when the app is closed. A detached one outlived the killed process.
-        this.mDemoting = false;
+        cancelDemote();
         ServiceCompat.stopForeground(this, 0);
         mIsForeground = false;
         // Posts the one left up again, now with a time limit (expiring). Android keeps every media
@@ -108,6 +113,12 @@ public class MobilePlaybackService extends Service {
     private long mPausedUntilMs;
     /** {@link #mDemote} is on its way. */
     private boolean mDemoting;
+    /** How long a video that should be playing may be stuck before the service gives up on it. */
+    static final long RECOVER_KEEP_MS = 10 * 60_000;
+    /** Since when the player is stuck, failed retries included, or 0. */
+    private long mStalledSinceMs;
+    /** media3 drops its own while the player is IDLE, and with the CPU asleep no retry timer runs. */
+    @Nullable private android.os.PowerManager.WakeLock mRecoverLock;
     /**
      * ORVITUBE(shorts swipe): a short's open fires a burst of player events, and each one rebuilt the
      * lock screen's session (state, metadata with its picture, the widgets: binder calls and a bitmap
@@ -283,6 +294,7 @@ public class MobilePlaybackService extends Service {
      * ErrorFixerController turns this into a manual retry; it is a no-op during healthy playback.
      */
     private void notifyPlayClicked() {
+        restartStall();
         if (mPresenter != null) {
             Utils.post(() -> mPresenter.onPlayClicked());
         }
@@ -454,7 +466,16 @@ public class MobilePlaybackService extends Service {
 
             @Override
             public void onEvents(Player player, Player.Events events) {
+                if (player.getPlaybackState() == Player.STATE_READY) {
+                    mStalledSinceMs = 0;
+                }
                 if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
+                    restartStall();
+                    PlaybackPresenter presenter = mPresenter;
+                    if (presenter != null && player.getPlayWhenReady()
+                            && player.getPlaybackState() == Player.STATE_IDLE) {
+                        Utils.post(presenter::onPlayClicked);
+                    }
                     // Back after a dismissed one (onNotificationCancelled); otherwise already set, a no-op.
                     if (mPlayer != null && mPlayer.getPlayWhenReady() && mNotificationManager != null) {
                         mNotificationManager.setPlayer(mNotificationPlayer);
@@ -568,6 +589,7 @@ public class MobilePlaybackService extends Service {
                                 && !mPlayer.getPlayWhenReady()) {
                             mNotificationManager.setPlayer(null);
                         }
+                        cancelDemote();
                         ServiceCompat.stopForeground(MobilePlaybackService.this, ServiceCompat.STOP_FOREGROUND_REMOVE);
                         mIsForeground = false;
                         stopSelf();
@@ -603,11 +625,42 @@ public class MobilePlaybackService extends Service {
         cancelDemote();
         mDemoting = true;
         mDemoteHandler.postDelayed(mDemote, DEMOTE_GRACE_MS);
+        if (mPlayer == null || !recovering(mPlayer.getPlayWhenReady(), mPlayer.getPlaybackState(), 0)) return;
+        if (mStalledSinceMs == 0) mStalledSinceMs = android.os.SystemClock.elapsedRealtime();
+        if (recovering()) holdRecoverLock();
     }
 
     private void cancelDemote() {
         mDemoting = false;
         mDemoteHandler.removeCallbacks(mDemote);
+        if (mRecoverLock != null && mRecoverLock.isHeld()) mRecoverLock.release();
+        mRecoverLock = null;
+    }
+
+    private boolean recovering() {
+        return mPlayer != null && recovering(mPlayer.getPlayWhenReady(), mPlayer.getPlaybackState(),
+                android.os.SystemClock.elapsedRealtime() - mStalledSinceMs);
+    }
+
+    /** Stopped by an error or a slow next video, not by the user (a pause) or the end of the video. */
+    static boolean recovering(boolean playWhenReady, int playbackState, long stalledMs) {
+        return playWhenReady && playbackState == Player.STATE_IDLE && stalledMs < RECOVER_KEEP_MS;
+    }
+
+    /** The user pressed play or pause on a stuck video: its time starts over. */
+    private void restartStall() {
+        if (mStalledSinceMs != 0) mStalledSinceMs = android.os.SystemClock.elapsedRealtime();
+    }
+
+    private void holdRecoverLock() {
+        try {
+            mRecoverLock = getSystemService(android.os.PowerManager.class).newWakeLock(
+                    android.os.PowerManager.PARTIAL_WAKE_LOCK, "OrviTube:recover");
+            mRecoverLock.setReferenceCounted(false);
+            mRecoverLock.acquire(RECOVER_KEEP_MS);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "recover wake lock unavailable: " + e);
+        }
     }
 
     /** Detach + tear down media session and notification. Called before the player is released. */
@@ -655,6 +708,7 @@ public class MobilePlaybackService extends Service {
             mMediaSession = null;
         }
         if (removeNotification && mIsForeground) {
+            cancelDemote();
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
             mIsForeground = false;
         }

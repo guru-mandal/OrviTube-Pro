@@ -93,6 +93,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.ErrorFixerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
@@ -285,6 +286,7 @@ public class MobilePlaybackActivity extends MobileActivity
     @Nullable private View mOptionsRow;
     /** Over the top of the video: "Release to cancel" (seek bar). */
     @Nullable private TextView mTopPill;
+    @Nullable private SpeedModeView mSpeedModePanel;
     /** NEWTUBE(gestures): brightness / volume while a side swipe sets it (SwipeLevels). */
     @Nullable private View mLevelPill;
     @Nullable private ImageView mLevelIcon;
@@ -1309,6 +1311,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mTransport = findViewById(R.id.mobile_player_transport);
         mOptionsRow = findViewById(R.id.mobile_player_options);
         mTopPill = findViewById(R.id.mobile_player_top_pill);
+        mSpeedModePanel = findViewById(R.id.mobile_player_speed_mode);
         mLevelPill = findViewById(R.id.mobile_player_level_pill);
         mLevelIcon = findViewById(R.id.mobile_player_level_icon);
         mLevelBar = findViewById(R.id.mobile_player_level_bar);
@@ -1375,6 +1378,8 @@ public class MobilePlaybackActivity extends MobileActivity
         // the Up next card, frosted like those pills
         com.newtube.mobile.ui.common.GlassDrawable.applyCard(findViewById(R.id.mobile_next_countdown),
                 findViewById(R.id.mobile_player_glass), pillTint, dp(18));
+        com.newtube.mobile.ui.common.GlassDrawable.applyCard(mSpeedModePanel,
+                findViewById(R.id.mobile_player_glass), ContextCompat.getColor(this, R.color.orvitube_speed_mode_glass), dp(22));
         View time = findViewById(R.id.mobile_player_time);
         for (View control : new View[] {mPlayPauseButton, mActionsRow, mPlayerLock, mPlayerUnlock}) {
             com.newtube.mobile.ui.common.GlassDrawable.applyButton(control, videoGlass, 0, true,
@@ -1928,7 +1933,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     // swipe after swipe, until the next such hold brings them back.
                     if (x > mPlayerView.getWidth() / 2f && y < mPlayerView.getHeight() / 2f) {
                         mShorts.setClean(true);
-                        beginHoldSpeed();
+                        beginHoldSpeed(x);
                     } else {
                         mShortsClean = !mShortsClean;
                         mShorts.setClean(mShortsClean);
@@ -1938,7 +1943,16 @@ public class MobilePlaybackActivity extends MobileActivity
                     }
                     return true;
                 }
-                return beginHoldSpeed();
+                return beginHoldSpeed(x);
+            }
+
+            @Override
+            public void onHoldMove(float x) {
+                if (mSpeedModePanel != null && mSpeedModeHeld && mExoPlayerController != null
+                        && mExoPlayerController.isHoldSpeedOn() && mSpeedModePanel.slideTo(x)) {
+                    mExoPlayerController.beginHoldSpeed(mSpeedModePanel.speed());
+                    Haptics.tick(mVideoArea);
+                }
             }
 
             @Override
@@ -4269,7 +4283,8 @@ public class MobilePlaybackActivity extends MobileActivity
         setMargins(findViewById(R.id.orvi_fullscreen_clock), left + dp(12), top + dp(12), right + dp(12), 0);
         updateFullscreenClock();
         setMargins(mTopPill, 0, top + dp(12), 0, 0);
-        setMargins(mLevelPill, 0, top + dp(12), 0, 0);
+        setMargins(mSpeedModePanel, 0, top + dp(12), 0, 0);
+        placeLevelPill();
         // The playback notice sits just over the row (60 dp in portrait, as in the layout).
         // Sized to its text like the other pills (issue #237), kept off the screen edges.
         setMargins(mNoticeView, left + dp(16), 0, right + dp(16), dp(60) + bottom + lift);
@@ -4810,7 +4825,7 @@ public class MobilePlaybackActivity extends MobileActivity
         cancelHoldSpeed();
         // NEWTUBE(seek bar): the pills beside the controls go at once, not on a fade that the
         // pinned window would show.
-        for (View pill : new View[] {mTopPill, mScrubChapterView, mChapterPill}) {
+        for (View pill : new View[] {mTopPill, mSpeedModePanel, mScrubChapterView, mChapterPill}) {
             if (pill != null) {
                 pill.animate().cancel();
                 pill.setVisibility(View.GONE);
@@ -6469,6 +6484,7 @@ public class MobilePlaybackActivity extends MobileActivity
             return; // ORVITUBE(shorts): the overlay is the chrome
         }
         hideChapterPill(); // the chapter button above the bar names it now
+        closeSpeedMode(); // the top buttons take its place
         if (mIsInPip || mPipEnterPending) {
             // The pinned window is all video. Most callers checked mIsInPip on their own, the
             // presenter's showOverlay did not: right after a home-gesture PiP the full controls
@@ -6658,7 +6674,8 @@ public class MobilePlaybackActivity extends MobileActivity
                 mPresenter.onPlayClicked();
             }
         } else {
-            boolean play = !mExoPlayerController.getPlayWhenReady();
+            boolean play = !mExoPlayerController.getPlayWhenReady() || mPresenter != null
+                    && mPresenter.getController(ErrorFixerController.class).waitsForPlay();
             mExoPlayerController.setPlayWhenReady(play);
             if (mPresenter != null) {
                 if (play) {
@@ -7081,6 +7098,9 @@ public class MobilePlaybackActivity extends MobileActivity
         // Speed: the native preset sheet; the exhaustive TV dialog nests behind its "More speeds".
         addMenuRow(content, sheet, R.drawable.ic_player_speed, R.string.mobile_player_speed,
                 currentSpeedLabel(), true, this::showSpeedSheet);
+        // Speed mode: slide through playback speeds over the video.
+        addMenuRow(content, sheet, R.drawable.ic_player_hold_speed, R.string.mobile_player_speed_mode,
+                null, true, this::openSpeedMode);
         // ORVITUBE(issue #236): Settings > Player's equalizer, here so a preset fits the video playing.
         addMenuRow(content, sheet, R.drawable.ic_player_equalizer, R.string.mobile_settings_equalizer,
                 com.newtube.mobile.ui.settings.EqualizerSheet.summary(this).toString(), true,
@@ -9455,6 +9475,7 @@ public class MobilePlaybackActivity extends MobileActivity
             applySystemBarsForOrientation(Configuration.ORIENTATION_PORTRAIT);
         }
         applyControlsInsets(); // the top row clears the camera band while upright-full
+        updateSwipeBrightness(); // the swiped brightness applies in upright fullscreen too
         Haptics.threshold(mContainer, on);
     }
 
@@ -10000,6 +10021,9 @@ public class MobilePlaybackActivity extends MobileActivity
         if (level != PlayerContainerLayout.SWIPE_NONE) {
             mSwipeStartDy = dy;
             hideControls();
+            closeSpeedMode(); // the level pill sits in the same place
+            mLevelOnRight = level == SWIPE_VOLUME;
+            placeLevelPill();
             mSwipeLevels.begin(level == SWIPE_VOLUME ? SwipeLevels.VOLUME : SwipeLevels.BRIGHTNESS,
                     mVideoArea.getHeight());
             return level;
@@ -10134,10 +10158,11 @@ public class MobilePlaybackActivity extends MobileActivity
         mContainer.getLocationOnScreen(at);
         float width = Math.max(1, mContainer.getWidth());
         float x = (rawX - at[0]) / width;
-        if (x < LEVEL_ZONE && PlayerGesturePrefs.isBrightnessSwipeOn(this) && mSwipeLevels.canSwipe(SwipeLevels.BRIGHTNESS)) {
+        int kind = SwipeLevels.kindAt(x, mPortraitFull && !isLandscape());
+        if (kind == SwipeLevels.BRIGHTNESS && PlayerGesturePrefs.isBrightnessSwipeOn(this) && mSwipeLevels.canSwipe(kind)) {
             return SWIPE_BRIGHTNESS;
         }
-        if (x > 1f - LEVEL_ZONE && PlayerGesturePrefs.isVolumeSwipeOn(this) && mSwipeLevels.canSwipe(SwipeLevels.VOLUME)) {
+        if (kind == SwipeLevels.VOLUME && PlayerGesturePrefs.isVolumeSwipeOn(this) && mSwipeLevels.canSwipe(kind)) {
             return SWIPE_VOLUME;
         }
         return PlayerContainerLayout.SWIPE_NONE;
@@ -10470,9 +10495,43 @@ public class MobilePlaybackActivity extends MobileActivity
         updateSwipeBrightness();
     }
 
+    /** The level pill stands on the right (volume) in upright fullscreen, else centered at top. */
+    private boolean mLevelOnRight;
+
+    private void placeLevelPill() {
+        if (!(mLevelPill instanceof LinearLayout) || mLevelBar == null || mLevelPercent == null) {
+            return;
+        }
+        boolean upright = mPortraitFull && !isLandscape();
+        int gravity = Gravity.TOP | (!upright ? Gravity.CENTER_HORIZONTAL : mLevelOnRight ? Gravity.RIGHT : Gravity.LEFT);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mLevelPill.getLayoutParams();
+        if (lp.gravity != gravity) {
+            lp.gravity = gravity;
+            mLevelPill.setLayoutParams(lp);
+            ((LinearLayout) mLevelPill).setOrientation(upright ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            ((LinearLayout) mLevelPill).setGravity(Gravity.CENTER);
+            mLevelPill.setPaddingRelative(dp(upright ? 8 : 12), dp(upright ? 14 : 8), dp(upright ? 8 : 16), dp(upright ? 14 : 8));
+            ViewGroup.MarginLayoutParams bar = (ViewGroup.MarginLayoutParams) mLevelBar.getLayoutParams();
+            bar.width = dp(upright ? 4 : 120);
+            bar.height = dp(upright ? 120 : 4);
+            bar.setMarginStart(dp(upright ? 0 : 12));
+            bar.topMargin = dp(upright ? 12 : 0);
+            mLevelBar.setLayoutParams(bar);
+            ViewGroup.MarginLayoutParams percent = (ViewGroup.MarginLayoutParams) mLevelPercent.getLayoutParams();
+            percent.setMarginStart(dp(upright ? 0 : 10));
+            percent.topMargin = dp(upright ? 10 : 0);
+            mLevelPercent.setLayoutParams(percent);
+            mLevelPercent.setGravity(upright ? Gravity.CENTER_HORIZONTAL : Gravity.END);
+        }
+        int top = mControlsRoot.getPaddingTop() + dp(12);
+        int side = dp(upright ? 16 : 0);
+        setMargins(mLevelPill, side, upright ? Math.max(top, mVideoArea.getHeight() / 5) : top, side, 0);
+    }
+
     private void updateSwipeBrightness() {
         if (mSwipeLevels != null) {
-            mSwipeLevels.setBrightnessActive(isLandscape() && !mIsInPip && !mPipEnterPending && !mIsStopped);
+            boolean uprightFull = mPortraitFull && (mShorts == null || !mShorts.isActive());
+            mSwipeLevels.setBrightnessActive((isLandscape() || uprightFull) && !mIsInPip && !mPipEnterPending && !mIsStopped);
         }
     }
 
@@ -12835,28 +12894,64 @@ public class MobilePlaybackActivity extends MobileActivity
      * over local playback (live only behind its edge) that is playing and slower than that; the controls step aside
      * like YouTube's and a pill says what is happening.
      */
-    private boolean beginHoldSpeed() {
+    /** The hold under way is Speed mode's. */
+    private boolean mSpeedModeHeld;
+
+    private boolean beginHoldSpeed(float x) {
         Video video = getVideo();
-        if (mExoPlayerController == null || mPlayer == null || mIsEnded || mIsInPip || mScrubbing
+        if (mExoPlayerController == null || mPlayer == null || mSpeedModePanel == null || mIsEnded || mIsInPip || mScrubbing
                 || (mCastSessionManager != null && mCastSessionManager.isConnected())
                 || (video != null && video.isLive
                         && getDurationMs() - mExoPlayerController.getPositionMs() <= LIVE_EDGE_THRESHOLD_MS)
-                || !mExoPlayerController.getPlayWhenReady()
-                || mExoPlayerController.getSpeed() >= HOLD_SPEED) {
+                || !mExoPlayerController.getPlayWhenReady()) {
             return false;
         }
-        mExoPlayerController.beginHoldSpeed(HOLD_SPEED);
+        mSpeedModeHeld = true;
+        Utils.removeCallbacks(mCloseSpeedMode);
+        mExoPlayerController.beginHoldSpeed(
+                mSpeedModePanel.start(Math.max(HOLD_SPEED, mExoPlayerController.getSpeed()), x));
         Haptics.longPress(mVideoArea); // the player view opts out of tap haptics
         hideControls();
-        showTopPill(getString(R.string.mobile_player_hold_speed), R.drawable.ic_player_hold_speed);
+        fadePill(mSpeedModePanel, true);
         return true;
+    }
+
+    private final Runnable mCloseSpeedMode = this::closeSpeedMode;
+
+    /** Opens Speed mode from the player menu so the chosen speed stays. */
+    private void openSpeedMode() {
+        if (mSpeedModePanel == null || mExoPlayerController == null) {
+            return;
+        }
+        float speed = mExoPlayerController.getSpeed();
+        hideControls();
+        mSpeedModePanel.open(speed > 0 ? speed : 1f, (picked, up) -> {
+            if (picked) {
+                applySpeed(mSpeedModePanel.speed(), false);
+                Haptics.tick(mVideoArea);
+            }
+            Utils.removeCallbacks(mCloseSpeedMode);
+            if (up) {
+                Utils.postDelayed(mCloseSpeedMode, AUTO_HIDE_MS);
+            }
+        });
+        fadePill(mSpeedModePanel, true);
+        Utils.postDelayed(mCloseSpeedMode, AUTO_HIDE_MS);
+    }
+
+    private void closeSpeedMode() {
+        Utils.removeCallbacks(mCloseSpeedMode);
+        if (!mSpeedModeHeld) {
+            fadePill(mSpeedModePanel, false);
+        }
     }
 
     private void endHoldSpeed() {
         if (mExoPlayerController != null) {
             mExoPlayerController.endHoldSpeed();
         }
-        showTopPill(null);
+        mSpeedModeHeld = false;
+        closeSpeedMode();
     }
 
     /**
@@ -13810,7 +13905,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * large type, a slider, and - / + for one hundredth at a time. Each change applies at once.
      */
     private void addFineSpeed(LinearLayout list, float current) {
-        list.addView(fineSlider(25, 400, current, "%.2fx", v -> applySpeed(v, false)), 0);
+        list.addView(fineSlider(25, 500, current, "%.2fx", v -> applySpeed(v, false)), 0);
     }
 
     /**

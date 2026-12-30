@@ -123,6 +123,10 @@
          and the player's over the video - one dark frost in both themes, white text. -->
     <color name="orvitube_toast_glass">#A3303034</color>
     <color name="orvitube_toast_rim">#3DFFFFFF</color>
+    <!-- ORVITUBE(speed mode): its track and thumb, and its frost: darker than the pills', so the grey
+         speeds still read over a white scene. The same in both themes. -->
+    <color name="orvitube_speed_mode">#2F80ED</color>
+    <color name="orvitube_speed_mode_glass">#C2202024</color>
     <!-- ORVITUNE --><color name="orvitune_accent">#FF2D55</color>
     <!-- ORVITUNE: the music player's glass buttons, white glass over the art in both themes. -->
     <color name="orvitune_player_glass">#29FFFFFF</color>

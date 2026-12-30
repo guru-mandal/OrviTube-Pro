@@ -1524,6 +1524,38 @@ public class OrviTuneActivity extends MobileActivity implements MiniPlayerBridge
     }
 
     @Override
+    public void subscribe(MusicApi.Item head, TextView button) {
+        subscribe(head, button, current().browseId);
+    }
+
+    /** Issue #772: as OrviTune's own account; signed out, the artist is kept in the Library on the phone. */
+    private void subscribe(MusicApi.Item head, TextView button, String browseId) {
+        boolean on = !head.saved;
+        head.saved = on; // at once; put back if YouTube Music says no
+        OrviTuneAdapter.showSubscribed(button, head);
+        if (!MusicApi.signedIn(this)) {
+            OrviTuneLibrary.setSaved(this, browseId, head, on);
+            com.newtube.mobile.ui.common.MobileSnackbar.show(this, on ? R.string.orvitune_saved_phone : R.string.orvitune_unsaved_phone);
+            return;
+        }
+        button.setEnabled(false); // one change at a time: two could arrive in the other order
+        OrviTune.run(this, () -> MusicApi.subscribe(this, head.subscribeId, browseId, on), (done, error) -> {
+            if (button.getTag() == head) button.setEnabled(true);
+            if (done == null) {
+                android.util.Log.w("OrviTune", "subscribe " + on + " failed: " + error);
+                head.saved = !on;
+                OrviTuneAdapter.showSubscribed(button, head);
+                com.newtube.mobile.ui.common.MobileSnackbar.show(this, on ? R.string.subscribe_failed : R.string.unsubscribe_failed);
+                return;
+            }
+            mLibraryChanged.run(); // its Artists
+            com.newtube.mobile.ui.playback.WatchActionFeedback.confirmSubscription(this, on, head.title, () -> {
+                if (head.saved == on) subscribe(head, button, browseId);
+            });
+        });
+    }
+
+    @Override
     public void pageMenu(View anchor, MusicApi.Item head, List<MusicApi.Item> songs) {
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         android.widget.PopupWindow popup = glassPopup(content, 250);

@@ -67,6 +67,10 @@
     <string name="mobile_player_release_to_cancel">Release to cancel</string>
     <!-- Pill over the video while press-and-hold plays it at double speed. -->
     <string name="mobile_player_hold_speed" translatable="false">2x</string>
+    <!-- Player menu: opens a panel over the video where sliding picks the speed. -->
+    <string name="mobile_player_speed_mode">Speed mode</string>
+    <!-- That panel's title: "2× SPEED". -->
+    <string name="mobile_player_speed_mode_title">%1$s× SPEED</string>
     <string name="mobile_player_pip">Picture-in-picture</string>
     <string name="mobile_player_previous">Previous</string>
     <string name="mobile_player_next">Next</string>
