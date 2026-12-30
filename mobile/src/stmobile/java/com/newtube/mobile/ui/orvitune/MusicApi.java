@@ -285,13 +285,14 @@ final class MusicApi {
     /** Home's first page ({@code token} null; {@code params}: a chip's filter), or the page after {@code token}. */
     static HomePage home(Context context, @Nullable String params, @Nullable String token) throws Exception {
         JSONObject response;
+        boolean own = com.liskovsoft.youtubeapi.app.ProfileScope.sOwnFeed;
         if (token == null) {
             JSONObject body = new JSONObject().put("browseId", "FEmusic_home");
             if (params != null) body.put("params", params);
-            response = post(context, "browse", body);
+            response = post(context, "browse", body, own);
         } else {
             String t = java.net.URLEncoder.encode(token, "UTF-8");
-            response = post(context, "browse?ctoken=" + t + "&continuation=" + t + "&type=next", new JSONObject());
+            response = post(context, "browse?ctoken=" + t + "&continuation=" + t + "&type=next", new JSONObject(), own);
         }
         HomePage page = new HomePage();
         walk(response.opt(token == null ? "contents" : "continuationContents"), page.shelves);
@@ -658,12 +659,15 @@ final class MusicApi {
         // one visitor, as the real site does, not as a new stranger each time.
         String visitor = signedIn(context) ? null : visitor(context);
         if (visitor != null) client.put("visitorData", visitor);
-        body.put("context", new JSONObject().put("client", client));
+        body.put("context", new JSONObject().put("client", client)
+                .put("user", com.liskovsoft.youtubeapi.app.ProfileScope.restrictedUser()));
         // A 400 changes one thing and asks again: first a kept visitor id YouTube no longer takes
         // (forgotten; the answer brings a new one), then the country.
         while (true) {
             try {
-                return keepVisitor(context, visitor, noAccount
+                boolean anonymous = noAccount || (com.liskovsoft.youtubeapi.app.Incognito.sOn
+                        || com.liskovsoft.youtubeapi.app.ProfileScope.sOwnFeed) && "search".equals(endpoint);
+                return keepVisitor(context, visitor, anonymous
                         ? execute(request(endpoint, body, version, visitor).build(), null, null)
                         : signed(context, request(endpoint, body, version, visitor)));
             } catch (HttpError e) {

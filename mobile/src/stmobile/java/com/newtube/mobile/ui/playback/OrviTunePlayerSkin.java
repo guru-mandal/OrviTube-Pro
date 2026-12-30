@@ -108,6 +108,9 @@ public final class OrviTunePlayerSkin {
             dialog.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
             dialog.show();
         }
+
+        /** ORVITUNE(lock screen music): the song as a lock screen (a long press on the audio pill). */
+        void lockScreen();
     }
 
     private static final long TICK_MS = 250; // the sung line keeps up
@@ -603,6 +606,11 @@ public final class OrviTunePlayerSkin {
             mRoot.removeCallbacks(mRotateBadge);
             if (isShown() && !mReleased) mRoot.postDelayed(mRotateBadge, 5000);
         });
+        info.setOnLongClickListener(v -> {
+            com.newtube.mobile.ui.common.Haptics.longPress(v);
+            mControls.lockScreen();
+            return true;
+        });
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
             android.media.AudioDeviceCallback devices = new android.media.AudioDeviceCallback() {
                 @Override
@@ -710,6 +718,61 @@ public final class OrviTunePlayerSkin {
         else placeVideo();
     }
 
+    /** A muted, looping player for a song's moving cover (this page's, and the lock screen's). */
+    static androidx.media3.exoplayer.ExoPlayer canvasPlayer(Context host) {
+        Context context = host.getApplicationContext();
+        androidx.media3.datasource.DataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory();
+        androidx.media3.datasource.cache.Cache cache = com.newtube.mobile.player.Media3PlayerCache.get(context);
+        androidx.media3.datasource.DataSource.Factory data = new androidx.media3.datasource.DefaultDataSource.Factory(context,
+                cache == null ? http : new androidx.media3.datasource.cache.CacheDataSource.Factory().setCache(cache)
+                .setUpstreamDataSourceFactory(http)
+                .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR));
+        androidx.media3.exoplayer.ExoPlayer player = new androidx.media3.exoplayer.ExoPlayer.Builder(context)
+                .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(data))
+                .build();
+        player.setVolume(0f);
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true).build());
+        player.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
+        return player;
+    }
+
+    static androidx.media3.common.MediaItem canvasItem(com.newtube.mobile.ui.orvitune.OrviTuneCanvas.Clip clip) {
+        androidx.media3.common.MediaItem.Builder item = new androidx.media3.common.MediaItem.Builder().setUri(clip.uri);
+        if (clip.endMs > 0) {
+            item.setClippingConfiguration(new androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(clip.startMs).setEndPositionMs(clip.endMs).build());
+        }
+        return item.build();
+    }
+
+    private boolean mUnderLock;
+
+    /** OrviTune's lock screen covers this page: its own moving cover rests. Back, what it changed shows here. */
+    void underLock(boolean under) {
+        mUnderLock = under;
+        if (under && mCanvasPlayer != null) mCanvasPlayer.setPlayWhenReady(false);
+        if (!under) showPlayMode(mRoot.findViewById(R.id.orvitune_player_mode), com.newtube.mobile.ui.orvitune.OrviTune.playMode(mRoot.getContext()));
+    }
+
+    void lockTick() {
+        update();
+    }
+
+    @Nullable
+    Video song() {
+        return mVideo;
+    }
+
+    @Nullable
+    Lyrics lyrics() {
+        return mLyrics;
+    }
+
+    boolean lyricsAsked() {
+        return mLyricsAsked;
+    }
+
     /** Play {@code clip} muted and looping over the cover; it fades in with its first frame. */
     private void startCanvas(com.newtube.mobile.ui.orvitune.OrviTuneCanvas.Clip clip) {
         if (disc()) return; // a record spins its cover
@@ -717,22 +780,7 @@ public final class OrviTunePlayerSkin {
         // Battery saver, a hot phone or Reduce motion: the still cover (asked again with the next song or show).
         if (!com.newtube.mobile.ui.orvitune.OrviTuneCanvas.mayMove(mRoot.getContext())) return;
         if (mCanvasPlayer == null) {
-            Context context = mRoot.getContext().getApplicationContext();
-            // A plain HTTP stack (not the InnerTube client), the clip kept in the media cache so a loop or replay is free;
-            // a music-video loop is a file already on the phone.
-            androidx.media3.datasource.DataSource.Factory http = new androidx.media3.datasource.DefaultHttpDataSource.Factory();
-            androidx.media3.datasource.cache.Cache cache = com.newtube.mobile.player.Media3PlayerCache.get(context);
-            androidx.media3.datasource.DataSource.Factory data = new androidx.media3.datasource.DefaultDataSource.Factory(context,
-                    cache == null ? http : new androidx.media3.datasource.cache.CacheDataSource.Factory().setCache(cache)
-                    .setUpstreamDataSourceFactory(http)
-                    .setFlags(androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR));
-            mCanvasPlayer = new androidx.media3.exoplayer.ExoPlayer.Builder(context)
-                    .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(data))
-                    .build();
-            mCanvasPlayer.setVolume(0f);
-            mCanvasPlayer.setTrackSelectionParameters(mCanvasPlayer.getTrackSelectionParameters().buildUpon()
-                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true).build());
-            mCanvasPlayer.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
+            mCanvasPlayer = canvasPlayer(mRoot.getContext());
             mCanvasPlayer.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
                 public void onRenderedFirstFrame() {
@@ -751,14 +799,9 @@ public final class OrviTunePlayerSkin {
             });
             mCanvasVideo.setPlayer(mCanvasPlayer);
         }
-        androidx.media3.common.MediaItem.Builder item = new androidx.media3.common.MediaItem.Builder().setUri(clip.uri);
-        if (clip.endMs > 0) { // a loop cut from a music video: just its seconds, round and round
-            item.setClippingConfiguration(new androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(clip.startMs).setEndPositionMs(clip.endMs).build());
-        }
-        mCanvasPlayer.setMediaItem(item.build());
+        mCanvasPlayer.setMediaItem(canvasItem(clip));
         mCanvasPlayer.prepare();
-        mCanvasPlayer.setPlayWhenReady(mControls.playing());
+        mCanvasPlayer.setPlayWhenReady(!mUnderLock && mControls.playing());
         canvasShape();
         mCanvas.setVisibility(View.VISIBLE);
         fitArt();

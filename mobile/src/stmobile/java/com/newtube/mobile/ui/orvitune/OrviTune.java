@@ -791,6 +791,7 @@ public final class OrviTune {
     /** The saved song ({@code v, t, a, art, pos, dur}), or null. */
     @Nullable
     static org.json.JSONObject resumeState(Context context) {
+        if (com.newtube.mobile.Profiles.hidesOrviTune()) return null;
         com.newtube.mobile.ui.playback.MobilePlaybackService.saveClosed(); // still playing: save latest pos
         try {
             String saved = prefs(context).getString("resume", null);
@@ -1620,7 +1621,7 @@ public final class OrviTune {
 
     /** ORVITUBE(orvitune off): Settings > Advanced - OrviTube shows no way into OrviTune at all. */
     public static boolean off(Context context) {
-        return prefs(context).getBoolean("off", false);
+        return com.newtube.mobile.Profiles.hidesOrviTune() || prefs(context).getBoolean("off", false);
     }
 
     public static void setOff(Context context, boolean off) {
@@ -2096,6 +2097,7 @@ public final class OrviTune {
 
     /** History syncs now: switched on, and signed in. */
     static boolean syncingHistory(Context context) {
-        return historySync(context) && MusicApi.signedIn(context);
+        return historySync(context) && MusicApi.signedIn(context)
+                && !com.liskovsoft.youtubeapi.app.ProfileScope.sOwnFeed;
     }
 }

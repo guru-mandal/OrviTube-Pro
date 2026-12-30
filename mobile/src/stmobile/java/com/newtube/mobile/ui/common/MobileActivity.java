@@ -112,6 +112,7 @@ public abstract class MobileActivity extends MotherActivity {
     @Override
     protected void onDestroy() {
         ThemeMode.unregister(this);
+        com.newtube.mobile.ui.playback.OrviTuneLockScreen.unguard(this);
         super.onDestroy();
     }
 
@@ -561,6 +562,11 @@ public abstract class MobileActivity extends MotherActivity {
      * mapping CLEARS that stack, and finish() then read "no parent" as "leave the app" - closing the
      * sheet sent the whole app to the background.
      */
+    /** ORVITUNE(lock screen music): the lock screen is over this screen now, so nothing else asks for its passcode. */
+    public boolean showsLockScreen() {
+        return false;
+    }
+
     protected boolean isBackStackScreen() {
         return true;
     }
@@ -571,6 +577,7 @@ public abstract class MobileActivity extends MotherActivity {
         mFrontOrder = ++sFronts;
         feedBack(true);
         HighRefresh.apply(this); // ORVITUBE(performance): back from Settings with it changed
+        com.newtube.mobile.ui.playback.OrviTuneLockScreen.guard(this, showsLockScreen());
 
         // Mandatory: keeps the ViewManager back-stack/parent lookup correct.
         if (isBackStackScreen()) {

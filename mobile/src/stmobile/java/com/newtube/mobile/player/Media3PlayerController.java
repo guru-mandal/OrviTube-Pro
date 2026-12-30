@@ -26,6 +26,7 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.newtube.mobile.discord.DiscordPresence;
 import com.newtube.mobile.ui.common.UsageStats;
 import com.newtube.mobile.ui.orvitune.OrviTune;
 
@@ -1973,6 +1974,7 @@ public class Media3PlayerController implements Player.Listener {
 
             mEventListener.onVideoLoaded(getVideo());
             UsageStats.videoOpened(OrviTune.isMusic(getVideo())); // ORVITUBE(stats)
+            DiscordPresence.update(mContext, this); // ORVITUBE(discord): next song or video
 
             if (mOnVideoLoaded != null) {
                 mOnVideoLoaded.run();
@@ -2011,10 +2013,12 @@ public class Media3PlayerController implements Player.Listener {
             ramp(true, mFadeInMs, null);
         }
         UsageStats.playing(isPlaying, OrviTune.isMusic(getVideo())); // ORVITUBE(stats): watch or listen time
+        DiscordPresence.update(mContext, this); // ORVITUBE(discord): play shows the card, pause takes it down
     }
 
     @Override
     public void onPlaybackParametersChanged(androidx.media3.common.PlaybackParameters parameters) {
+        DiscordPresence.update(mContext, this); // ORVITUBE(discord): speed is divided out of the card's times
     }
 
     @Override
@@ -2137,6 +2141,7 @@ public class Media3PlayerController implements Player.Listener {
                 mNextPreloader.onSeek();
             }
             mEventListener.onSeekEnd();
+            DiscordPresence.update(mContext, this); // ORVITUBE(discord): new times for the card's bar
             // SmartTube 6331ce5: seek completion resets the buffering watchdog. Media3 may
             // already have emitted BUFFERING, with no further state transition until data arrives.
             // Re-arm only an actively playing seek; paused or already-ready seeks must stay idle.

@@ -48,6 +48,8 @@ public final class PhoneOnlyPrefs implements AppPrefs.ProfileChangeListener {
 
     /** Applies the values now and again on every profile change (keep a reference: listeners are weak). */
     void install() {
+        com.liskovsoft.youtubeapi.app.Incognito.sOn = Profiles.isIncognito()
+                || com.newtube.mobile.ui.common.IncognitoMode.isOn(mContext);
         apply();
         AppPrefs.instance(mContext).addListener(this);
     }

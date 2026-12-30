@@ -156,6 +156,8 @@ public class MobileMainApplication extends MainApplication {
         if (isPhoenixProcess()) {
             return;
         }
+        Profiles.install(this); // ORVITUBE(profiles): before anything reads a setting or an account
+        ProfileLock.install(this);
         com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.sOnHistoryClear = c -> {
             com.newtube.mobile.ui.common.LastSession.clearMedia(c);
             com.newtube.mobile.ui.orvitune.OrviTuneStats.clear(c);
@@ -185,6 +187,10 @@ public class MobileMainApplication extends MainApplication {
         // Optional WEB auth: installing the bridge does not load WebView or construct OkHttp.
         com.liskovsoft.youtubeapi.web.WebSession.setCookieStore(new com.liskovsoft.youtubeapi.web.CookieStore() {
             @Override public String get(String url) {
+                if (com.liskovsoft.youtubeapi.app.ProfileScope.sWebOff
+                        && com.newtube.mobile.ui.signin.MobileWebSignInActivity.sOpen == 0) {
+                    return null;
+                }
                 return android.webkit.CookieManager.getInstance().getCookie(url);
             }
             @Override public void put(String url, String setCookie) {
@@ -290,8 +296,11 @@ public class MobileMainApplication extends MainApplication {
         // 2026-07 leaves an entry on its first launch (ThemeMode.isExistingInstall).
         boolean existingInstall = ThemeMode.isExistingInstall(this, migrations);
         ThemeMode.init(this, existingInstall);
+        if (!Profiles.isMain() && migrations.getAll().isEmpty()) { // ORVITUBE(profiles): its first start
+            com.newtube.mobile.ui.settings.EffectsTier.applyRecommended(this);
+        }
         // The marker outlives a restore, which drops the migrations file: no second setup after one.
-        if (!existingInstall && com.newtube.mobile.ui.settings.MobileSetupActivity.markOffered(this)) {
+        if (Profiles.isMain() && !existingInstall && com.newtube.mobile.ui.settings.MobileSetupActivity.markOffered(this)) {
             com.newtube.mobile.ui.settings.MobileSetupActivity.setDue(this, true); // ORVITUBE(setup)
         }
         com.newtube.mobile.ui.common.AppFont.applyTo(this, getTheme()); // ORVITUBE(font): views built on the app context
@@ -788,7 +797,9 @@ public class MobileMainApplication extends MainApplication {
         if (System.currentTimeMillis() - home.getLong("at", 0) < HOME_RESUME_MS) {
             com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("page", null));
         }
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeFeedOff(!com.newtube.mobile.ui.settings.AppPages.homeFeed(this)); // issue #545
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeFeedOff(Profiles.hidesHomeFeed()
+                || !com.newtube.mobile.ui.settings.AppPages.homeFeed(this)); // issue #545
+        ApprovedChannels.install(this); // ORVITUBE(profiles): what this profile goes without, for the code in common
 
         // SEARCH HISTORY (mobile-only): a typed query the suggest endpoint has nothing for used to
         // list the user's WHOLE search history as its suggestions; now only the past searches that

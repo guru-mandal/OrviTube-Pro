@@ -338,6 +338,12 @@ public class MobilePlaybackService extends Service {
         }
     }
 
+    /** ORVITUBE(profiles): each added profile has its own settings files. */
+    @Override
+    public android.content.SharedPreferences getSharedPreferences(String name, int mode) {
+        return super.getSharedPreferences(com.liskovsoft.smartyoutubetv2.common.misc.ProfileSettings.file(name), mode);
+    }
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {

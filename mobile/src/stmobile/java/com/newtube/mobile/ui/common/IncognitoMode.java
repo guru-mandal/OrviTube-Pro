@@ -28,22 +28,31 @@ public final class IncognitoMode {
     }
 
     public static boolean isOn(@NonNull Context context) {
-        return prefs(context).getBoolean(KEY_ACTIVE, false);
+        return com.newtube.mobile.Profiles.isIncognito() || prefs(context).getBoolean(KEY_ACTIVE, false);
     }
 
     /** Toggles Incognito mode and returns the new active state. */
     public static boolean toggle(@NonNull Context context) {
+        if (com.newtube.mobile.Profiles.isIncognito()) {
+            return true;
+        }
         boolean next = !isOn(context);
         setOn(context, next);
         return next;
     }
 
     public static void setOn(@NonNull Context context, boolean on) {
+        if (com.newtube.mobile.Profiles.isIncognito()) {
+            com.liskovsoft.youtubeapi.app.Incognito.sOn = true;
+            return;
+        }
         SharedPreferences p = prefs(context);
         boolean wasOn = p.getBoolean(KEY_ACTIVE, false);
         if (wasOn == on) {
+            com.liskovsoft.youtubeapi.app.Incognito.sOn = on;
             return;
         }
+        com.liskovsoft.youtubeapi.app.Incognito.sOn = on;
         GeneralData general = GeneralData.instance(context);
         SearchData search = SearchData.instance(context);
         if (on) {
