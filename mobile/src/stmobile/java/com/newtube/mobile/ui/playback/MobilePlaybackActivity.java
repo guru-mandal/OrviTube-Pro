@@ -3098,7 +3098,7 @@ public class MobilePlaybackActivity extends MobileActivity
         pinRelatedChips();
         updatePinButton(getVideo());
         if (mOrviTune != null && mOrviTune.isShown() && !MiniPlayerBridge.isActive()
-                && mOrviTune.stale(this)) {
+                && mLockScreen == null && mOrviTune.stale(this)) {
             updateOrviTune(getVideo()); // ORVITUNE: back from Customize with another Player style
         }
         if (mOrviTune != null) {
@@ -3221,7 +3221,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         MiniPlayerBridge.deactivate();
         updateHdrOutput(); // back from the card (#35)
-        if (launch == null && mOrviTune != null
+        if (launch == null && mOrviTune != null && mLockScreen == null
                 && mOrviTune.stale(this)) {
             updateOrviTune(getVideo()); // ORVITUNE: Player style changed while minimized: the song's page in it at once
         }
@@ -5100,7 +5100,7 @@ public class MobilePlaybackActivity extends MobileActivity
             }
             return;
         }
-        if (mOrviTune != null && mOrviTune.stale(this)) {
+        if (mOrviTune != null && mLockScreen == null && mOrviTune.stale(this)) {
             mOrviTune.release(); // Customize's Player style changed: the page is built again in it
             mOrviTune = null;
         }

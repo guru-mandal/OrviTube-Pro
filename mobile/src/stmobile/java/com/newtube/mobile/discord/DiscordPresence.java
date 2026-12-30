@@ -26,8 +26,8 @@ public final class DiscordPresence {
      * OrviTube's and OrviTune's Discord application ids (discord.com/developers/applications). Empty
      * means no artwork and no button on the card; the rest works without them.
      */
-    static final String ORVITUBE_APP_ID = "1575206723822682123";
-    static final String ORVITUNE_APP_ID = "1575206880567890100";
+    static final String ORVITUBE_APP_ID = "";
+    static final String ORVITUNE_APP_ID = "";
     private static final long DEBOUNCE_MS = 1000;
     private static final long IDLE_CLOSE_MS = 5 * 60_000;
     private static final String TAG = "DiscordPresence";
