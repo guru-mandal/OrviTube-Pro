@@ -87,6 +87,8 @@ public class MobilePlaybackService extends Service {
     private PlaybackPresenter mPresenter;
     // Reused player instance (owned by the Activity).
     private ExoPlayer mPlayer;
+    /** Plays while the app is closed from recents, with no screen and no {@link #mPresenter}. */
+    @Nullable private ClosedPlayback mClosed;
     private Player mNotificationPlayer;
     private Player.Listener mSessionSyncListener;
     private boolean mIsForeground;
@@ -295,6 +297,9 @@ public class MobilePlaybackService extends Service {
      */
     private void notifyPlayClicked() {
         restartStall();
+        if (mClosed != null) {
+            mClosed.play();
+        }
         if (mPresenter != null) {
             Utils.post(() -> mPresenter.onPlayClicked());
         }
@@ -316,12 +321,18 @@ public class MobilePlaybackService extends Service {
     }
 
     private void skipToNext() {
+        if (mClosed != null) {
+            mClosed.next();
+        }
         if (mPresenter != null) {
             Utils.post(() -> mPresenter.onNextClicked());
         }
     }
 
     private void skipToPrevious() {
+        if (mClosed != null) {
+            mClosed.previous();
+        }
         if (mPresenter != null) {
             Utils.post(() -> mPresenter.onPreviousClicked());
         }
@@ -344,6 +355,11 @@ public class MobilePlaybackService extends Service {
      * player instance; a second call re-attaches (used when the engine is restarted).
      */
     public void attachPlayer(ExoPlayer player, PlaybackPresenter presenter, PendingIntent contentIntent) {
+        attach(player, presenter, null, contentIntent);
+    }
+
+    private void attach(ExoPlayer player, @Nullable PlaybackPresenter presenter, @Nullable ClosedPlayback closed,
+                        PendingIntent contentIntent) {
         if (player == null) {
             return;
         }
@@ -360,6 +376,7 @@ public class MobilePlaybackService extends Service {
         }
 
         mPresenter = presenter;
+        mClosed = closed;
         mPlayer = player;
         mMediaVideoId = player.getCurrentTimeline().isEmpty() ? null : currentVideoId();
         mNotificationPlayer = new QueueForwardingPlayer(player);
@@ -504,7 +521,7 @@ public class MobilePlaybackService extends Service {
                 .setMediaDescriptionAdapter(new PlayerNotificationManager.MediaDescriptionAdapter() {
                     @Override
                     public CharSequence getCurrentContentTitle(Player player) {
-                        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+                        Video video = video();
                         return video != null ? Helpers.toString(video.getTitleFull()) : "";
                     }
 
@@ -519,7 +536,7 @@ public class MobilePlaybackService extends Service {
                     @Nullable
                     @Override
                     public CharSequence getCurrentContentText(Player player) {
-                        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+                        Video video = video();
                         return video != null ? video.getAuthor() : null;
                     }
 
@@ -687,7 +704,75 @@ public class MobilePlaybackService extends Service {
         }
     }
 
+    long positionMs() {
+        return mPlayer != null ? mPlayer.getCurrentPosition() : 0L;
+    }
+
+    /** Continues playback without a screen after the app is swiped away from recents. */
+    void playOn(Video video, java.util.List<Video> next, long positionMs,
+                androidx.media3.common.PlaybackParameters speed, boolean incognito) {
+        ClosedPlayback closed = new ClosedPlayback(getApplicationContext(), video, next, positionMs, speed, incognito);
+        attach(closed.player, null, closed, closedTap());
+    }
+
+    /** Whether a song is currently playing in the background after the app was closed. */
+    public static boolean closedPlays() {
+        MobilePlaybackService service = sLive;
+        return service != null && service.mClosed != null && service.mClosed.player.getPlayWhenReady();
+    }
+
+    /** Pauses background playback when the reopened app takes over. */
+    public static void pauseClosed() {
+        MobilePlaybackService service = sLive;
+        if (service != null && service.mClosed != null) {
+            service.mClosed.player.setPlayWhenReady(false);
+            service.keepClosedPosition();
+        }
+    }
+
+    /** Stops background playback when the user dismisses the resumed song. */
+    public static void endClosed() {
+        MobilePlaybackService service = sLive;
+        if (service != null && service.mClosed != null) {
+            service.releaseInternal(true);
+            service.stopSelf();
+        }
+    }
+
+    /** Saves current background playback position when queried on the main thread. */
+    public static void saveClosed() {
+        MobilePlaybackService service = sLive;
+        if (service != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            service.keepClosedPosition();
+        }
+    }
+
+    private void keepClosedPosition() {
+        ClosedPlayback closed = mClosed;
+        Video video = closed != null ? closed.current() : null;
+        if (closed == null || video == null || video.videoId == null) return;
+        long pos = Math.max(0L, closed.player.getCurrentPosition());
+        long dur = Math.max(0L, closed.player.getDuration());
+        if (com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)) {
+            com.newtube.mobile.ui.orvitune.OrviTune.saveResume(getApplicationContext(), video, pos, dur, false);
+        }
+    }
+
+    private PendingIntent closedTap() {
+        Intent intent = new Intent(this, MobilePlaybackActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.getActivity(this, 0, intent, piFlags);
+    }
+
+    @Nullable
+    private Video video() {
+        return mClosed != null ? mClosed.current() : (mPresenter != null ? mPresenter.getVideo() : null);
+    }
+
     private void releaseInternal(boolean removeNotification) {
+        keepClosedPosition();
         mDemoteHandler.removeCallbacks(mStatsTick);
         recordJanuaryStats();
         com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
@@ -723,6 +808,10 @@ public class MobilePlaybackService extends Service {
             }
             mArtTarget = null;
         }
+        if (mClosed != null) {
+            mClosed.release();
+            mClosed = null;
+        }
         mPresenter = null;
         mPlayer = null;
         mNotificationPlayer = null;
@@ -734,9 +823,9 @@ public class MobilePlaybackService extends Service {
      */
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Background play off (issue #469): a video stops with the app too; OrviTune's songs play on.
-        boolean playOn = com.newtube.mobile.ui.settings.PlayerPages.backgroundPlay(this)
-                || com.newtube.mobile.ui.orvitune.OrviTune.isMusic(mPresenter != null ? mPresenter.getVideo() : null);
+        Video video = video();
+        boolean playOn = com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)
+                && com.newtube.mobile.ui.orvitune.OrviTune.keepPlayingOnClose(this);
         if (mPlayer == null || !mPlayer.getPlayWhenReady() || !playOn
                 || mPlayer.getPlaybackState() == Player.STATE_ENDED) {
             cancelDemote();
@@ -766,12 +855,12 @@ public class MobilePlaybackService extends Service {
 
     /** Push the current player state + metadata into the (lock-screen) media session. */
     private int notificationIcon() {
-        return com.newtube.mobile.ui.orvitune.OrviTune.isMusic(mPresenter != null ? mPresenter.getVideo() : null)
+        return com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video())
                 ? R.drawable.ic_notification_tune : R.drawable.ic_notification_play;
     }
 
     @Nullable private String currentVideoId() {
-        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        Video video = video();
         return video != null ? video.videoId : null;
     }
 
@@ -838,7 +927,7 @@ public class MobilePlaybackService extends Service {
 
     /** ORVITUBE(widget): the home screen's Now playing follows the lock screen's. */
     private void syncWidget(boolean playing) {
-        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        Video video = video();
         if (video == null) {
             com.newtube.mobile.ui.common.JanuaryExtras.record(this, null, false, false);
             return;
@@ -868,14 +957,14 @@ public class MobilePlaybackService extends Service {
     }
 
     private String metadataKey() {
-        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        Video video = video();
         return video == null ? "" : video.videoId + '|' + video.getTitleFull() + '|' + video.getAuthor() + '|'
                 + video.getSecondTitleFull() + '|' + video.getCardImageUrl() + '|'
                 + System.identityHashCode(usableArt(artworkUrl(video))) + '|' + (mPlayer != null ? mPlayer.getDuration() : 0);
     }
 
     private MediaMetadataCompat buildMetadata() {
-        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        Video video = video();
         if (video == null) {
             return null;
         }
@@ -903,7 +992,7 @@ public class MobilePlaybackService extends Service {
     /** Load the current video thumbnail as the notification/lock-screen large icon (async, cached). */
     @Nullable
     private Bitmap loadArt(PlayerNotificationManager.BitmapCallback callback) {
-        Video video = mPresenter != null ? mPresenter.getVideo() : null;
+        Video video = video();
         String url = artworkUrl(video);
 
         if (TextUtils.isEmpty(url)) {
@@ -961,7 +1050,7 @@ public class MobilePlaybackService extends Service {
                     mArtwork.fail(request);
                     return;
                 }
-                Video selectedVideo = mPresenter != null ? mPresenter.getVideo() : null;
+                Video selectedVideo = video();
                 if (mArtwork.complete(request, artworkUrl(selectedVideo), own)) {
                     // Artwork can arrive after the last player event. Publish it to the lock screen
                     // now, with the same video identity check used by the notification cache.

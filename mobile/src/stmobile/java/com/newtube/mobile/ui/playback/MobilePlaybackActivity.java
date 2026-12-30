@@ -734,6 +734,8 @@ public class MobilePlaybackActivity extends MobileActivity
     // Background-playback foreground service (reuses THIS Activity's player; see MobilePlaybackService).
     private MobilePlaybackService mPlaybackService;
     private boolean mServiceBound;
+    /** The user closed the player (X, Back, the PiP window): it doesn't play on without a screen. */
+    private boolean mClosedByUser;
 
     // Picture-in-Picture play/pause RemoteAction wiring.
     static final String ACTION_PIP_TOGGLE = "com.newtube.mobile.action.PIP_TOGGLE";
@@ -1948,8 +1950,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
             @Override
             public void onHoldMove(float x) {
-                if (mSpeedModePanel != null && mSpeedModeHeld && mExoPlayerController != null
-                        && mExoPlayerController.isHoldSpeedOn() && mSpeedModePanel.slideTo(x)) {
+                if (mSpeedModePanel == null || !mSpeedModeHeld || mExoPlayerController == null
+                        || !mExoPlayerController.isHoldSpeedOn()) {
+                    return;
+                }
+                if (!mSpeedModeSlid) {
+                    if (Math.abs(x - mHoldX) < dp(HOLD_SLIDE_DP)) {
+                        return; // resting finger: keep the compact 2x pill
+                    }
+                    mSpeedModeSlid = true;
+                    showTopPill(null);
+                    fadePill(mSpeedModePanel, true);
+                }
+                if (mSpeedModePanel.slideTo(x)) {
                     mExoPlayerController.beginHoldSpeed(mSpeedModePanel.speed());
                     Haptics.tick(mVideoArea);
                 }
@@ -2711,6 +2724,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private void createPlayerObjects() {
+        MobilePlaybackService.pauseClosed(); // what played with the app closed stops here
         // NEWTUBE(media3): the initializer owns the mobile tuning that used to be scattered here
         // (ABR 5s up-switch, 1080p Auto ceiling, 50/75s buffer + TTFF start gate + 120s back-buffer);
         // the buffer numbers are baked in, so the old PlayerData.setVideoBufferType() juggling is gone.
@@ -3480,6 +3494,7 @@ public class MobilePlaybackActivity extends MobileActivity
         RxHelper.disposeActions(mLiveChatAction);
 
         // The only playback activity (singleInstance) is going away: no mini session can outlive it.
+        Runnable playOn = playOnWithoutScreen();
         MiniPlayerBridge.deactivate();
 
         // Fix situations when the engine wasn't properly destroyed (mirrors PlaybackFragment).
@@ -3489,8 +3504,12 @@ public class MobilePlaybackActivity extends MobileActivity
         // The codec is gone (player released above): the session-long surface can die now.
         releaseSessionTexture();
 
-        // Real finish: tear down the background-playback service and the PiP receiver.
-        unbindPlaybackService();
+        if (playOn != null) {
+            playOn.run();
+        } else {
+            // Real finish: tear down the background-playback service and the PiP receiver.
+            unbindPlaybackService();
+        }
         unregisterPipReceiver();
         sAudioOnly = false; // the session is over: the next one's card shows again
 
@@ -4082,6 +4101,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mPresenter.onFinish();
         }
         getViewManager().removeTop(this);
+        mClosedByUser = true;
         finishAndRemoveTask();
     }
 
@@ -5893,6 +5913,56 @@ public class MobilePlaybackActivity extends MobileActivity
             // ignore
         }
         mPlaybackService = null;
+    }
+
+    /**
+     * The app closed from Recents destroys this screen and its player, playing or not. While it plays
+     * (a video only with Background play on) the service goes on with a player of its own: what to run
+     * once this one is released, or null when playback ends here.
+     */
+    @Nullable
+    private Runnable playOnWithoutScreen() {
+        MobilePlaybackService service = mPlaybackService;
+        Video video = getVideo();
+        if (service == null || mPlayer == null || video == null || video.videoId == null || !isFinishing()
+                || mClosing || mClosedByUser || mIsInPip || mPipDismissPending || MiniPlayerBridge.isClosing()
+                || !ClosedPlayback.playsOn(mExoPlayerController.getPlayWhenReady(), mPlayer.getPlaybackState(),
+                        video.isLive || mPlayer.isCurrentMediaItemLive(), video.belongsToShorts(),
+                        com.newtube.mobile.ui.orvitune.OrviTune.isMusic(video)
+                                && com.newtube.mobile.ui.orvitune.OrviTune.keepPlayingOnClose(this))) {
+            return null;
+        }
+        // Another screen of the app opening over this one can finish it too, with the app's task still there.
+        // An opened link leaves an empty task behind: only one with a screen in it counts.
+        android.app.ActivityManager manager = getSystemService(android.app.ActivityManager.class);
+        for (android.app.ActivityManager.AppTask task : manager.getAppTasks()) {
+            try {
+                if (task.getTaskInfo().numActivities > 0) {
+                    return null;
+                }
+            } catch (IllegalArgumentException e) {
+                // Removed since it was listed.
+            }
+        }
+        List<Video> next = ClosedPlayback.next(video);
+        long positionMs = service.positionMs();
+        androidx.media3.common.PlaybackParameters speed = mPlayer.getPlaybackParameters();
+        boolean incognito = com.newtube.mobile.ui.common.IncognitoMode.isOn(this);
+        service.setOnExternalPlay(null);
+        mPlaybackService = null; // destroyPlayerObjects would take its notification, and its foreground, away
+        return () -> {
+            service.playOn(video, next, positionMs, speed, incognito);
+            if (mServiceBound) {
+                mServiceBound = false;
+                unbindService(mServiceConnection);
+            }
+        };
+    }
+
+    @Override
+    public void finishReally(boolean startParent) {
+        mClosedByUser = true;
+        super.finishReally(startParent);
     }
 
     private PendingIntent buildContentIntent() {
@@ -12901,6 +12971,12 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     /** The hold under way is Speed mode's. */
     private boolean mSpeedModeHeld;
+    /** ...and the finger slid far enough to swap the compact pill for the panel. */
+    private boolean mSpeedModeSlid;
+    /** Where that finger went down. */
+    private float mHoldX;
+    /** Slide threshold before opening the full Speed mode panel. */
+    private static final int HOLD_SLIDE_DP = 12;
 
     private boolean beginHoldSpeed(float x) {
         Video video = getVideo();
@@ -12912,12 +12988,14 @@ public class MobilePlaybackActivity extends MobileActivity
             return false;
         }
         mSpeedModeHeld = true;
+        mSpeedModeSlid = false;
+        mHoldX = x;
         Utils.removeCallbacks(mCloseSpeedMode);
         mExoPlayerController.beginHoldSpeed(
                 mSpeedModePanel.start(Math.max(HOLD_SPEED, mExoPlayerController.getSpeed()), x));
         Haptics.longPress(mVideoArea); // the player view opts out of tap haptics
         hideControls();
-        fadePill(mSpeedModePanel, true);
+        showTopPill(mSpeedModePanel.label(), R.drawable.ic_player_hold_speed);
         return true;
     }
 

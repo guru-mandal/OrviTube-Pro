@@ -334,6 +334,10 @@ final class OrviTuneSettings {
                     com.newtube.mobile.ui.playback.MiniPlayerBridge.applySkipSilence();
                 });
         playback.addView(divider());
+        tip(playback, R.drawable.ic_player_play, getString(R.string.orvitune_keep_on_close),
+                getString(R.string.orvitune_keep_on_close_summary), OrviTune.keepPlayingOnClose(mActivity), false,
+                v -> OrviTune.setKeepPlayingOnClose(mActivity, !OrviTune.keepPlayingOnClose(mActivity)));
+        playback.addView(divider());
         tip(playback, R.drawable.ic_player_replay, getString(R.string.orvitune_start_over),
                 getString(R.string.orvitune_start_over_summary), OrviTune.startOver(mActivity), false,
                 v -> OrviTune.setStartOver(mActivity, !OrviTune.startOver(mActivity))); // issue #497

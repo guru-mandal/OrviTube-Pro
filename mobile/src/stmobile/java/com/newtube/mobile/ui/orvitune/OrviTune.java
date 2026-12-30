@@ -791,6 +791,7 @@ public final class OrviTune {
     /** The saved song ({@code v, t, a, art, pos, dur}), or null. */
     @Nullable
     static org.json.JSONObject resumeState(Context context) {
+        com.newtube.mobile.ui.playback.MobilePlaybackService.saveClosed(); // still playing: save latest pos
         try {
             String saved = prefs(context).getString("resume", null);
             return saved != null ? new org.json.JSONObject(saved) : null;
@@ -1145,6 +1146,22 @@ public final class OrviTune {
             for (com.liskovsoft.mediaserviceinterfaces.data.MediaFormat format : info.getAdaptiveFormats()) urls.add(format.getUrl());
         }
         return com.newtube.mobile.player.Media3PlayerCache.remove(context, urls);
+    }
+
+    /** A song from a list the screens never showed (its cover and names kept), as OrviTube's video. */
+    static Video known(MusicApi.Item item) {
+        ITEMS.putIfAbsent(item.videoId, item);
+        if (item.art != null) ART.putIfAbsent(item.videoId, item.art);
+        return video(ITEMS.get(item.videoId));
+    }
+
+    /** Whether OrviTune songs keep playing after the app is swiped away from recents (on by default). */
+    public static boolean keepPlayingOnClose(Context context) {
+        return prefs(context).getBoolean("keep_on_close", true);
+    }
+
+    static void setKeepPlayingOnClose(Context context, boolean on) {
+        prefs(context).edit().putBoolean("keep_on_close", on).apply();
     }
 
     /** A song as OrviTube's video: what plays it, and what its Add to playlist saves. */
