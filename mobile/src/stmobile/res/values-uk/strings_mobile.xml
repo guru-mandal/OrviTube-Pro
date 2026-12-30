@@ -259,17 +259,6 @@
     <string name="mobile_live_chat_entry">Прямий чат</string>
     <string name="mobile_live_chat_title">Прямий чат</string>
     <string name="mobile_live_chat_empty">Очікування повідомлень…</string>
-    <string name="mobile_live_chat_filter">Фільтр чату</string>
-    <string name="mobile_live_chat_top">Популярні повідомлення</string>
-    <string name="mobile_live_chat_top_summary">Показує більшість повідомлень і приховує можливий спам</string>
-    <string name="mobile_live_chat_all">Усі повідомлення</string>
-    <string name="mobile_live_chat_all_summary">Показує всі повідомлення, зокрема можливий спам</string>
-    <string name="mobile_live_chat_gift">Надіслав подарунок</string>
-    <string name="mobile_live_chat_name_copied">%1$s скопійовано</string>
-    <string name="mobile_live_chat_copy_name">Копіювати ім’я</string>
-    <string name="mobile_live_chat_action_failed">Не вдалося виконати дію. Спробуйте ще раз.</string>
-    <string name="mobile_live_chat_latest">Перейти до найновішого повідомлення</string>
-    <string name="mobile_live_chat_pin_hide">Приховати закріплене повідомлення</string>
     <string name="mobile_sheet_close">Закрити</string>
     <string name="mobile_dialog_back">Назад</string>
     <string name="mobile_dialog_unavailable">Ще недоступно на мобільних пристроях.</string>
@@ -442,16 +431,6 @@
     <string name="mobile_settings_gesture_volume_summary">Угору й униз праворуч від повноекранного відео</string>
     <string name="mobile_settings_gesture_seek">Перемотування жестом</string>
     <string name="mobile_settings_gesture_seek_summary">Убік по відео</string>
-    <string name="mobile_settings_gesture_hold_speed">Утримувати для швидкості 2x</string>
-    <string name="mobile_settings_gesture_hold_speed_summary">Натисніть і утримуйте відео для прискорення відтворення</string>
-    <string name="mobile_settings_gesture_hold_mode">Керування швидкістю під час утримання</string>
-    <string name="mobile_settings_gesture_hold_mode_summary">Проведіть ліворуч або праворуч під час утримання, щоб змінити швидкість. Вимк.: лише 2x</string>
-    <string name="mobile_settings_auto_fullscreen">Відкривати відео на весь екран</string>
-    <string name="mobile_settings_auto_fullscreen_summary">Широке відео переходить в альбомну орієнтацію одразу після початку</string>
-    <string name="mobile_settings_pull_down_action">Жест потягування вниз</string>
-    <string name="mobile_settings_pull_down_upright">Вертикальний повний екран</string>
-    <string name="mobile_settings_pull_down_fullscreen">Повний екран</string>
-    <string name="mobile_settings_pull_down_fullscreen_summary">Широкі відео переходять в альбомну орієнтацію</string>
     <string name="mobile_settings_double_tap_seek">Перемотування подвійним дотиком</string>
     <string name="subscribed_to_channel">Підписка оформлена</string>
     <string name="unsubscribed_from_channel">Відписано</string>
@@ -732,14 +711,6 @@
         <item quantity="many">На телефоні збережено статистику за %d днів</item>
         <item quantity="other">Кількість днів зі статистикою на телефоні — %d</item>
     </plurals>
-    <string name="mobile_about_tv_badge">НОВЕ</string>
-    <string name="mobile_about_tv_title">OrviTube TV вже тут 📺</string>
-    <string name="mobile_about_tv_text">Усе, що вам подобається тут, тепер на великому екрані. Скляна бічна панель, Shorts зі світінням у власних картках і вхід за кодом. Ваш диван кличе.</string>
-    <string name="mobile_about_tv_button">Встановити на телевізор</string>
-    <string name="mobile_about_tv_repo">⭐ Поставте зірку на GitHub або завантажте APK</string>
-    <string name="mobile_about_tv_shot">Головна сторінка OrviTube TV на телевізорі</string>
-    <string name="mobile_about_desktop_text">OrviTube на вашому комп’ютері з Windows, Linux або Mac. Це бета-версія, тож повідомляйте про помилки.</string>
-    <string name="mobile_about_desktop_button">Встановити на комп’ютер</string>
     <string name="mobile_about_reporters">Автори звітів про помилки</string>
     <string name="mobile_about_reporters_summary">Подяка всім авторам звернень</string>
     <string name="mobile_about_reporters_note">Дякуємо всім, хто створив звернення. Кожне повідомлення та ідея зробили OrviTube кращим.</string>
@@ -757,10 +728,6 @@
     <string name="mobile_about_contributors_built_on">На основі</string>
     <string name="mobile_about_credit_zh_tw">Традиційний китайський переклад (#14)</string>
     <string name="mobile_about_credit_ru">Російський переклад (#194)</string>
-    <string name="mobile_about_credit_tr">Турецький переклад (#569)</string>
-    <string name="mobile_about_credit_zh_cn">Спрощений китайський переклад (#594)</string>
-    <string name="mobile_about_credit_lyrics">Перенесення тексту пісні за шириною екрана, виправлення меню завантаження (#584, #560)</string>
-    <string name="mobile_about_credit_history">Відновлення останнього сеансу та виправлення видалення з історії, уподобань OrviTune, медіасповіщень і посилань Shorts (#693, #691, #690, #688, #716)</string>
     <string name="mobile_about_credit_vi">В’єтнамський переклад і журнал змін (#315)</string>
     <string name="mobile_about_credit_signin">Виправлення вебвходу для регіонів, які YouTube не підтримує (#422)</string>
     <string name="mobile_about_credit_storage">Менші кеші на телефонах із малою кількістю сховища або пам’яті (#434)</string>
@@ -889,9 +856,4 @@
     <string name="mobile_notifications_history_deleted">Видалено з історії</string>
     <string name="mobile_mini_needs_keep_activities">Для мініплеєра потрібно вимкнути «Не зберігати дії» в параметрах розробника</string>
     <string name="mobile_search_no_voice">На телефоні немає програми голосового введення. Встановіть Google або іншу програму голосового введення для голосового пошуку.</string>
-    <string name="mobile_incognito">Інкогніто</string>
-    <string name="mobile_incognito_turn_on">Увімкнути режим інкогніто</string>
-    <string name="mobile_incognito_turn_off">Вимкнути режим інкогніто</string>
-    <string name="mobile_incognito_sub">Відтворення й пошуки не зберігаються</string>
-    <string name="mobile_incognito_summary">Перегляди, відтворення й пошукові запити не зберігаються ні на телефоні, ні в обліковому записі, доки ви не вимкнете цей режим</string>
 </resources>
