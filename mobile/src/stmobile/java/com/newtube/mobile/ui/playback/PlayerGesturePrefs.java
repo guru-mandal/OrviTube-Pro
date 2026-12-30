@@ -19,6 +19,7 @@ public final class PlayerGesturePrefs {
     private static final String KEY_LEVEL_SWIPES = "level_swipes";
     private static final String KEY_SEEK_SWIPE = "seek_swipe";
     private static final String KEY_FULLSCREEN_SWIPE = "fullscreen_swipe";
+    private static final String KEY_HOLD_SPEED_MODE = "hold_speed_mode";
     private static final String KEY_BRIGHTNESS_SWIPE = "brightness_swipe";
     private static final String KEY_VOLUME_SWIPE = "volume_swipe";
     private static final String KEY_REMEMBER_BRIGHTNESS = "remember_brightness";
@@ -92,5 +93,14 @@ public final class PlayerGesturePrefs {
 
     public static void setFullscreenSwipeOn(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_FULLSCREEN_SWIPE, on).apply();
+    }
+
+    /** Sliding during a hold opens Speed mode's panel (on by default); off = plain 2x. */
+    public static boolean isHoldSpeedModeOn(Context context) {
+        return prefs(context).getBoolean(KEY_HOLD_SPEED_MODE, true);
+    }
+
+    public static void setHoldSpeedModeOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_HOLD_SPEED_MODE, on).apply();
     }
 }
