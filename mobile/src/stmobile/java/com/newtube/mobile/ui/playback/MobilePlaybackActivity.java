@@ -718,6 +718,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /** ORVITUNE: the music look, made the first time a OrviTune song plays (else never). */
     @Nullable
     private OrviTunePlayerSkin mOrviTune;
+    @Nullable private OrviTuneLockScreen mLockScreen;
     /** ORVITUNE: sound-only was switched on for a song, so the next plain video turns it back off. */
     private boolean mOrviTuneAudioOnly;
     /** ORVITUBE(audio-only): the live session's state, for the mini card's headphones button. */
@@ -2983,7 +2984,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (window == null) {
             return;
         }
-        boolean want = on && !mIsStopped;
+        boolean want = on && !mIsStopped && mLockScreen == null; // ORVITUNE: its lock screen has a switch for this
         if (want == ((window.getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0)) {
             // an unchanged setFlags still re-lays out the whole window
         } else if (want) {
@@ -3069,6 +3070,7 @@ public class MobilePlaybackActivity extends MobileActivity
     protected void onStart() {
         super.onStart();
         mIsStopped = false;
+        if (mLockScreen != null) mLockScreen.setVisible(true);
         if (mWatchVideo != null) {
             com.newtube.mobile.ui.browse.TrendingRanks.bind(findViewById(R.id.mobile_watch_trending_rank), mWatchVideo.belongsToShorts() ? null : mWatchVideo.videoId);
         }
@@ -3290,6 +3292,12 @@ public class MobilePlaybackActivity extends MobileActivity
         updateOrientationHandBackListener();
     }
 
+    /** ORVITUNE(lock screen music): it shows its own passcode question. */
+    @Override
+    public boolean showsLockScreen() {
+        return mLockScreen != null;
+    }
+
     private void clearBackdropForMorphStart() {
         if (mWatchScroll != null && mWatchScroll.getBackground() != null) {
             mWatchScroll.getBackground().mutate().setAlpha(0);
@@ -3303,6 +3311,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mVideoArea != null) {
             mVideoArea.removeCallbacks(mShortsSingleTap); // ORVITUBE(issue #172): no tap after leaving.
         }
+        openLockScreenIfAsleep(); // before the pause below, which may stop the song
         if (mPresenter != null) {
             mPresenter.onViewPaused();
         }
@@ -3324,6 +3333,7 @@ public class MobilePlaybackActivity extends MobileActivity
         getWindow().getDecorView().setAlpha(1f); // hidden for the short-to-card handoff; behind the host now
 
         mIsStopped = true;
+        if (mLockScreen != null) mLockScreen.setVisible(false);
         updateFullscreenClock();
         MobileSheets.setPlayerShown(false, false); // onResume's bars pass sets it again
         applyKeepScreenOn(false); // a hidden window must not hold the screen; onStart re-applies
@@ -3450,6 +3460,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
+        if (mLockScreen != null) mLockScreen.drop();
         if(mFloatingChatEnabled)stopFloatingChat();
         endSlowReplay();
         clearRepeatCount();
@@ -3574,6 +3585,10 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mSuppressAutoPip) {
             // Backgrounding into the Browse mini-player, not leaving the app: no system PiP.
             logPip("leave-skip reason=mini-handoff");
+            return;
+        }
+        if (mLockScreen != null) {
+            logPip("leave-skip reason=lock-screen");
             return;
         }
         if (mDismissDragActive) {
@@ -5064,6 +5079,11 @@ public class MobilePlaybackActivity extends MobileActivity
                     ? com.newtube.mobile.ui.orvitune.OrviTune.maxAudioBitrate(this) : Integer.MAX_VALUE);
         }
         if (!music) {
+            if (mLockScreen != null) { // ORVITUNE: a video took the song's place
+                mLockScreen.drop();
+                mLockScreen = null;
+                OrviTuneLockScreen.guard(this, false);
+            }
             if (mContainer != null) {
                 mContainer.setDragStartBoundView(mVideoArea); // videos: drag starts on the video area only
             }
@@ -5182,6 +5202,9 @@ public class MobilePlaybackActivity extends MobileActivity
             @Override public void more() {
                 showOrviTuneMenu();
             }
+            @Override public void lockScreen() {
+                openLockScreen(false);
+            }
             @Nullable @Override public androidx.media3.common.Format audioFormat() {
                 return mExoPlayerController != null ? mExoPlayerController.getPlayingAudioFormat() : null;
             }
@@ -5196,6 +5219,28 @@ public class MobilePlaybackActivity extends MobileActivity
     /** ORVITUNE: a song is playing, so the sleep timer says song instead of video. */
     private boolean orviTuneSong() {
         return com.newtube.mobile.ui.orvitune.OrviTune.isMusic(getVideo());
+    }
+
+    /** ORVITUNE(lock screen music): the audio pill's long press and the menu's row. */
+    private void openLockScreen(boolean auto) {
+        if (mOrviTune == null || !mOrviTune.isShown() || mLockScreen != null || mIsInPip || isFinishing()) return;
+        mLockScreen = new OrviTuneLockScreen(this, mOrviTune, orviTuneControls(), this::showSleepTimerSheet, () -> {
+            mLockScreen = null;
+            updatePipActions(); // Home may open PiP again
+            applyKeepScreenOn(isActivelyPlaying());
+            com.newtube.mobile.ProfileLock.check(this); // ORVITUBE(profiles)
+        });
+        mLockScreen.show(auto);
+        updatePipActions();
+        applyKeepScreenOn(isActivelyPlaying());
+    }
+
+    /** ORVITUNE(lock screen music): this pause is the screen turning off, with a song playing in the open player. */
+    private void openLockScreenIfAsleep() {
+        if (!com.newtube.mobile.ui.orvitune.OrviTuneLock.on(this, com.newtube.mobile.ui.orvitune.OrviTuneLock.AUTO)
+                || !orviTuneSong() || !isActivelyPlaying()) return;
+        android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (power != null && !power.isInteractive()) openLockScreen(true);
     }
 
     private String mChannelPresetVideo;
@@ -5452,6 +5497,9 @@ public class MobilePlaybackActivity extends MobileActivity
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_mobile_settings,
                         R.string.orvi_january_extras, this::showJanuaryExtras),
                 com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.karaoke(this),
+                new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_bar_lock, R.string.orvitune_lock_title,
+                        () -> getString(R.string.orvitune_lock_hold), () -> openLockScreen(false))
+                        .onLongPress(() -> com.newtube.mobile.ui.orvitune.OrviTuneLockSettings.open(this)),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_orvitune_video, R.string.orvitune_canvas,
                         () -> com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.canvas(this, video, mOrviTune.canvasIsLoop(),
                                 () -> mOrviTune.reloadCanvas(video))),
@@ -14845,8 +14893,8 @@ public class MobilePlaybackActivity extends MobileActivity
 
             // Comments / live-chat availability. A non-null comments key = comments enabled; a
             // non-null live-chat key = live stream. Reuse the same keys the TV controllers use.
-            mCommentsKey = metadata.getCommentsKey();
-            mLiveChatKey = metadata.getLiveChatKey();
+            mCommentsKey = com.newtube.mobile.Profiles.hidesComments() ? null : metadata.getCommentsKey();
+            mLiveChatKey = com.newtube.mobile.Profiles.hidesLiveChat() ? null : metadata.getLiveChatKey();
             if (mOrviTune != null) mOrviTune.commentsChanged();
             if (mWatchCommentsEntry != null) {
                 setCommentsEntryVisibility(mCommentsKey != null ? View.VISIBLE : View.GONE);

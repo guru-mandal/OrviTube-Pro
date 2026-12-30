@@ -46,6 +46,8 @@ public final class DownloadItem {
     public volatile long clipEndMs;
     /** ORVITUNE: downloaded from OrviTune: listed on its Library's Downloads, not on OrviTube's. */
     public volatile boolean song;
+    /** ORVITUBE(profiles): the profile it was made in, by scope; empty for the main one, which Incognito's go to. */
+    public volatile String profile = com.newtube.mobile.Profiles.isIncognito() ? "" : com.newtube.mobile.Profiles.file("");
     /** The quality a playlist track was requested in; formats are picked when its turn comes (0 = ready). */
     public volatile int wanted;
     /** How many times this item was auto-requeued after a transient refusal. */
@@ -146,6 +148,7 @@ public final class DownloadItem {
     boolean retires(DownloadItem other) {
         if (other == this || !isDone() || !other.isDone() || !other.videoId.equals(videoId)) return false;
         if (again) return other.id.equals(replacesId);
+        if (!other.profile.equals(profile)) return false;
         return other.kind == kind && other.clipStartMs == clipStartMs && other.clipEndMs == clipEndMs;
     }
 
@@ -234,6 +237,7 @@ public final class DownloadItem {
         json.put("durationMs", durationMs);
         json.putOpt("error", error);
         if (song) json.put("song", true);
+        if (!profile.isEmpty()) json.put("profile", profile);
         if (wanted != 0) json.put("wanted", wanted);
         if (retries != 0) json.put("retries", retries);
         if (again) json.put("again", true);
@@ -259,6 +263,7 @@ public final class DownloadItem {
         item.durationMs = json.optLong("durationMs", 0);
         item.error = optString(json, "error");
         item.song = json.optBoolean("song", false);
+        item.profile = json.optString("profile", "");
         item.wanted = json.optInt("wanted", 0);
         item.retries = json.optInt("retries", 0);
         item.again = json.optBoolean("again", false);

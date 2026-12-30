@@ -74,7 +74,13 @@ public final class NavTabs {
     public static int get(Context context, int slot) {
         ensureDefaults(context);
         int id = prefs(context).getInt(KEYS[slot], DEFAULTS[slot]);
-        return id == MediaGroup.TYPE_SHORTS && com.newtube.mobile.ui.common.ShortsFilter.off(context) ? NONE : id;
+        if (id != MediaGroup.TYPE_SHORTS || !com.newtube.mobile.ui.common.ShortsFilter.off(context)) {
+            return id;
+        }
+        // ORVITUBE(profiles): one without Shorts gets Subscriptions there, unless it is on the bar already.
+        return com.newtube.mobile.Profiles.hidesShorts()
+                && prefs(context).getInt(KEYS[1 - slot], DEFAULTS[1 - slot]) != MediaGroup.TYPE_SUBSCRIPTIONS
+                ? MediaGroup.TYPE_SUBSCRIPTIONS : NONE;
     }
 
     public static void set(Context context, int slot, int sectionId) {

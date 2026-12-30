@@ -13,10 +13,19 @@ public final class BackupExclusions {
     private static final String[][] SIGN_IN_FILES = {
             {"global_prefs", "media_service_account_data"}, // YouTube accounts with refresh tokens
             {"global_prefs", "oauth2_account_data"},        // Google Drive backup sign-in
-            {"shared_prefs", "AuthTokenCache.xml"}          // cached access header + refresh token
+            {"shared_prefs", "AuthTokenCache.xml"},         // cached access header + refresh token
+            {"shared_prefs", "discord.xml"}                 // encrypted Discord status token
     };
 
     private BackupExclusions() {
+    }
+
+    /**
+     * ORVITUBE(profiles): what stays out of the zip: sign-ins, and the added profiles' files ("p1~name"). The backup
+     * is the main profile's, and a restore takes any "..._preferences.xml" for its settings (fixFileNames).
+     */
+    public static boolean isLeftOut(File file) {
+        return isSignInFile(file) || file != null && file.getName().matches("p\\d+~.*");
     }
 
     public static boolean isSignInFile(File file) {

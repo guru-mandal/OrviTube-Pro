@@ -149,7 +149,7 @@ public final class DownloadMenu {
     private static List<DownloadItem> deletable(Context context) {
         List<DownloadItem> items = new ArrayList<>();
         for (DownloadItem item : DownloadRegistry.instance(context).items()) {
-            if (!item.song && !item.isActive()) items.add(item);
+            if (!item.song && !item.isActive() && DownloadRegistry.visible(item)) items.add(item);
         }
         return items;
     }

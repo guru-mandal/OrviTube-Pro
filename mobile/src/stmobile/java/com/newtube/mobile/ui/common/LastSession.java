@@ -42,6 +42,11 @@ public final class LastSession {
         boolean tune = p.getBoolean("mode", false);
         return new Snapshot(tune, p.getInt(tune ? "tune" : "tube", -1));
     }
+    /** ORVITUBE(profiles): opened from its icon in a new process, and nothing was restored yet. */
+    public static boolean isColdLauncherStart() {
+        return !armed;
+    }
+
     public static boolean validTab(int tab, int search, int shorts) {
         return tab >= 0 && tab != search && tab != shorts;
     }

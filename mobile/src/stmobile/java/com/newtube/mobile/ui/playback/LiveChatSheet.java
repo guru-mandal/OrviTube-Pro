@@ -294,7 +294,7 @@ public class LiveChatSheet extends BottomSheetDialogFragment {
                     boolean expired = error instanceof WebSessionException
                             && (((WebSessionException) error).getKind() == WebSessionException.Kind.REJECTED
                             || ((WebSessionException) error).getKind() == WebSessionException.Kind.NOT_SIGNED_IN);
-                    if (expired) WebSignInState.clear(requireContext());
+                    if (expired && !com.liskovsoft.youtubeapi.app.ProfileScope.sWebOff) WebSignInState.clear(requireContext());
                     bindComposer();
                     showChatError(getString(expired ? R.string.mobile_web_signin_expired
                             : R.string.mobile_chat_send_failed), expired);

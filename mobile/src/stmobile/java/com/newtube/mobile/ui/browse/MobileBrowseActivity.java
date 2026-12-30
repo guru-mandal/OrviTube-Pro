@@ -473,6 +473,11 @@ public class MobileBrowseActivity extends MobileActivity
         setContentView(R.layout.activity_mobile_browse);
         underBars(findViewById(R.id.mobile_top_glass), PAD, KEEP); // ORVITUBE(edge to edge): the pills sit below the status bar
         underBars(findViewById(R.id.mobile_you_top_fade), GROW, KEEP);
+        boolean asksWho = savedInstanceState == null && com.newtube.mobile.ui.common.LastSession.isColdLauncherStart()
+                && com.newtube.mobile.Profiles.asksAtStart(this);
+        if (asksWho) {
+            com.newtube.mobile.ui.common.LaunchSplash.skip();
+        }
         com.newtube.mobile.ui.common.LaunchSplash.play(this);
         MediaServiceManager.instance().addAccountListener(mAccountListener);
         PhoneSubs.listener = mPhoneSubsListener;
@@ -499,7 +504,10 @@ public class MobileBrowseActivity extends MobileActivity
         com.newtube.mobile.ui.common.LastSession.Snapshot last =
                 com.newtube.mobile.ui.common.LastSession.claim(this);
         flushNavRebuild();
-        if (last != null) {
+        if (asksWho) {
+            com.newtube.mobile.ui.profiles.ProfilePickerActivity.open(this);
+            overridePendingTransition(0, 0);
+        } else if (last != null) {
             mPendingLastRestore = true;
             mBottomNav.post(() -> restoreLastNavigation(last));
         }
@@ -2287,6 +2295,10 @@ public class MobileBrowseActivity extends MobileActivity
     private final Runnable mHideNavHint = this::hideNavHint;
 
     private boolean showNavHint(View tab, int itemId) {
+        if (itemId == YOU_ITEM_ID && com.newtube.mobile.Profiles.isUsed(this)) { // ORVITUBE(profiles): hold You to switch
+            com.newtube.mobile.ui.profiles.ProfilePickerActivity.open(this);
+            return true;
+        }
         View hint = findViewById(R.id.mobile_nav_hint);
         View bar = findViewById(R.id.mobile_nav_glass);
         if (hint == null || bar == null) {

@@ -20,6 +20,12 @@ public final class OrviTuneDiscoverService extends MediaSessionService {
         return session != null ? session.getSessionActivity() : null;
     }
 
+    /** ORVITUBE(profiles): each added profile has its own settings files. */
+    @Override
+    public android.content.SharedPreferences getSharedPreferences(String name, int mode) {
+        return super.getSharedPreferences(com.liskovsoft.smartyoutubetv2.common.misc.ProfileSettings.file(name), mode);
+    }
+
     @Override
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         MediaSession session = sSession;

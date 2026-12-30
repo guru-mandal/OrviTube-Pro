@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orvitune_slowed">Уповільнення + реверберація</string>
+    <string name="orvitune_slowed_speed">Швидкість</string>
+    <string name="orvitune_slowed_reverb">Реверберація</string>
+    <string name="orvitune_slowed_bass">Баси</string>
+    <string name="orvitune_slowed_keep_pitch">Зберігати початкову висоту тону</string>
+    <string name="orvitune_slowed_preset">Уповільнення</string>
+    <string name="orvitune_slowed_nightcore">Nightcore</string>
+</resources>
