@@ -51,7 +51,5 @@
     <string name="mobile_settings_search_kw_equalizer">equalizer eq audio bass treble frequencies bands presets custom sound еквалайзер звук баси високі частоти смуги пресети власні</string>
     <string name="mobile_settings_search_web_signin">chat google login cookies account session send message чат гугл вхід кукі обліковий запис сеанс надіслати повідомлення</string>
     <string name="mobile_settings_search_kw_renderer">textureview surfaceview texture surface render output hdr stutter рендер виведення відео ривки</string>
-    <string name="mobile_settings_search_kw_solid">transparent transparency opaque solid glass blur see through og прозорість прозорий непрозорий скло розмиття</string>
-    <string name="mobile_settings_search_kw_lite">lite light low end slow lag performance fast smooth battery saving легкий повільний продуктивність швидко плавно гальмує акумулятор батарея енергозбереження</string>
     <string name="mobile_settings_search_kw_links">url default app browser share supported whatsapp telegram адреса посилання за замовчуванням браузер поділитися підтримувані</string>
 </resources>

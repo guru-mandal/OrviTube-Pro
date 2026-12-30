@@ -631,7 +631,6 @@
     <string name="hide_shorts_channel">Скриване на Shorts от канал</string>
     <string name="news_row_name">Новини</string>
     <string name="backup_import_confirm">Да се импортира ли това резервно копие?</string>
-    <string name="backup_restore_failed">Резервното копие не можа да се възстанови</string>
     <string name="context_menu_sorting">Подреждане на контекстното меню</string>
     <string name="action_sound_off">Без звук</string>
     <string name="msg_quality_pin_fallback">Проблем с %1$s. За този видеоклип е зададено автоматично качество</string>
@@ -785,18 +784,4 @@
     <item quantity="one">%s секунда</item>
     <item quantity="other">%s секунди</item>
   </plurals>
-    <string name="app_update_new_version">Налична е нова версия (%1$s) на %2$s!</string>
-    <string name="upgrade">Актуализиране</string>
-    <string name="cancel">Отказ</string>
-    <string name="pref_check_updates_title">Проверка за актуализации</string>
-    <string name="pref_min_interval_title">Най-малък интервал между проверките</string>
-    <string name="pref_min_interval_summary">Проверява за актуализации най-често на толкова минути</string>
-    <string name="no_external_storage_error">Актуализацията не може да се инсталира. Няма външно хранилище.</string>
-    <string name="cant_download_msg">Актуализацията не може да се изтегли. Опитайте по-късно.</string>
-    <string name="log_stored_in_path">Дневникът е включен: %s</string>
-    <string name="log_to_file_started">Стартиране на дневник: %s</string>
-    <string name="yes_btn">Да</string>
-    <string name="no_btn">Не</string>
-    <string name="dump_debug_info">Възникна грешка. Моля, изпратете този файл на екипа за поддръжка: %s</string>
-    <string name="section_trending">Набиращи популярност</string>
 </resources>

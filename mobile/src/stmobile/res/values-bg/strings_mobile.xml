@@ -288,17 +288,6 @@
     <string name="mobile_live_chat_entry">Чат на живо</string>
     <string name="mobile_live_chat_title">Чат на живо</string>
     <string name="mobile_live_chat_empty">Изчакват се съобщения&#8230;</string>
-    <string name="mobile_live_chat_filter">Филтър на чата</string>
-    <string name="mobile_live_chat_top">Топ съобщения</string>
-    <string name="mobile_live_chat_top_summary">Показва повечето съобщения без вероятния спам</string>
-    <string name="mobile_live_chat_all">Всички съобщения</string>
-    <string name="mobile_live_chat_all_summary">Показва всяко съобщение, включително вероятния спам</string>
-    <string name="mobile_live_chat_gift">Изпрати подарък</string>
-    <string name="mobile_live_chat_name_copied">Копирано: %1$s</string>
-    <string name="mobile_live_chat_copy_name">Копиране на името</string>
-    <string name="mobile_live_chat_action_failed">Действието не бе изпълнено. Опитайте отново.</string>
-    <string name="mobile_live_chat_latest">Към най-новото съобщение</string>
-    <string name="mobile_live_chat_pin_hide">Скриване на закаченото съобщение</string>
 
     <string name="mobile_sheet_close">Затваряне</string>
 
@@ -517,16 +506,6 @@
     <string name="mobile_settings_gesture_volume_summary">Нагоре и надолу в дясната част на видеоклипа на цял екран</string>
     <string name="mobile_settings_gesture_seek">Плъзгане за превъртане</string>
     <string name="mobile_settings_gesture_seek_summary">Настрани върху видеоклипа</string>
-    <string name="mobile_settings_gesture_hold_speed">Задържане за скорост 2x</string>
-    <string name="mobile_settings_gesture_hold_speed_summary">Задръжте върху видеоклипа, за да се ускори</string>
-    <string name="mobile_settings_gesture_hold_mode">Режим на скоростта при задържане</string>
-    <string name="mobile_settings_gesture_hold_mode_summary">Плъзнете наляво или надясно при задържане, за да промените скоростта. Изкл.: само 2x</string>
-    <string name="mobile_settings_auto_fullscreen">Отваряне на видеоклиповете на цял екран</string>
-    <string name="mobile_settings_auto_fullscreen_summary">Широкият видеоклип се завърта хоризонтално веднага щом започне</string>
-    <string name="mobile_settings_pull_down_action">Жест с дърпане надолу</string>
-    <string name="mobile_settings_pull_down_upright">Цял екран вертикално</string>
-    <string name="mobile_settings_pull_down_fullscreen">Цял екран</string>
-    <string name="mobile_settings_pull_down_fullscreen_summary">Широките видеоклипове се завъртат хоризонтално</string>
     <string name="mobile_settings_double_tap_seek">Двукратно докосване за превъртане</string>
     <!-- Default-locale twins of the values-es overrides below (lint ExtraTranslation). -->
     <string name="subscribed_to_channel">Абонирахте се</string>
@@ -833,14 +812,6 @@
         <item quantity="one">На този телефон се пази %d ден</item>
         <item quantity="other">На този телефон се пазят %d дни</item>
     </plurals>
-    <string name="mobile_about_tv_badge">НОВО</string>
-    <string name="mobile_about_tv_title">OrviTube TV е тук 📺</string>
-    <string name="mobile_about_tv_text">Всичко, което харесвате тук, вече и на големия екран. Стъклена странична лента, Shorts, които сияят в собствени карти, и вход с код. Диванът ви зове.</string>
-    <string name="mobile_about_tv_button">Инсталиране на телевизора ми</string>
-    <string name="mobile_about_tv_repo">⭐ Дайте звезда в GitHub или изтеглете APK файла сами</string>
-    <string name="mobile_about_tv_shot">Началният екран на OrviTube TV на телевизор</string>
-    <string name="mobile_about_desktop_text">OrviTube на компютъра ви, за Windows, Linux и Mac. Още е бета версия, затова ми пишете какво не работи.</string>
-    <string name="mobile_about_desktop_button">Инсталиране на компютъра ми</string>
     <string name="mobile_about_reporters">Докладвали проблеми</string>
     <string name="mobile_about_reporters_summary">Благодарност към всички, които докладваха проблеми</string>
     <string name="mobile_about_reporters_note">Благодаря на всички, които отвориха доклад. Всеки доклад и идея направиха OrviTube по-добро.</string>
@@ -856,10 +827,6 @@
     <string name="mobile_about_contributors_built_on">Създадено върху</string>
     <string name="mobile_about_credit_zh_tw">Превод на традиционен китайски (#14)</string>
     <string name="mobile_about_credit_ru">Превод на руски (#194)</string>
-    <string name="mobile_about_credit_tr">Превод на турски (#569)</string>
-    <string name="mobile_about_credit_zh_cn">Превод на опростен китайски (#594)</string>
-    <string name="mobile_about_credit_lyrics">Текстове, които се пренасят според екрана, корекция на менюто за изтегляне (#584, #560)</string>
-    <string name="mobile_about_credit_history">Възстановяване на последната сесия и корекции за премахването от историята, харесванията в OrviTune, известието за мултимедия и линковете към Shorts (#693, #691, #690, #688, #716)</string>
     <string name="mobile_about_credit_vi">Превод на виетнамски и списък с промените (#315)</string>
     <string name="mobile_about_credit_signin">Корекция на уеб входа за региони, които YouTube отказва (#422)</string>
     <string name="mobile_about_credit_storage">По-малък кеш на телефони с малко място или памет (#434)</string>
@@ -992,9 +959,4 @@
     <string name="mobile_notifications_history_deleted">Премахнато от историята</string>
     <string name="mobile_mini_needs_keep_activities">Миниплейърът изисква „Без съхраняване на дейностите“ да е изключено в „Опции за програмисти“</string>
     <string name="mobile_search_no_voice">На този телефон няма приложение за гласово въвеждане. Инсталирайте Google или друго такова приложение, за да търсите с глас.</string>
-    <string name="mobile_incognito">Инкогнито</string>
-    <string name="mobile_incognito_turn_on">Включване на режим „Инкогнито“</string>
-    <string name="mobile_incognito_turn_off">Изключване на режим „Инкогнито“</string>
-    <string name="mobile_incognito_sub">Гледаното и търсенията не се запазват</string>
-    <string name="mobile_incognito_summary">Това, което гледате, пускате и търсите, не се запазва нито на този телефон, нито в акаунта ви, докато не изключите режима</string>
 </resources>

@@ -302,8 +302,6 @@
     <string name="orvitune_start_over_summary">Пісня, яку ви відтворюєте знову, починається спочатку, а не з місця зупинки</string>
     <string name="orvitune_skip_silence">Пропускати тишу</string>
     <string name="orvitune_skip_silence_summary">Пропускає паузи в піснях</string>
-    <string name="orvitune_play_closed">Грати після закриття застосунку</string>
-    <string name="orvitune_play_closed_summary">Пісня та черга після неї грають далі, коли ви прибираєте OrviTube з недавніх застосунків. Якщо вимкнено, музика зупиняється разом із застосунком</string>
     <string name="orvitune_smooth_switch">Плавна зміна пісень</string>
     <string name="orvitune_lyrics_line">Текст над панеллю пісні</string>
     <string name="orvitune_lyrics_line_summary">Поточний рядок над панеллю пісні. Якщо вимкнено, текст доступний після натискання кнопки тексту пісні</string>
@@ -516,9 +514,6 @@
     <string name="orvitune_downloads_paused">Призупинено завантажень: %1$d</string>
     <string name="orvitune_downloads_resumed">Відновлено завантажень: %1$d</string>
     <string name="orvitune_downloads_cancelled">Скасовано завантажень: %1$d</string>
-    <string name="orvitune_downloads_delete_title">Видалити завантаження (%1$d)?</string>
-    <string name="orvitune_downloads_delete_body">Файли пісень буде видалено з цього телефону. Цю дію не можна скасувати.</string>
-    <string name="orvitune_downloads_deleted">Видалено завантажень: %1$d</string>
     <string name="orvitune_downloads_none_coming">Нічого не завантажується</string>
     <string name="orvitune_discover">OrviTune Reels</string>
     <string name="orvitune_discover_summary">Гортайте пісні, підібрані для вас</string>
@@ -595,14 +590,4 @@
     <string name="orvitune_source_not_addon">За цим посиланням немає музичного доповнення</string>
     <string name="orvitune_source_locked">Це доповнення відповідає лише програмі BitChord, тому його не можна використовувати тут</string>
     <string name="orvitune_source_scripts">Це старий модуль скриптів BitChord. Працюють лише доповнення з посиланням на сервер.</string>
-    <string name="orvitune_artist_none">Для цієї пісні немає сторінки виконавця</string>
-    <string name="orvitune_cache">Кеш</string>
-    <string name="orvitune_caching">Кешування пісень: %1$d</string>
-    <string name="orvitune_cache_done">Пісень кешовано: %1$d із %2$d</string>
-    <string name="orvitune_cache_off">Не можна кешувати пісні, коли ввімкнено відтворення SABR</string>
-    <string name="orvitune_delete_downloads">Видалити завантаження</string>
-    <string name="orvitune_no_downloads">Жодну з цих пісень не завантажено</string>
-    <string name="orvitune_remove_cards_ask">Видалити з медіатеки (%1$d)? Створені вами списки відтворення буде видалено назавжди.</string>
-    <string name="orvitune_swipe_anywhere">Згортати жестом униз у будь-якому місці</string>
-    <string name="orvitune_swipe_anywhere_summary">Жест униз із будь-якої частини плеєра згортає його. Якщо вимкнено, лише жест із верхньої частини</string>
 </resources>

@@ -303,8 +303,6 @@
     <string name="orvitune_start_over_summary">Песен, която пуснете отново, започва отначало, вместо оттам, където сте я спрели</string>
     <string name="orvitune_skip_silence">Пропускане на тишината</string>
     <string name="orvitune_skip_silence_summary">Пропуска тихите части на песните</string>
-    <string name="orvitune_play_closed">Продължаване след затваряне</string>
-    <string name="orvitune_play_closed_summary">Песента и опашката след нея продължават, когато премахнете OrviTube от скорошните приложения. Когато е изключено, музиката спира заедно с приложението</string>
     <string name="orvitune_smooth_switch">Плавна смяна на песните</string>
     <string name="orvitune_lyrics_line">Текст над лентата с песента</string>
     <string name="orvitune_lyrics_line_summary">Редът, който се пее в момента, над лентата с песента. Ако е изключено, текстът е на едно докосване от бутона „Текст“</string>
@@ -513,9 +511,6 @@
     <string name="orvitune_downloads_paused">Изтегляния на пауза: %1$d</string>
     <string name="orvitune_downloads_resumed">Възобновени изтегляния: %1$d</string>
     <string name="orvitune_downloads_cancelled">Отказани изтегляния: %1$d</string>
-    <string name="orvitune_downloads_delete_title">Да се изтрият ли изтеглянията (%1$d)?</string>
-    <string name="orvitune_downloads_delete_body">Файловете с песните се изтриват от този телефон. Това не може да се отмени.</string>
-    <string name="orvitune_downloads_deleted">Изтрити изтегляния: %1$d</string>
     <string name="orvitune_downloads_none_coming">Нищо не се изтегля</string>
     <string name="orvitune_discover">OrviTune Reels</string>
     <string name="orvitune_discover_summary">Прелиствайте песни, избрани за вас</string>
@@ -590,14 +585,4 @@
     <string name="orvitune_source_not_addon">На този линк няма музикална добавка</string>
     <string name="orvitune_source_locked">Тази добавка отговаря само на приложението BitChord, затова не може да се използва тук</string>
     <string name="orvitune_source_scripts">Това е стар скриптов модул на BitChord. Работят само добавки с линк към сървър.</string>
-    <string name="orvitune_artist_none">Няма страница на изпълнителя за тази песен</string>
-    <string name="orvitune_cache">Кеширане</string>
-    <string name="orvitune_caching">Кеширане на песни: %1$d</string>
-    <string name="orvitune_cache_done">Кеширани песни: %1$d от %2$d</string>
-    <string name="orvitune_cache_off">Песните не могат да се кешират, докато е включено възпроизвеждането чрез SABR</string>
-    <string name="orvitune_delete_downloads">Изтриване на изтеглянията</string>
-    <string name="orvitune_no_downloads">Нито една от тези песни не е изтеглена</string>
-    <string name="orvitune_remove_cards_ask">Да се премахнат ли %1$d от библиотеката ви? Плейлистите, които сте създали, се изтриват завинаги.</string>
-    <string name="orvitune_swipe_anywhere">Плъзгане надолу отвсякъде за намаляване</string>
-    <string name="orvitune_swipe_anywhere_summary">Плъзгане надолу от всяка част на плейъра го намалява. Ако е изключено, важи само плъзгане, започнало най-отгоре</string>
 </resources>

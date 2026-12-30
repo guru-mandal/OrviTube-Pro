@@ -57,7 +57,5 @@
 
     <!-- issue #740 -->
     <string name="mobile_settings_search_kw_renderer">textureview surfaceview texture surface render output hdr stutter текстура повърхност рендериране изход насичане</string>
-    <string name="mobile_settings_search_kw_solid">transparent transparency opaque solid glass blur see through og прозрачен прозрачност непрозрачен плътен стъкло размазване</string>
-    <string name="mobile_settings_search_kw_lite">lite light low end slow lag performance fast smooth battery saving олекотен лек слаб бавен забавяне производителност бърз плавен батерия пестене</string>
     <string name="mobile_settings_search_kw_links">url default app browser share supported whatsapp telegram линк връзка по подразбиране приложение браузър споделяне поддържани</string>
 </resources>

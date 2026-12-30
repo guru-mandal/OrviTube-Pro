@@ -259,8 +259,6 @@
     <string name="mobile_settings_brand_font_script">Ръкописен</string>
     <string name="mobile_settings_brand_font_casual">Непринуден</string>
     <string name="mobile_settings_brand_font_caps">Малки главни букви</string>
-    <string name="mobile_settings_shorts_icon">Иконата на Shorts от YouTube</string>
-    <string name="mobile_settings_shorts_icon_summary">Наклонената икона на Shorts от YouTube в раздела Shorts</string>
     <string name="mobile_settings_shorts_nav">Лента за навигация в Shorts</string>
     <string name="mobile_settings_shorts_nav_summary">Лентата за навигация остава под видеоклипа. Когато е изключено, Shorts запълват целия екран и лентата се скрива</string>
     <string name="mobile_settings_top_bar">Винаги показване на горната лента</string>
@@ -446,8 +444,6 @@
     <string name="mobile_settings_chip_style_segment_desc">Темите в Начало и филтрите за търсене са в една стъклена лента. Натиснете избраното и го влачете като леща</string>
     <string name="mobile_settings_chip_style_pills">Чипове</string>
     <string name="mobile_settings_chip_style_pills_desc">Отделен стъклен бутон за всеки чип</string>
-    <string name="mobile_settings_chips_spread">Равномерно разпределени чипове</string>
-    <string name="mobile_settings_chips_spread_summary">Абонаменти, търсене, известия, „Следва“ и разделите на каналите се разпределят по цялата ширина, когато се побират</string>
     <string name="mobile_settings_player_buttons_look">Стил на бутоните на плейъра</string>
     <string name="mobile_settings_player_pills_look">Бутони за скорост, качество и звук</string>
     <string name="mobile_settings_player_pills_text">Текст</string>
@@ -467,8 +463,6 @@
     <string name="mobile_settings_thread_lines_summary">Линии свързват всеки отговор с коментара, на който отговаря, за да виждате кой с кого говори</string>
     <string name="mobile_settings_message_pills">Изскачащи съобщения</string>
     <string name="mobile_settings_message_pills_summary">Краткото съобщение долу, след като харесате, запазите или изтеглите нещо. Ако изключите, се скриват навсякъде</string>
-    <string name="mobile_settings_restore_session">Възстановяване на последната сесия</string>
-    <string name="mobile_settings_restore_session_summary">Отваря OrviTube или OrviTune там, където сте спрели, включително последния раздел, плейлист, търсене или видеоклип на пауза</string>
     <string name="mobile_settings_high_refresh">Режим с висока производителност</string>
     <string name="mobile_settings_high_refresh_summary">Поддържа приложението на %1$d Hz за най-плавно движение. Изразходва повече батерия. Android може да намали честотата, когато телефонът е загрял или пестенето на батерията е включено</string>
     <!-- ORVITUBE(nav lens, issue #46) -->
@@ -478,11 +472,6 @@
     <string name="mobile_settings_nav_style_orvitube">OrviTube</string>
     <string name="mobile_settings_nav_style_glassy">Лъскаво стъкло</string>
     <string name="mobile_settings_nav_style_jelly">Минимално желе</string>
-    <string name="mobile_settings_nav_style_liquid">Течен</string>
-    <string name="mobile_settings_nav_liquid_warning">Тази лента е истинско течно стъкло: изкривява страницата под себе си във всеки кадър. Изразходва повече батерия, може да загрее телефона, а превъртането може да не е толкова плавно. Можете да се върнете към друг стил по всяко време.</string>
-    <string name="mobile_settings_nav_liquid_weak">Този телефон е по-бавен от необходимото за течната лента (6 ГБ памет и процесор 2,6 GHz), затова OrviTube може да насича с нея.</string>
-    <string name="mobile_settings_nav_liquid_old_android">Изкривяващото стъкло изисква Android 13 или по-нова версия. На този телефон течната лента изглежда като „Лъскаво стъкло“.</string>
-    <string name="mobile_settings_nav_liquid_use">Използване на течния стил</string>
     <string name="mobile_settings_nav_size">Размер</string>
     <string name="mobile_settings_nav_spacing">Разстояние от краищата</string>
     <string name="mobile_settings_nav_clear">Прозрачност</string>
@@ -541,8 +530,6 @@
     <string name="mobile_settings_auto_pip_summary">Когато напуснете приложението, докато се възпроизвежда видеоклип, той се смалява в малък прозорец</string>
     <string name="mobile_settings_shorts_edge">От край до край</string>
     <string name="mobile_settings_shorts_edge_summary">Високите Shorts запълват целия екран, включително под лентата на състоянието, като страните се изрязват при нужда</string>
-    <string name="mobile_settings_shorts_count_up">Броящи се числа</string>
-    <string name="mobile_settings_shorts_count_up_summary">Харесванията, коментарите и показванията се броят от нула при всеки Short. Когато е изключено, се появяват с размазване</string>
     <string name="mobile_settings_shorts_pip">Картина в картината</string>
     <string name="mobile_settings_shorts_pip_summary">Когато напуснете приложението, докато се възпроизвежда Short, той се смалява в малък прозорец</string>
     <string name="mobile_settings_shorts_background">Възпроизвеждане на заден план</string>
@@ -823,8 +810,6 @@
     <string name="mobile_settings_bar_hidden">Скрит е. Докоснете, за да го покажете</string>
     <string name="mobile_settings_home_chips">Чипове в Начало</string>
     <string name="mobile_settings_home_chips_summary">Показва чиповете с теми под горната лента в Начало</string>
-    <string name="mobile_settings_subs_strip">Канали в „Абонаменти“</string>
-    <string name="mobile_settings_subs_strip_summary">Показва реда със снимки на каналите най-горе в „Абонаменти“</string>
     <string name="mobile_settings_subs_posts">Публикации от общността в „Абонаменти“</string>
     <string name="mobile_settings_subs_posts_summary">Показва последните публикации на каналите ви между видеоклиповете</string>
     <string name="mobile_settings_haptics">Вибрация при допир</string>
@@ -924,8 +909,6 @@
     <string name="mobile_settings_coffee_elsewhere_emoji">🌍</string>
     <string name="mobile_settings_coffee_elsewhere">Другаде</string>
     <string name="mobile_settings_coffee_elsewhere_summary">Buy Me a Coffee · $</string>
-    <string name="mobile_settings_coffee_russia">Русия</string>
-    <string name="mobile_settings_coffee_russia_summary">За поддръжници в Русия · Boosty</string>
     <string name="mobile_settings_coffee_upi_label">UPI идентификатор</string>
     <string name="mobile_settings_coffee_copy">Копиране</string>
     <string name="mobile_settings_coffee_copied">UPI идентификаторът е копиран</string>
@@ -934,54 +917,6 @@
     <string name="mobile_settings_coffee_footer">Напълно по желание. Една ⭐ в GitHub помага също толкова ❤️</string>
 
     <!-- ORVITUBE(tv install): the phone walks through an ADB install on the TV. -->
-    <string name="mobile_settings_tv_title">Инсталиране на телевизор</string>
-    <string name="mobile_settings_tv_summary">Инсталирайте OrviTube TV на своя Android TV от този телефон</string>
-    <string name="mobile_settings_tv_android">Google TV / Android TV</string>
-    <string name="mobile_settings_tv_fire">Fire TV</string>
-    <string name="mobile_settings_tv_code_title">С код</string>
-    <string name="mobile_settings_tv_code_steps">1. На телевизора инсталирайте Downloader от AFTVnews от Google Play (за Fire TV: от Appstore).\n2. Отворете Downloader, въведете кода по-горе и натиснете Go. Винаги се изтегля най-новата версия на OrviTube TV.\n3. Натиснете „Инсталиране“. Първия път телевизорът иска да разрешите инсталиране от Downloader: включете го, върнете се и натиснете „Инсталиране“ отново.\n4. Отворете OrviTube TV. Влезте с код или пропуснете това.</string>
-    <string name="mobile_settings_tv_phone_title">От този телефон</string>
-    <string name="mobile_settings_tv_code_hint">Докоснете кода, за да го копирате</string>
-    <string name="mobile_settings_tv_code_copied">Копирано! Сега го въведете в Downloader</string>
-    <string name="mobile_settings_tv_code_progress">Отмятайте всяка стъпка: готови са %1$d от %2$d</string>
-    <string name="mobile_settings_tv_code_all_done">Готово! Приятно гледане с OrviTube TV на големия екран 🎉</string>
-    <string name="mobile_settings_tv_step_done">Готово</string>
-    <string name="mobile_settings_tv_step_todo">Още не е готово</string>
-    <string name="mobile_settings_tv_step_one">1</string>
-    <string name="mobile_settings_tv_step_two">2</string>
-    <string name="mobile_settings_tv_step_three">3</string>
-    <string name="mobile_settings_tv_step_four">4</string>
-    <string name="mobile_settings_tv_developer">Включете режима за програмисти</string>
-    <string name="mobile_settings_tv_developer_android">На телевизора: Настройки › Система › Информация (при по-стари телевизори: Настройки › Предпочитания за устройството › Информация). Кликнете 7 пъти върху „Компилация на ОС Android TV“ (или „Компилация“), докато се появи съобщение, че сте програмист.</string>
-    <string name="mobile_settings_tv_developer_fire">На телевизора: Настройки › My Fire TV › Информация. Кликнете 7 пъти върху първия ред, името на вашия Fire TV, докато се появи съобщение, че сте програмист.</string>
-    <string name="mobile_settings_tv_debugging">Включете отстраняването на грешки</string>
-    <string name="mobile_settings_tv_debugging_android">Върнете се в Настройки › Система › Опции за програмисти (при по-стари телевизори: Предпочитания за устройството › Опции за програмисти) и включете „Отстраняване на грешки през USB“. Работи и през Wi-Fi, без кабел. Ако видите и „Отстраняване на грешки през мрежата“ или „ADB през мрежата“, включете и него. „Безжично отстраняване на грешки“ (това с кода за сдвояване) не е същото.</string>
-    <string name="mobile_settings_tv_debugging_fire">Върнете се в Настройки › My Fire TV › Опции за програмисти и включете „Отстраняване на грешки през ADB“.</string>
-    <string name="mobile_settings_tv_find">Намерете телевизора си</string>
-    <string name="mobile_settings_tv_same_wifi">Този телефон и телевизорът трябва да са в една и съща Wi-Fi мрежа.</string>
-    <string name="mobile_settings_tv_search">Търсене в моята Wi-Fi мрежа</string>
-    <string name="mobile_settings_tv_searching">Търси се…</string>
-    <string name="mobile_settings_tv_none_found">Никой телевизор не отговори. Проверете стъпка 2 или въведете IP адреса на телевизора. Android TV: Настройки › Мрежа и интернет › вашата Wi-Fi мрежа. Fire TV: Настройки › My Fire TV › Информация › Мрежа.</string>
-    <string name="mobile_settings_tv_found">Намерено: %1$s. Докоснете адрес по-долу.</string>
-    <string name="mobile_settings_tv_ip">IP адрес на телевизора</string>
-    <string name="mobile_settings_tv_ip_invalid">Въведете IPv4 адреса на телевизора, например %1$s</string>
-    <string name="mobile_settings_tv_install">Инсталиране</string>
-    <string name="mobile_settings_tv_install_button">Инсталиране на OrviTube TV</string>
-    <string name="mobile_settings_tv_connecting">Свързване с %1$s…  Погледнете телевизора и изберете „Разрешаване“ (отметнете „Винаги да се разрешава“).</string>
-    <string name="mobile_settings_tv_finding_release">Търси се най-новата версия на OrviTube TV…</string>
-    <string name="mobile_settings_tv_downloading">Изтегля се OrviTube TV %1$s… %2$s%%</string>
-    <string name="mobile_settings_tv_downloading_unknown">Изтегля се OrviTube TV %1$s…</string>
-    <string name="mobile_settings_tv_installing">Инсталира се на телевизора…</string>
-    <string name="mobile_settings_tv_done">Готово! OrviTube TV е отворено на телевизора ви 🎉</string>
-    <string name="mobile_settings_tv_unreachable">Няма връзка с телевизора. Включено ли е отстраняването на грешки (стъпка 2) и верен ли е IP адресът?</string>
-    <string name="mobile_settings_tv_auth_failed">Телевизорът не разреши достъп на този телефон. Опитайте отново и изберете „Разрешаване“ на телевизора.</string>
-    <string name="mobile_settings_tv_download_failed">OrviTube TV не можа да се изтегли. Проверете интернет връзката си.</string>
-    <string name="mobile_settings_tv_install_failed">Телевизорът отказа инсталирането: %1$s</string>
-    <string name="mobile_settings_tv_unknown_error">Неизвестна грешка</string>
-    <string name="mobile_settings_tv_launch_failed">OrviTube TV е инсталирано. Отворете го от приложенията на телевизора.</string>
-    <string name="mobile_settings_tv_busy">Вече тече инсталиране. Изчакайте малко.</string>
-    <string name="mobile_settings_tv_permission">Разрешете достъп до локалната мрежа, за да намерите телевизора си и да се свържете с него.</string>
-    <string name="mobile_settings_tv_footer">След това можете да изключите отстраняването на грешки на телевизора.</string>
     <string name="mobile_settings_controls_corners">Контроли в ъглите на екрана</string>
     <string name="mobile_settings_controls_corners_summary">В хоризонтално положение бутоните на плейъра са в ъглите на екрана върху черните ленти, а не в краищата на видеоклипа</string>
     <string name="mobile_settings_seek_line">Линия на напредъка под видеоклипа</string>
@@ -1037,14 +972,6 @@
 
     <!-- ORVITUBE(discord): Settings > Discord status -->
     <string name="discord_status">Състояние в Discord</string>
-    <string name="discord_addon">Добавка за Discord</string>
-    <string name="discord_addon_get">Не е изтеглена. Докоснете, за да я вземете (%1$s)</string>
-    <string name="discord_addon_downloading">Изтегля се</string>
-    <string name="discord_addon_ready">Изтеглена. Докоснете за премахване</string>
-    <string name="discord_addon_failed">Добавката за Discord не можа да се изтегли</string>
-    <string name="discord_addon_remove_title">Да се премахне ли добавката за Discord?</string>
-    <string name="discord_addon_remove_message">Това ще ви изведе от Discord и ще изтрие добавката.</string>
-    <string name="discord_addon_remove">Премахване</string>
     <string name="discord_account">Акаунт в Discord</string>
     <string name="discord_signed_out">Не сте влезли</string>
     <string name="discord_signed_out_by">Discord прекрати този вход. Влезте отново</string>
@@ -1123,8 +1050,6 @@
     <string name="mobile_settings_renderer_auto_desc">Най-доброто за всеки видеоклип: SurfaceView за HDR, 4K и висока кадрова честота, TextureView за останалите</string>
     <string name="mobile_settings_renderer_texture_desc">Винаги TextureView. Най-плавно с анимациите и стъклото на плейъра, но HDR видеоклиповете губят HDR облика си</string>
     <string name="mobile_settings_renderer_surface_desc">Винаги SurfaceView. По-леко за телефона и запазва HDR. Shorts и миниплейърът продължават да използват TextureView</string>
-    <string name="mobile_settings_solid">Изключване на прозрачността</string>
-    <string name="mobile_settings_solid_summary">Ленти, бутони, менюта и панели в плътни цветове, без нищо да прозира. Работи с режим OG и без него</string>
 
     <!-- issue #757 -->
     <string name="mobile_settings_links">Отваряне на линкове от YouTube в OrviTube</string>

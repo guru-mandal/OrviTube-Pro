@@ -766,7 +766,6 @@
     <string name="msg_player_no_connection_tap">Немає підключення — торкніться відтворення, щоб повторити</string>
     <string name="unpin_playlist">Видалити зі збережених списків відтворення</string>
     <string name="backup_import_confirm">Імпортувати цю резервну копію?</string>
-    <string name="backup_restore_failed">Не вдалося відновити резервну копію</string>
     <string name="auto_frame_rate_sec">%s сек</string>
     <string name="audio_shift_sec">%s сек</string>
     <string name="ui_hide_timeout_sec">%s сек</string>
