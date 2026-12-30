@@ -47,6 +47,7 @@ public final class SettingsPages {
     public static final String FEEDS_HIDDEN = "feeds_hidden";
     public static final String FEEDS_MENU = "feeds_menu";
     public static final String PLAYER_BUTTONS = "player_buttons";
+    public static final String PLAYER_MENU = "player_menu";
     public static final String PRIVACY = "privacy";
     public static final String PLAYBACK = "playback";
     public static final String PREVIEWS = "previews";
@@ -110,6 +111,8 @@ public final class SettingsPages {
                 return AppPages.videoMenu(context);
             case PLAYER_BUTTONS:
                 return AppPages.playerButtons(context);
+            case PLAYER_MENU:
+                return AppPages.playerMenu(context);
             case PRIVACY:
                 return AppPages.privacy(context);
             case PLAYBACK:

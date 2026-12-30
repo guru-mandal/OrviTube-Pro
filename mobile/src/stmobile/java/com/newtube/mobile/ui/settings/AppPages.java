@@ -838,6 +838,8 @@ public final class AppPages {
                 () -> WatchLook.pinChips(context), on -> WatchLook.setPinChips(context, on)));
         rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_player_buttons),
                 () -> context.getString(R.string.mobile_settings_player_buttons_summary), SettingsPages.PLAYER_BUTTONS));
+        rows.add(SettingsRow.page(context.getString(R.string.mobile_settings_player_menu),
+                () -> context.getString(R.string.mobile_settings_player_menu_summary), SettingsPages.PLAYER_MENU));
 
 
         // ORVITUBE(issue #303): the landscape controls at the screen corners, over the black bars.
@@ -1240,6 +1242,34 @@ public final class AppPages {
         // the order lists (#393) sit in ButtonsPreview, under the picture of their own tab
         rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_player_buttons_note)));
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_player_buttons), rows);
+    }
+
+    /** Player gear menu customizer: pick Main menu, More, or Hidden per row for videos and Shorts. */
+    static SettingsPages.Page playerMenu(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.note(context.getString(R.string.mobile_settings_player_menu_note)));
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_videos)));
+        playerMenuRows(context, rows, false, com.newtube.mobile.ui.playback.WatchLook.VIDEO_MENU);
+        playerMenuRows(context, rows, false, com.newtube.mobile.ui.playback.WatchLook.MORE_MENU);
+        rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_shorts)));
+        playerMenuRows(context, rows, true, com.newtube.mobile.ui.playback.WatchLook.VIDEO_MENU);
+        playerMenuRows(context, rows, true, com.newtube.mobile.ui.playback.WatchLook.SHORTS_MENU);
+        playerMenuRows(context, rows, true, com.newtube.mobile.ui.playback.WatchLook.MORE_MENU);
+        return new SettingsPages.Page(context.getString(R.string.mobile_settings_player_menu), rows);
+    }
+
+    private static void playerMenuRows(Context context, List<SettingsRow> rows, boolean shorts, int[] labels) {
+        for (int label : labels) {
+            rows.add(SettingsRow.<Integer>choice(context.getString(label))
+                    .option(context.getString(R.string.mobile_settings_player_menu_main),
+                            com.newtube.mobile.ui.playback.WatchLook.MENU_MAIN)
+                    .option(context.getString(R.string.mobile_menu_more),
+                            com.newtube.mobile.ui.playback.WatchLook.MENU_MORE)
+                    .option(context.getString(R.string.mobile_settings_player_menu_hidden),
+                            com.newtube.mobile.ui.playback.WatchLook.MENU_HIDDEN)
+                    .bind(() -> com.newtube.mobile.ui.playback.WatchLook.menuPlace(context, shorts, label),
+                            place -> com.newtube.mobile.ui.playback.WatchLook.setMenuPlace(context, shorts, label, place)));
+        }
     }
 
     /** The tab NewTube opens on: the enabled sections, then pinned channels and playlists. */

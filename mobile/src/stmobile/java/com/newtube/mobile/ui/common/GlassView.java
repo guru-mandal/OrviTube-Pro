@@ -190,7 +190,8 @@ public class GlassView extends FrameLayout {
     /** Sits on glass already (glassOnGlass): its tint is drawn as given, see-through. */
     private boolean mOnGlass;
     private float mBlurDp = BLUR_DP;
-    private int mScale = 1;
+    /** The size the backdrop is blurred at, 1/this; 0: {@link #downscale} picks it from the blur. */
+    private int mScale;
     /** The widest it grows (glassMaxWidth), 0: no limit. */
     private final int mMaxWidth;
     /** A top bar on a low-end phone: the near-opaque tint, never the live blur (re-blurring the page each frame). */
@@ -201,6 +202,8 @@ public class GlassView extends FrameLayout {
     private int mFadeBottom;
     private final Paint mFadePaint = new Paint();
     @Nullable private RenderNode mNode;
+    /** Under the lens: the small blurred page it bends (the lens itself works by the pixel). */
+    @Nullable private RenderNode mSoft;
     /** RuntimeShaders (API 33+), kept as Object so older phones never resolve the class. */
     @Nullable private Object mLens;
     @Nullable private Object mHighlight;
@@ -332,6 +335,9 @@ public class GlassView extends FrameLayout {
      */
     /** The colour laid over the frost (its alpha is how strong), e.g. a song cover's accent. */
     public void setTint(int tint) {
+        if (tint != mTint && fadesInNode()) {
+            mEffectW = -1; // the tint is part of the effect
+        }
         mTint = tint;
         invalidate();
     }
@@ -403,6 +409,7 @@ public class GlassView extends FrameLayout {
     public void setFadeBottom(int px) {
         if (px == mFadeBottom) return;
         mFadeBottom = px;
+        mEffectW = -1;
         int h = getHeight();
         if (px > 0 && h > 0) { // already laid out: the gradient now, not at the next size change
             mFadePaint.setShader(new LinearGradient(0, h - px, 0, h, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
@@ -530,7 +537,9 @@ public class GlassView extends FrameLayout {
         } else {
             mTintPaint.setColor((mTint & 0x00FFFFFF) | (FALLBACK_ALPHA << 24));
         }
-        canvas.drawRect(0, 0, getWidth(), getHeight(), mTintPaint);
+        if (!live || !fadesInNode()) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), mTintPaint);
+        }
         if (mLiquid) {
             // ORVITUBE(amoled): only the floating glass is grainy - the flat top bar stays true black.
             canvas.drawRect(0, 0, getWidth(), getHeight(), mNoisePaint);
@@ -557,50 +566,89 @@ public class GlassView extends FrameLayout {
         mRecordedY = mLoc[1] - mSourceLoc[1];
         int w = getWidth();
         int h = getHeight();
-        int s = mLiquid ? 1 : mScale;
-        node.setPosition(0, 0, (w + s - 1) / s, (h + mReachTop + mReachBottom + s - 1) / s);
+        int s = scale();
+        boolean lens = mLiquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+        if (lens && mSoft == null) {
+            mSoft = new RenderNode("OrviTube glass soft");
+        }
+        RenderNode soft = lens ? mSoft : node;
+        int tall = h + mReachTop + mReachBottom;
+        soft.setPosition(0, 0, (w + s - 1) / s, (tall + s - 1) / s);
         if (w != mEffectW || h != mEffectH) {
             mEffectW = w;
             mEffectH = h;
-            node.setRenderEffect(effect(w, h));
+            soft.setRenderEffect(frost(h));
+            if (lens) {
+                node.setRenderEffect(lens(w, h));
+            }
         }
-        Canvas recording = node.beginRecording();
+        Canvas recording = soft.beginRecording();
         recording.scale(1f / s, 1f / s);
         recording.translate(-mRecordedX, -mRecordedY + mReachTop);
-        // The source's own (opaque) background first: its node holds only the children, and text
-        // on a bare background would blur to near-transparent and let the sharp page show through.
         android.graphics.drawable.Drawable ground = mSource.ground();
         if (ground != null) {
             ground.draw(recording);
         }
         recording.drawRenderNode(mSource.node);
-        node.endRecording();
+        soft.endRecording();
         int saved = canvas.save();
         canvas.translate(0, -mReachTop);
-        canvas.scale(s, s);
+        if (lens) {
+            node.setPosition(0, 0, w, tall);
+            recording = node.beginRecording();
+            recording.scale(s, s);
+            recording.drawRenderNode(soft);
+            node.endRecording();
+        } else {
+            canvas.scale(s, s);
+        }
         canvas.drawRenderNode(node);
         canvas.restoreToCount(saved);
     }
 
-    /** Saturate, blur, then (API 33+) refract the blurred backdrop. */
+    private int scale() {
+        return mScale > 0 ? mScale : downscale(mBlurDp * mDensity);
+    }
+
+    /**
+     * Picks the largest downscale factor (up to 16x) that keeps the blurred sigma >= 2 px so
+     * scrolled glass stays smooth with less GPU work.
+     */
+    static int downscale(float blurPx) {
+        float sigma = 0.57735f * blurPx + 0.5f;
+        int scale = 1;
+        while (scale < 16 && sigma / (scale * 2) >= 2f) {
+            scale *= 2;
+        }
+        return scale;
+    }
+
+    /** Saturate, blur, then the tint and fade where the small layer handles them. */
     @RequiresApi(api = Build.VERSION_CODES.S)
-    private RenderEffect effect(int w, int h) {
-        float blur = mBlurDp * mDensity / (mLiquid ? 1 : mScale);
+    private RenderEffect frost(int h) {
+        float scale = scale();
+        float blur = mBlurDp * mDensity / scale;
         ColorMatrix saturate = new ColorMatrix();
         saturate.setSaturation(SATURATION);
         RenderEffect frost = RenderEffect.createBlurEffect(blur, blur,
                 RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(saturate)), Shader.TileMode.CLAMP);
         if (fadesInNode()) {
-            // the fade inside the small layer: a full-size saveLayer for it cost as much as the blur
-            float top = mReachTop / (float) mScale;
-            Shader fade = new LinearGradient(0, top, 0, top + h / (float) mScale,
-                    0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
+            if (mTint >>> 24 != 0) {
+                frost = RenderEffect.createColorFilterEffect(
+                        new android.graphics.BlendModeColorFilter(mTint, android.graphics.BlendMode.SRC_OVER), frost);
+            }
+            float foot = (mReachTop + h) / scale;
+            Shader fade = new LinearGradient(0, foot - (mFadeUp ? h : mFadeBottom) / scale, 0, foot,
+                    mFadeUp ? 0x00000000 : 0xFF000000, mFadeUp ? 0xFF000000 : 0x00000000, Shader.TileMode.CLAMP);
             return RenderEffect.createBlendModeEffect(frost, RenderEffect.createShaderEffect(fade),
                     android.graphics.BlendMode.DST_IN);
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !mLiquid) {
-            return frost;
-        }
+        return frost;
+    }
+
+    /** Refracts the blurred backdrop. */
+    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
+    private RenderEffect lens(int w, int h) {
         if (mLens == null) mLens = new RuntimeShader(REFRACTION_AGSL); // ORVITUNE(fold): compiled once
         RuntimeShader lens = (RuntimeShader) mLens;
         lens.setFloatUniform("size", w, h);
@@ -609,7 +657,7 @@ public class GlassView extends FrameLayout {
         lens.setFloatUniform("refractionAmount", -REFRACTION_AMOUNT_DP * mDensity);
         lens.setFloatUniform("depthEffect", 1f);
         lens.setFloatUniform("chromaticAberration", 1f);
-        return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(lens, "content"), frost);
+        return RenderEffect.createRuntimeShaderEffect(lens, "content");
     }
 
     @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
@@ -660,9 +708,9 @@ public class GlassView extends FrameLayout {
         return radius(getWidth(), getHeight());
     }
 
-    /** A downscaled clear fade-up frost (the Shorts foot): its layer fades itself, no saveLayer. */
+    /** A downscaled frost that fades out: its layer tints and fades itself, no saveLayer. */
     private boolean fadesInNode() {
-        return mScale > 1 && mFadeUp && !mLiquid && mOnGlass && (mTint >>> 24) == 0;
+        return mFadeBottom > 0 && !mLiquid && scale() > 1;
     }
 
     /** What onDraw needs for the live frost, short of the canvas: a tint alone needs no redraw on a move. */
