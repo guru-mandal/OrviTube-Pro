@@ -44,6 +44,12 @@ final class PopupSeek {
      * 3 shows Play/Pause (or Audio) with either Seek or Prev/Next.
      */
     static int[] slots(int maxActions, boolean timeSeek, boolean audioFirst) {
+        if (!timeSeek) {
+            if (maxActions >= 4) {
+                return new int[] {SLOT_AUDIO, SLOT_PREV, SLOT_PLAY_PAUSE, SLOT_NEXT};
+            }
+            return new int[] {SLOT_PREV, audioFirst ? SLOT_AUDIO : SLOT_PLAY_PAUSE, SLOT_NEXT};
+        }
         if (maxActions >= 6) {
             return new int[] {SLOT_AUDIO, SLOT_PREV, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD, SLOT_NEXT};
         }
@@ -53,12 +59,9 @@ final class PopupSeek {
                     : new int[] {SLOT_PREV, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD, SLOT_NEXT};
         }
         if (maxActions == 4) {
-            return new int[] {SLOT_AUDIO, timeSeek ? SLOT_SEEK_BACK : SLOT_PREV,
-                    SLOT_PLAY_PAUSE, timeSeek ? SLOT_SEEK_FORWARD : SLOT_NEXT};
+            return new int[] {SLOT_AUDIO, SLOT_SEEK_BACK, SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD};
         }
-        return new int[] {timeSeek ? SLOT_SEEK_BACK : SLOT_PREV,
-                audioFirst ? SLOT_AUDIO : SLOT_PLAY_PAUSE,
-                timeSeek ? SLOT_SEEK_FORWARD : SLOT_NEXT};
+        return new int[] {SLOT_SEEK_BACK, audioFirst ? SLOT_AUDIO : SLOT_PLAY_PAUSE, SLOT_SEEK_FORWARD};
     }
 
     static int seconds(Context context) {

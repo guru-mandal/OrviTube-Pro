@@ -36,6 +36,12 @@ public class PopupSeekTest {
         assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_SEEK_BACK,
                 PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_SEEK_FORWARD},
                 PopupSeek.slots(4, true, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_PREV, PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(6, false, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_PREV, PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(5, false, false));
+        assertArrayEquals(new int[] {PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_PREV, PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_NEXT},
+                PopupSeek.slots(4, false, false));
         assertArrayEquals(new int[] {PopupSeek.SLOT_PREV, PopupSeek.SLOT_PLAY_PAUSE, PopupSeek.SLOT_NEXT},
                 PopupSeek.slots(3, false, false));
         assertArrayEquals(new int[] {PopupSeek.SLOT_SEEK_BACK, PopupSeek.SLOT_AUDIO, PopupSeek.SLOT_SEEK_FORWARD},
