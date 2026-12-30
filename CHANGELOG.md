@@ -7,6 +7,14 @@ OrviTube release history.<br>
 
 </div>
 
+## 4.2.1
+
+> **Hotfix** · `versionCode 40201`
+
+### Fixes
+- **Stuck 2x Hold Pill:** Fixed the compact `2x ▸▸` pill staying stuck on screen after releasing a press-and-hold without sliding (`endHoldSpeed()` now clears the top pill and resets slide state; `cancelHoldSpeed()` also guards `mSpeedModeHeld`).
+- **Continue Watching Popup:** Now appears **only once per cold app start/restart** when nothing is playing (skipped whenever the mini player, PiP, or background playback is active, and no longer reappears randomly while using the app).
+
 ## 4.2.0
 
 > **Major Update** · `versionCode 40200`
