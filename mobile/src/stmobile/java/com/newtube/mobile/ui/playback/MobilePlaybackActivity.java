@@ -5947,7 +5947,7 @@ public class MobilePlaybackActivity extends MobileActivity
         List<Video> next = ClosedPlayback.next(video);
         long positionMs = service.positionMs();
         androidx.media3.common.PlaybackParameters speed = mPlayer.getPlaybackParameters();
-        boolean incognito = mPresenter != null && mPresenter.isIncognito(video);
+        boolean incognito = com.newtube.mobile.ui.common.IncognitoMode.isOn(this);
         service.setOnExternalPlay(null);
         mPlaybackService = null; // destroyPlayerObjects would take its notification, and its foreground, away
         return () -> {

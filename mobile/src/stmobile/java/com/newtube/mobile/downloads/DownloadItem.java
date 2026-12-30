@@ -25,13 +25,13 @@ public final class DownloadItem {
 
     public final String id;
     public final String videoId;
-    public final String title;
-    @Nullable public final String author;
+    public String title;
+    @Nullable public String author;
     @Nullable public final String thumbUrl;
     /** {@link DownloadOption#KIND_VIDEO} or {@link DownloadOption#KIND_AUDIO}. */
-    public final int kind;
-    @Nullable public final String qualityLabel;
-    @Nullable public final String videoItag;
+    public int kind;
+    @Nullable public String qualityLabel;
+    @Nullable public String videoItag;
     @Nullable public String audioItag;
     /**
      * Which language variant of {@link #audioItag} was picked ({@link DownloadOptions#audioTrackKey}):
