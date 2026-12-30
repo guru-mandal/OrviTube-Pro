@@ -586,11 +586,13 @@ public class Media3PlayerInitializer {
                     // Skip silence tuned for music (2s of near silence); stock 0.1s cuts rests inside songs.
                     .setAudioProcessorChain(new androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorChain(
                             new androidx.media3.common.audio.AudioProcessor[] {
+                            // Enhance sound first so it hears the song as recorded (OrviTune songs only).
+                            com.newtube.mobile.ui.orvitune.OrviTuneEnhance.processor(context, mBassSwap),
                             HeadphoneEq.processor(context),
                             karaoke,
                             eq,
                             // ORVITUNE(issue #262): Spatial sound, after the equalizer, OrviTune songs only
-                            com.newtube.mobile.ui.orvitune.OrviTuneSpatial.processor(context),
+                            com.newtube.mobile.ui.orvitune.OrviTuneSpatial.processor(context, mBassSwap),
                             com.newtube.mobile.ui.orvitune.OrviTuneSlowed.processor(context), // ORVITUNE: Slowed + reverb, songs only
                             mBassSwap.processor(), // ORVITUNE(automix)
                             StableVolume.processor(context)}, // ORVITUBE(issue #663): last, it levels what is heard

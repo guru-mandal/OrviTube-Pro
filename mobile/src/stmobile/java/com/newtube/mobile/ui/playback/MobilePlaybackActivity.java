@@ -2813,7 +2813,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // Double-tap bursts override per-direction (setUserSeekDirection) and restore to this.
         mPlayer.setSeekParameters(MOBILE_SEEK_PARAMETERS);
 
-        mExoPlayerController.setPlayer(mPlayer);
+        mExoPlayerController.setPlayer(mPlayer, mPlayerInitializer.getBassSwap());
         mExoPlayerController.attachPreloader(mPlayerInitializer.getPreloadManagerBuilder(),
                 mPlayerInitializer.getPreloadTrackSelector());
         mPlayerView.setPlayer(mPlayer);
@@ -5458,6 +5458,11 @@ public class MobilePlaybackActivity extends MobileActivity
                                 () -> updateOrviTune(getVideo()), this::showOrviTuneMenu)),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_player_volume_up, R.string.mobile_settings_volume_boost,
                         this::toggleVolumeBoost).switchOn(() -> com.newtube.mobile.player.AudioPreferences.isVolumeBoostEnabled(this)),
+                new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_effects_sparkle, R.string.orvitune_enhance,
+                        () -> {
+                            com.newtube.mobile.ui.orvitune.OrviTuneEnhance.setEnabled(this, !com.newtube.mobile.ui.orvitune.OrviTuneEnhance.isEnabled(this));
+                            if (mOrviTune != null) mOrviTune.update();
+                        }).switchOn(() -> com.newtube.mobile.ui.orvitune.OrviTuneEnhance.isEnabled(this)),
                 new com.newtube.mobile.ui.orvitune.OrviTuneSongMenu.Row(R.drawable.ic_orvitune_ambient, R.string.orvitune_ambient,
                         () -> {
                             com.newtube.mobile.ui.orvitune.OrviTune.setAmbient(this, !com.newtube.mobile.ui.orvitune.OrviTune.ambient(this));
@@ -8196,6 +8201,9 @@ public class MobilePlaybackActivity extends MobileActivity
             setInlineAspect(tracksAspect(tracks));
             mHdrTrack = isSurfaceViewTrack(tracks);
             updateHdrOutput();
+            if (!Media3TrackAdapter.alwaysCaptionLanguage().isEmpty()) {
+                setButtonState(R.id.lb_control_closed_captioning, areCaptionsOn() ? BUTTON_ON : BUTTON_OFF);
+            }
             updateAudioTrackPill(); // a dubbed video's tracks are known now
             updateVoicePill(); // a new video: live or not
             if (mExoPlayerController != null) applyChannelQuality();
@@ -8579,6 +8587,13 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     };
 
+    /**
+     * 4K at any frame rate goes to the SurfaceView so frames do not lag behind audio.
+     */
+    static boolean is4k(int width, int height) {
+        return width > 0 && height > 0 && (long) width * height > 5_000_000;
+    }
+
     private boolean isSurfaceViewTrack(androidx.media3.common.Tracks tracks) {
         mHighFpsOnTexture = false;
         mHdrVideo = false;
@@ -8600,7 +8615,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 if (renderer != com.newtube.mobile.player.VideoRenderer.AUTO) {
                     return renderer == com.newtube.mobile.player.VideoRenderer.SURFACE;
                 }
-                if (mHdrVideo) {
+                if (mHdrVideo || is4k(format.width, format.height)) {
                     return true;
                 }
                 if (format.frameRate > 30.5f) {

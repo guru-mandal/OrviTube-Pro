@@ -728,7 +728,7 @@ public final class OrviTune {
             String best = null;
             double most = -1;
             int seen = 0;
-            for (MusicApi.Shelf shelf : MusicApi.search(activity, item.title + (artist != null ? " " + artist : ""),
+            for (MusicApi.Shelf shelf : MusicApi.lookup(activity, item.title + (artist != null ? " " + artist : ""),
                     MusicApi.FILTERS[2])) {
                 for (MusicApi.Item found : shelf.items) {
                     if (found.videoId == null || seen++ >= 6) continue;

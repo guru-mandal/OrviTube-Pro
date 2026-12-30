@@ -335,10 +335,19 @@ final class MusicApi {
     }
 
     static List<Shelf> search(Context context, String query, @Nullable String filter) throws Exception {
+        return search(context, query, filter, false);
+    }
+
+    /** Search for internal app lookups without polluting the signed-in account's search history. */
+    static List<Shelf> lookup(Context context, String query, @Nullable String filter) throws Exception {
+        return search(context, query, filter, true);
+    }
+
+    private static List<Shelf> search(Context context, String query, @Nullable String filter, boolean anonymous) throws Exception {
         List<Shelf> shelves = new ArrayList<>();
         JSONObject body = new JSONObject().put("query", query);
         if (filter != null) body.put("params", filter);
-        walk(post(context, "search", body).opt("contents"), shelves);
+        walk(post(context, "search", body, anonymous).opt("contents"), shelves);
         if (filter == null) songFirst(shelves);
         return shelves;
     }
@@ -625,6 +634,10 @@ final class MusicApi {
     }
 
     private static JSONObject post(Context context, String endpoint, JSONObject body) throws Exception {
+        return post(context, endpoint, body, false);
+    }
+
+    private static JSONObject post(Context context, String endpoint, JSONObject body, boolean noAccount) throws Exception {
         SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", Locale.US);
         day.setTimeZone(TimeZone.getTimeZone("UTC"));
         String version = "1." + day.format(new Date()) + ".01.00"; // as music.youtube.com sends today
@@ -650,7 +663,9 @@ final class MusicApi {
         // (forgotten; the answer brings a new one), then the country.
         while (true) {
             try {
-                return keepVisitor(context, visitor, signed(context, request(endpoint, body, version, visitor)));
+                return keepVisitor(context, visitor, noAccount
+                        ? execute(request(endpoint, body, version, visitor).build(), null, null)
+                        : signed(context, request(endpoint, body, version, visitor)));
             } catch (HttpError e) {
                 if (e.code != 400) throw e;
                 if (visitor != null) {

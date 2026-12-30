@@ -96,6 +96,8 @@ final class Lyrics {
     static final String[] PROVIDERS = {"Lastwave", "lrc.red", "BiniLyrics", "BetterLyrics", "BetterLyrics Portato",
             "LyricsPlus", "Unison", "YouTube Music", "KuGou", "LRCLIB", "PaxSenix", "Genius"};
     private static final int BINI = 2;
+    /** The song file's own lyrics, in {@link Song#shown}. */
+    static final int OWN = -1;
     private static final int LRCLIB_AT = 9;
     /** How long better ranked sources still get once an answer that will do is in. */
     private static final long GRACE_MS = 1500;
@@ -566,6 +568,14 @@ final class Lyrics {
         final Lyrics[] answers = new Lyrics[PROVIDERS.length];
         /** The source whose lyrics are shown. */
         int shown;
+        /** The lyrics that came with the song's file on the phone ({@link #OWN}), null when none. */
+        @Nullable
+        Lyrics own;
+
+        /** What the chooser calls {@code provider}. */
+        String name(int provider) {
+            return provider == OWN ? own.source : PROVIDERS[provider];
+        }
 
         /** The sources were asked about the video's own length (no recording identified). */
         final boolean videoLength;
@@ -578,12 +588,13 @@ final class Lyrics {
         }
 
         boolean asked(int provider) {
-            return answers[provider] != null;
+            return provider == OWN || answers[provider] != null;
         }
 
         /** {@code provider}'s lyrics, their timing kept only when it is this video's; null when none. */
         @Nullable
         Lyrics lyrics(int provider) {
+            if (provider == OWN) return own;
             Lyrics answer = answers[provider];
             return answer == null || answer == MISS ? null : timed(answer) ? answer : answer.untimed();
         }
