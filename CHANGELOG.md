@@ -33,6 +33,7 @@ OrviTube release history.<br>
 
 ### Fixes
 - **Featured Card Layout:** Fixed circular channel avatar clipping, meta text vertical alignment, and play button / duration badge spacing.
+- **You Tab Top Bar:** Hidden the floating top bar (`OrviTube · Search · Cast · Bell · Incognito`) on the **You** tab so the account header sits cleanly below the status bar.
 - **UI & Overlay Fixes:** Fixed mini player clearance over keyboard, search bar overlap, Play all / Save overlap, Download all loading state, greeting page insets, and OrviTune paused-state display.
 - **Audit Fixes:** Fixed Discord presence clearing on player release, guarded `OrviTunePlayerSkin.stale()` while Lock Screen is open, eliminated 1-frame Home flash behind cold-start profile picker, removed duplicate `ACCESS_LOCAL_NETWORK` permission, cleared upstream Discord App IDs, and aligned `ProfilesTest` with `com.orvitube.guru_preferences`.
 

@@ -679,7 +679,10 @@ public class MobileBrowseActivity extends MobileActivity
     /** ORVITUBE(feed-strip): the top pills' row, plus Home's floating chip row when it shows. */
     private void refreshTopPadding() {
         View topGlass = findViewById(R.id.mobile_top_glass);
-        int bar = topGlass != null ? topGlass.getHeight() : 0;
+        if (topGlass != null && topGlass.getVisibility() == View.VISIBLE && topGlass.getHeight() > 0) {
+            mLastTopBarHeight = topGlass.getHeight();
+        }
+        int bar = topGlass != null && topGlass.getVisibility() == View.VISIBLE ? topGlass.getHeight() : mLastTopBarHeight;
         if (mChipBar != null && mChipBar.isActive()) {
             // hidden chips keep their room: the feed never jumps. Less the headroom over the top row.
             if (mChipBar == mChipBarTrack) {
@@ -690,6 +693,8 @@ public class MobileBrowseActivity extends MobileActivity
         }
         padUnderTopBar(bar);
     }
+
+    private int mLastTopBarHeight;
 
     /** A new page: the nav pill back if a scroll had slid it away. */
     private void showNav() {
@@ -726,9 +731,16 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void padUnderTopBar(int barPx) {
-        // The You rows, not their scroll view: its RGB glow runs up under the pills (ORVITUBE(rgb glow)).
-        for (View page : new View[] {mContentGrid, findViewById(R.id.mobile_you_content), mFeedSkeleton,
-                mErrorContainer}) {
+        // The You rows, not their scroll view: its RGB glow runs up under the status bar.
+        // When the top pills are hidden on You, pad only by the status bar inset.
+        View topGlass = findViewById(R.id.mobile_top_glass);
+        int youTop = topGlass != null ? topGlass.getPaddingTop() : barPx;
+        View youContent = findViewById(R.id.mobile_you_content);
+        if (youContent != null) {
+            youContent.setPadding(youContent.getPaddingLeft(), youTop,
+                    youContent.getPaddingRight(), youContent.getPaddingBottom());
+        }
+        for (View page : new View[] {mContentGrid, mFeedSkeleton, mErrorContainer}) {
             if (page != null) {
                 page.setPadding(page.getPaddingLeft(), barPx, page.getPaddingRight(), page.getPaddingBottom());
             }
@@ -3059,7 +3071,15 @@ public class MobileBrowseActivity extends MobileActivity
 
         boolean subScreen = mSectionFromYou && !mYouShowing
                 && mBottomNav.getMenu().findItem(toMenuItemId(mCurrentSectionId)) == null;
+        View topGlass = findViewById(R.id.mobile_top_glass);
+        if (topGlass != null) {
+            topGlass.setVisibility(mYouShowing ? View.GONE : View.VISIBLE);
+        }
+        if (mTopHider != null && !mYouShowing) {
+            mTopHider.show();
+        }
         mTopBar.show(subScreen, mYouShowing ? getString(R.string.mobile_nav_you) : getCurrentSectionTitle());
+        refreshTopPadding();
         updateChipRow();
         syncOrviTuneHint();
         syncHomeEffect();
