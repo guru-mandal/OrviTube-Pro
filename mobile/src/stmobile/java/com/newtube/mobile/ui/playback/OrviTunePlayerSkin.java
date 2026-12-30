@@ -1390,10 +1390,10 @@ public final class OrviTunePlayerSkin {
             if (!activeRouteKnown) {
                 // A connected device is not always the one playing media.
                 // BLE Audio (26/27) may not set legacy isBluetoothA2dpOn().
-                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && !mAudio.isBluetoothA2dpOn()) continue;
+                if (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && !audio.isBluetoothA2dpOn()) continue;
                 if ((type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
                         || type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET)
-                        && !mAudio.isWiredHeadsetOn()) continue;
+                        && !audio.isWiredHeadsetOn()) continue;
             }
             for (android.media.AudioDeviceInfo device : routed) {
                 if (device.getType() == type) return device;

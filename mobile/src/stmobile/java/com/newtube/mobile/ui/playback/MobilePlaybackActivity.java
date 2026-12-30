@@ -12399,7 +12399,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mDualCaptions = new DualCaptions(this, mPlayer);
         mDualCaptions.setTracks(mCaptionInfo != null ? mCaptionInfo.getSubtitles() : null);
         mPlayer.addListener(mDualCaptions);
-        mSubtitleManager.setSecondLine(mDualCaptions::currentText);
+        mSubtitleManager.setSecondLine(mDualCaptions::currentText, mDualCaptions::replaces, mDualCaptions::keepsOriginal);
         mPlayer.addListener(mSubtitleManager);
     }
 

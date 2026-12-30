@@ -353,6 +353,41 @@ final class Lyrics {
         return low - 1;
     }
 
+    /** {@code result} gets the song's lyrics (file's own first when local), on the main thread. */
+    static void fetch(@NonNull android.content.Context context, @NonNull String videoId,
+                      String fallbackTitle, String fallbackArtist, @NonNull Consumer<Song> result) {
+        if (LocalLyrics.is(videoId)) {
+            Handler main = new Handler(Looper.getMainLooper());
+            android.content.Context app = context.getApplicationContext();
+            POOL.execute(() -> {
+                Lyrics own = LocalLyrics.read(app, videoId, fallbackTitle, fallbackArtist);
+                int seconds = LocalLyrics.seconds(app, videoId);
+                if (own != null && own.times != null) {
+                    Song local = new Song(new LyricsSources.Query(cleanTitle(fallbackTitle, fallbackArtist),
+                            fallbackArtist, seconds, null), false, seconds > 0, null);
+                    local.own = own;
+                    local.shown = OWN;
+                    main.post(() -> result.accept(local));
+                    return;
+                }
+                main.post(() -> fetch(videoId, fallbackTitle, fallbackArtist, seconds, song -> {
+                    if (own != null) {
+                        Lyrics online = song != null ? song.lyrics(song.shown) : null;
+                        if (song == null) {
+                            song = new Song(new LyricsSources.Query(cleanTitle(fallbackTitle, fallbackArtist),
+                                    fallbackArtist, seconds, null), false, seconds > 0, null);
+                        }
+                        song.own = own;
+                        if (online == null || online.times == null) song.shown = OWN;
+                    }
+                    result.accept(song);
+                }));
+            });
+            return;
+        }
+        fetch(videoId, fallbackTitle, fallbackArtist, 0, result);
+    }
+
     /** {@code result} gets the song, its lyrics found, on the main thread, or null when no source has them. */
     static void fetch(@NonNull String videoId, String fallbackTitle, String fallbackArtist,
                       @NonNull Consumer<Song> result) {
