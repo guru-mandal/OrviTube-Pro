@@ -3300,7 +3300,7 @@ public class MobileBrowseActivity extends MobileActivity
         Map<String, BrowseSection> personal = new HashMap<>();
         List<BrowseSection> pinned = new ArrayList<>();
         List<BrowseSection> savedPlaylists = new ArrayList<>();
-        List<BrowseSection> explore = new ArrayList<>();
+        Map<Integer, BrowseSection> exploreById = new HashMap<>();
 
         for (BrowseSection section : mSections) {
             if (!section.isEnabled()
@@ -3309,7 +3309,9 @@ public class MobileBrowseActivity extends MobileActivity
                     || section.getId() == MediaGroup.TYPE_SHORTS
                     || section.getId() == MediaGroup.TYPE_HOME
                     || section.getId() == MediaGroup.TYPE_HISTORY // ORVITUBE(you page): its own row up top
-                    || section.getId() == MediaGroup.TYPE_CHANNEL_UPLOADS) { // ORVITUBE: Subscriptions' channels again
+                    || section.getId() == MediaGroup.TYPE_CHANNEL_UPLOADS // ORVITUBE: Subscriptions' channels again
+                    || section.getId() == MediaGroup.TYPE_BLOCKED_CHANNELS
+                    || section.getId() == MediaGroup.TYPE_KIDS_HOME) {
                 continue;
             }
             // NEWTUBE(menu): channels/playlists pinned from a card menu ("Pin to You") carry the
@@ -3323,21 +3325,35 @@ public class MobileBrowseActivity extends MobileActivity
             if (libraryOrder.contains(key)) {
                 personal.put(key, section);
             } else {
-                explore.add(section);
+                exploreById.put(section.getId(), section);
             }
         }
 
-        // ORVITUBE(you order): sections and account playlists follow the same saved Library order.
+        // ORVITUBE(you order): sections and account playlists follow the same saved Library order (4x2 = 8 tiles).
         List<View> library = new ArrayList<>();
+        boolean hasNotifications = false;
+        String notificationsKey = String.valueOf(MediaGroup.TYPE_NOTIFICATIONS);
         for (String key : libraryOrder) {
+            if (library.size() >= 8) {
+                break;
+            }
             if ("WL".equals(key) || "LL".equals(key)) {
                 if (NavTabs.showLibraryPlaylist(this, key)) {
                     library.add(youLibraryPlaylistRow(key));
                 }
+            } else if (notificationsKey.equals(key)) {
+                library.add(youNotificationsRow());
+                hasNotifications = true;
             } else if (personal.containsKey(key)) {
                 library.add(youSectionRow(personal.get(key), true));
             }
         }
+        if (!hasNotifications && library.size() < 8) {
+            library.add(youNotificationsRow());
+        }
+
+        // ORVITUBE(you-explore): exact 3x2 = 6 Explore tiles (Trending, Music, Gaming, News, Sports, Live).
+        List<BrowseSection> explore = buildFixedExploreSections(exploreById);
         // ORVITUBE(issue #242): saved playlists and pinned channels right under History, on a glass
         // card like Library's; two tiles a line so a playlist's name has room.
         if (!savedPlaylists.isEmpty()) {
@@ -3537,6 +3553,57 @@ public class MobileBrowseActivity extends MobileActivity
         lp.setMargins(margin, margin, margin, margin);
         row.setLayoutParams(lp);
         return row;
+    }
+
+    /** ORVITUBE(you page): always include Notifications as the 8th tile in Library (4x2). */
+    private View youNotificationsRow() {
+        String title = getString(R.string.header_notifications);
+        View row = addYouRow(R.layout.item_mobile_you_tile, R.drawable.ic_menu_bell, title,
+                () -> com.newtube.mobile.ui.notifications.MobileNotificationsActivity.open(this));
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(74 * density), 1f);
+        int margin = Math.round(5 * density);
+        lp.setMargins(margin, margin, margin, margin);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    /** ORVITUBE(you-explore): keep Explore to the exact 6 tiles (Trending, Music, Gaming, News, Sports, Live). */
+    private List<BrowseSection> buildFixedExploreSections(Map<Integer, BrowseSection> byId) {
+        int[] ids = {
+                MediaGroup.TYPE_TRENDING,
+                MediaGroup.TYPE_MUSIC,
+                MediaGroup.TYPE_GAMING,
+                MediaGroup.TYPE_NEWS,
+                MediaGroup.TYPE_SPORTS,
+                MediaGroup.TYPE_LIVE
+        };
+        int[] titles = {
+                R.string.header_trending,
+                R.string.header_music,
+                R.string.header_gaming,
+                R.string.header_news,
+                R.string.header_sports,
+                R.string.header_live
+        };
+        int[] icons = {
+                R.drawable.icon_trending,
+                R.drawable.icon_music,
+                R.drawable.icon_gaming,
+                R.drawable.icon_news,
+                R.drawable.icon_sports,
+                R.drawable.icon_live
+        };
+        List<BrowseSection> out = new ArrayList<>(6);
+        for (int i = 0; i < ids.length; i++) {
+            BrowseSection existing = byId.get(ids[i]);
+            if (existing != null) {
+                out.add(existing);
+            } else {
+                out.add(new BrowseSection(ids[i], getString(titles[i]), BrowseSection.TYPE_ROW, icons[i]));
+            }
+        }
+        return out;
     }
 
     private void openFromYou(int sectionId) {
