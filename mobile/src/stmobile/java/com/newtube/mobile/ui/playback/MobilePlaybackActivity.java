@@ -671,6 +671,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean mControlsVisible;
     private boolean mScrubbing;
     private boolean mIsEnded;
+    private long mLastPausedAtMs;
     @Nullable private String mAltFallbackAttemptedId;
     private boolean mIsInPip;
     /** True between onStop and onStart; distinguishes PiP-dismiss orderings (see onPictureInPictureModeChanged). */
@@ -2203,6 +2204,10 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mQueueHeader.setOnClickListener(v -> toggleQueueExpanded());
+        mQueueHeader.setOnLongClickListener(v -> {
+            LocalPlaylistTools.showSheet(this, mQueueVideos);
+            return true;
+        });
         mQueueShuffle.setOnClickListener(v -> {
             Video video = getVideo();
             if (PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE) {
@@ -2235,7 +2240,13 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mWatchSubscribe.setOnClickListener(v -> onSubscribeTapped());
-        mWatchShare.setOnClickListener(v -> shareCurrentVideo(false));
+        mWatchShare.setOnClickListener(v -> {
+            Video video = getVideo();
+            if (video != null && !TextUtils.isEmpty(video.videoId)) {
+                long sec = mPlayer != null && !video.isLive ? mPlayer.getCurrentPosition() / 1000L : 0L;
+                ShareVideoSheet.show(this, video.videoId, video.title, sec, video.isLive, null);
+            }
+        });
         mWatchShare.setOnLongClickListener(v -> shareCurrentVideo(true)); // from this second (#68)
         findViewById(R.id.mobile_watch_ask).setOnClickListener(v -> showAskSheet()); // ORVITUBE(ask)
         // Save opens the same add/remove-from-playlist sheet as gear -> More -> Save to playlist.
@@ -7263,6 +7274,18 @@ public class MobilePlaybackActivity extends MobileActivity
                 isAutoplayOn(), this::toggleAutoplay);
         addGearRow(content, sheet, R.drawable.ic_player_sleep_timer, R.string.mobile_player_sleep_timer,
                 sleepTimerLabel(), true, this::showSleepTimerSheet);
+        if (!orviTuneSong() && mPlayerView != null) {
+            addMenuRow(content, sheet, R.drawable.ic_lock_camera, R.string.mobile_frame_save,
+                    null, false, () -> {
+                        Video v = getVideo();
+                        long pos = mPlayer != null ? mPlayer.getCurrentPosition() : 0L;
+                        FrameCapture.capture(this, mPlayerView.getContentFrame(), v != null ? v.videoId : null, pos);
+                    });
+        }
+        if (!mQueueVideos.isEmpty()) {
+            addMenuRow(content, sheet, R.drawable.ic_watch_mono_save, R.string.mobile_playlist_tools_title,
+                    null, false, () -> LocalPlaylistTools.showSheet(this, mQueueVideos));
+        }
         if (Helpers.isPictureInPictureSupported(this) && !noShortsPip()) {
             addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,
                     null, false, this::enterPipFromMenu);
@@ -8266,6 +8289,27 @@ public class MobilePlaybackActivity extends MobileActivity
 
         @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            // ORVITUBE(rewind-on-resume): track pause elapsed time and rewind slightly after long pauses.
+            Video activeVideo = getVideo();
+            boolean canRewind = mPlayer != null && activeVideo != null && !activeVideo.isLive && !orviTuneSong()
+                    && (mCastSessionManager == null || !mCastSessionManager.isConnected());
+            if (!playWhenReady) {
+                if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && canRewind) {
+                    mLastPausedAtMs = android.os.SystemClock.elapsedRealtime();
+                } else {
+                    mLastPausedAtMs = 0L;
+                }
+            } else if (mLastPausedAtMs > 0L) {
+                long pausedFor = android.os.SystemClock.elapsedRealtime() - mLastPausedAtMs;
+                mLastPausedAtMs = 0L;
+                if (canRewind && RewindOnResume.isEnabled(MobilePlaybackActivity.this)) {
+                    long currentPos = mPlayer.getCurrentPosition();
+                    long target = RewindOnResume.targetPositionMs(currentPos, pausedFor);
+                    if (target < currentPos) {
+                        mPlayer.seekTo(target);
+                    }
+                }
+            }
             // The old 2-arg onPlayerStateChanged callback split in two in media3; both re-enter
             // the same state handler so the icon/PiP/screen-on logic sees every combination.
             if (mPlayer != null) {

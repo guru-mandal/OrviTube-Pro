@@ -2128,6 +2128,15 @@ public class Media3PlayerController implements Player.Listener {
         } else if (isPausePressed) {
             mEventListener.onPause();
         } else if (isPlaybackEnded) {
+            Video active = getVideo();
+            if (com.newtube.mobile.ui.settings.PlayerPages.sShortsPlayOnce
+                    && active != null && active.isShorts) {
+                if (mPlayer != null) {
+                    mPlayer.pause();
+                }
+                mIsEnded = true;
+                return;
+            }
             mEventListener.onPlayEnd();
             mIsEnded = true;
         } else if (isBuffering) {
