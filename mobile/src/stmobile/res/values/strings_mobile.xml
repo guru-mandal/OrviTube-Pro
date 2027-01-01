@@ -1075,4 +1075,9 @@
     <string name="mobile_incognito_turn_off_title">Turn off Incognito?</string>
     <string name="mobile_incognito_turn_off_msg">History tracking and your normal profile will be restored.</string>
     <string name="mobile_incognito_turn_off_action">Turn off</string>
+    <string name="mobile_settings_quality_badge_style">Quality badge style</string>
+    <string name="mobile_settings_quality_badge_resolution">1080p (Resolution)</string>
+    <string name="mobile_settings_quality_badge_resolution_desc">144p, 360p, 720p, 1080p, 1440p, 2160p</string>
+    <string name="mobile_settings_quality_badge_short">FHD (Short badge)</string>
+    <string name="mobile_settings_quality_badge_short_desc">SD, HD, FHD, QHD, 4K, 8K</string>
 </resources>

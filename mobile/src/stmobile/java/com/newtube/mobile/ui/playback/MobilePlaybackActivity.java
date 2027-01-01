@@ -2240,13 +2240,7 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mWatchSubscribe.setOnClickListener(v -> onSubscribeTapped());
-        mWatchShare.setOnClickListener(v -> {
-            Video video = getVideo();
-            if (video != null && !TextUtils.isEmpty(video.videoId)) {
-                long sec = mPlayer != null && !video.isLive ? mPlayer.getCurrentPosition() / 1000L : 0L;
-                ShareVideoSheet.show(this, video.videoId, video.title, sec, video.isLive, null);
-            }
-        });
+        mWatchShare.setOnClickListener(v -> openShareSheet());
         mWatchShare.setOnLongClickListener(v -> shareCurrentVideo(true)); // from this second (#68)
         findViewById(R.id.mobile_watch_ask).setOnClickListener(v -> showAskSheet()); // ORVITUBE(ask)
         // Save opens the same add/remove-from-playlist sheet as gear -> More -> Save to playlist.
@@ -2275,7 +2269,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mPlayerDownload.setOnClickListener(v -> onDownloadTapped());
         mPlayerDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         View playerShare = findViewById(R.id.mobile_player_share);
-        playerShare.setOnClickListener(v -> shareCurrentVideo(false));
+        playerShare.setOnClickListener(v -> openShareSheet());
         playerShare.setOnLongClickListener(v -> shareCurrentVideo(true));
         findViewById(R.id.mobile_player_ask).setOnClickListener(v -> showAskSheet()); // ORVITUBE(ask)
         mPlayerComments.setOnClickListener(v -> {
@@ -7282,7 +7276,7 @@ public class MobilePlaybackActivity extends MobileActivity
                         FrameCapture.capture(this, mPlayerView.getContentFrame(), v != null ? v.videoId : null, pos);
                     });
         }
-        if (!mQueueVideos.isEmpty()) {
+        if (!mQueueVideos.isEmpty() || LocalPlaylistTools.loadAll(this).size() >= 2) {
             addMenuRow(content, sheet, R.drawable.ic_watch_mono_save, R.string.mobile_playlist_tools_title,
                     null, false, () -> LocalPlaylistTools.showSheet(this, mQueueVideos));
         }
@@ -7541,12 +7535,13 @@ public class MobilePlaybackActivity extends MobileActivity
         FormatItem chosen = chosenVideoFormat();
 
         if (!isAutoFormat(chosen) && chosen.getHeight() > 0) {
-            return qualityLabel(chosen);
+            return com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(chosen));
         }
 
         FormatItem playing = mExoPlayerController != null ? mExoPlayerController.getPlayingVideoFormat() : null;
         return playing != null && playing.getHeight() > 0
-                ? getString(R.string.mobile_quality_auto_current, qualityLabel(playing))
+                ? getString(R.string.mobile_quality_auto_current,
+                        com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(playing)))
                 : getString(R.string.mobile_quality_auto_short);
     }
 
@@ -7562,7 +7557,8 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mQualityPill.getVisibility() == View.VISIBLE) {
             FormatItem playing = mExoPlayerController != null ? mExoPlayerController.getPlayingVideoFormat() : null;
             setTextIfChanged(mQualityPill, playing != null && playing.getHeight() > 0
-                    ? qualityLabel(playing) : getString(R.string.mobile_quality_auto_short));
+                    ? com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(playing))
+                    : getString(R.string.mobile_quality_auto_short));
         }
     }
 
@@ -13471,7 +13467,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private void addRungRow(LinearLayout list, android.app.Dialog dialog, String openedForId,
             java.util.Map.Entry<String, FormatItem> rung, String selectedRung, boolean beyondDecoder) {
         FormatItem item = rung.getValue();
-        addQualityRow(list, withFormatInfo(rung.getKey(), item), rung.getKey().equals(selectedRung), () -> {
+        addQualityRow(list, withFormatInfo(com.newtube.mobile.player.QualityBadgeStyle.format(rung.getKey()), item),
+                rung.getKey().equals(selectedRung), () -> {
             dialog.dismiss();
             Video now = getVideo();
             if (!TextUtils.equals(openedForId, now != null ? now.videoId : null)) {
@@ -15785,6 +15782,14 @@ public class MobilePlaybackActivity extends MobileActivity
      * ORVITUBE(share-at-time, issue #68): a tap shares the plain link, a long press shares it from
      * the second playing now ({@code ?t=}); a live stream or the very start shares plain.
      */
+    private void openShareSheet() {
+        Video video = getVideo();
+        if (video != null && !TextUtils.isEmpty(video.videoId)) {
+            long sec = mPlayer != null && !video.isLive ? mPlayer.getCurrentPosition() / 1000L : 0L;
+            ShareVideoSheet.show(this, video.videoId, video.title, sec, video.isLive, null);
+        }
+    }
+
     private boolean shareCurrentVideo(boolean atPosition) {
         Video video = getVideo();
         if (video == null || TextUtils.isEmpty(video.videoId)) {
