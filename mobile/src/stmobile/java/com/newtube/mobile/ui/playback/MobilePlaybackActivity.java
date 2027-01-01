@@ -2240,13 +2240,7 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mWatchSubscribe.setOnClickListener(v -> onSubscribeTapped());
-        mWatchShare.setOnClickListener(v -> {
-            Video video = getVideo();
-            if (video != null && !TextUtils.isEmpty(video.videoId)) {
-                long sec = mPlayer != null && !video.isLive ? mPlayer.getCurrentPosition() / 1000L : 0L;
-                ShareVideoSheet.show(this, video.videoId, video.title, sec, video.isLive, null);
-            }
-        });
+        mWatchShare.setOnClickListener(v -> openShareSheet());
         mWatchShare.setOnLongClickListener(v -> shareCurrentVideo(true)); // from this second (#68)
         findViewById(R.id.mobile_watch_ask).setOnClickListener(v -> showAskSheet()); // ORVITUBE(ask)
         // Save opens the same add/remove-from-playlist sheet as gear -> More -> Save to playlist.
@@ -2275,7 +2269,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mPlayerDownload.setOnClickListener(v -> onDownloadTapped());
         mPlayerDownload.setOnLongClickListener(v -> onDownloadLongPressed());
         View playerShare = findViewById(R.id.mobile_player_share);
-        playerShare.setOnClickListener(v -> shareCurrentVideo(false));
+        playerShare.setOnClickListener(v -> openShareSheet());
         playerShare.setOnLongClickListener(v -> shareCurrentVideo(true));
         findViewById(R.id.mobile_player_ask).setOnClickListener(v -> showAskSheet()); // ORVITUBE(ask)
         mPlayerComments.setOnClickListener(v -> {
@@ -7282,7 +7276,7 @@ public class MobilePlaybackActivity extends MobileActivity
                         FrameCapture.capture(this, mPlayerView.getContentFrame(), v != null ? v.videoId : null, pos);
                     });
         }
-        if (!mQueueVideos.isEmpty()) {
+        if (!mQueueVideos.isEmpty() || LocalPlaylistTools.loadAll(this).size() >= 2) {
             addMenuRow(content, sheet, R.drawable.ic_watch_mono_save, R.string.mobile_playlist_tools_title,
                     null, false, () -> LocalPlaylistTools.showSheet(this, mQueueVideos));
         }
@@ -15785,6 +15779,14 @@ public class MobilePlaybackActivity extends MobileActivity
      * ORVITUBE(share-at-time, issue #68): a tap shares the plain link, a long press shares it from
      * the second playing now ({@code ?t=}); a live stream or the very start shares plain.
      */
+    private void openShareSheet() {
+        Video video = getVideo();
+        if (video != null && !TextUtils.isEmpty(video.videoId)) {
+            long sec = mPlayer != null && !video.isLive ? mPlayer.getCurrentPosition() / 1000L : 0L;
+            ShareVideoSheet.show(this, video.videoId, video.title, sec, video.isLive, null);
+        }
+    }
+
     private boolean shareCurrentVideo(boolean atPosition) {
         Video video = getVideo();
         if (video == null || TextUtils.isEmpty(video.videoId)) {
