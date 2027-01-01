@@ -12,24 +12,24 @@ OrviTube release history.<br>
 > **Update** · `versionCode 40205`
 
 ### What's New
-- **Watch Page Liquid Glass Redesign (PR #29):** Replaced separate pill/circle action buttons with a unified 6-column **Liquid Glass action dock** (`Like`, `Dislike`, `Save`/`Saved`, `Share`, `DL`/`Done`, `Pin`/`Pinned`), frosted comments card with count pill and circular chevron badge, **Geometric** action icons, and a **Duotone Glass** curved Share icon. Dark and light theme aware.
-- **You Section Redesign (PR #31):** Centered Hero Minimal profile header with frosted avatar and unified 3-button glass dock (`Switch | Private | Settings`), dynamic 4-column **Library** glass grid, compact 3-column **Explore** dock, redesigned geometric **Shield** Private/Incognito icon, and dynamic bottom version badge (`OrviTube 4.2.5`).
+- **Watch Page Liquid Glass Redesign:** Unified 6-button Liquid Glass action dock (`Like`, `Dislike`, `Save`/`Saved`, `Share`, `DL`/`Done`, `Pin`/`Pinned`), frosted comments card with count badge and circular arrow button, refreshed geometric action icons, and a curved duotone glass Share icon. Adapts smoothly to both Dark and Light themes.
+- **You Section Redesign:** New centered profile header with a frosted avatar, unified 3-button glass dock (`Switch · Private · Settings`), 4-column **Library** glass grid, compact 3-column **Explore** dock, redesigned **Shield** Private/Incognito icon, and a live bottom version badge (`OrviTube 4.2.5`).
+- **Two-line You Tile Labels:** Longer labels on You tab tiles now wrap neatly across two lines instead of getting cut off.
 
-### Fixes & Improvements
-- **Feed Scroll Flicker Fix (PR #33, fixes #27):** Replaced `notifyDataSetChanged()` in `HomeRowsAdapter` with `DiffUtil`, disabled `SimpleItemAnimator` change animations on the feed grid and horizontal carousels, cached 404 `hq720.jpg` thumbnail URLs so scroll-back never retries/flashes them, and skipped redundant Glide cross-fades when the same URL is already displayed.
-- **Continue Watching Popup (PR #28):** Fixed missing local history thumbnails with a Glide fallback chain (`cardImageUrl` → `mqdefault.jpg` → `hqdefault.jpg`), delayed cold-start display past `LaunchSplash`, prevented premature consumption behind the profile picker/tab restore/permission dialog, added Cast and overlap guards, clipped progress bar to rounded corners, and enlarged close button touch target to `40dp`.
-- **Search History Fix (PR #30 + MediaServiceCore #1):** Filtered removed tags on typed queries as well as empty queries, persisted cleared server tags so they stay hidden if remote clear lags/fails, trimmed and deduplicated tags case-insensitively, synced "Don't keep search history" into storage, and bumped `mSuggestGeneration` on delete/clear to drop stale in-flight responses.
-- **Playback, Shorts, Music & Downloads Fixes (PR #32):**
-  - Fresh-link reconnect when a video keeps buffering (`FreshRouteTest`).
-  - Faster opening of the first video after returning from background.
-  - Steady **Ambient mode** glow (50/50 Fast mode blend + constant-opacity `underAlpha` math).
-  - Fully hidden **Shorts** buttons in clear mode (no taps/drawing).
-  - Fullscreen video colors panel closes on video tap.
-  - Unreachable add-on status shown on its row.
-  - **Slowed + reverb Off** disables all related effects, not only speed.
-  - Removed pale bottom line under the reverb pill (`Shader.TileMode.DECAL`).
-  - Cancelled downloads clean up all partial video/audio/thumbnail/subtitle files.
-  - Long labels on **You** tab tiles can wrap across two lines.
+### Improvements
+- **Faster Video Opening:** Returning from the background and opening your first video is noticeably faster.
+- **Smoother Feed Scrolling:** Eliminated flickering, blinking, and jumping while scrolling Home/feed rows and loading thumbnails.
+- **Steadier Ambient Mode:** Smoother, flicker-free ambient glow behind the video player.
+- **Better Buffering Recovery:** Automatically tries a fresh stream link when a video gets stuck buffering.
+- **Add-on Status Visibility:** Shows when an add-on is unreachable directly on its row in Settings.
+
+### Fixes
+- **Continue Watching Popup:** Fixed missing thumbnails, stopped it from appearing too early behind startup/profile/permission screens, prevented overlap with the mini player or Cast, rounded the progress bar corners, and made the close button easier to tap.
+- **Search History:** Deleted or cleared search queries stay hidden and no longer come back when typing, refreshing, or reopening search. Also properly respects the "Don't keep search history" toggle.
+- **Shorts Clear Mode:** Buttons are now completely hidden in clear mode (no invisible taps or stray visuals).
+- **Fullscreen Video Colors:** Tapping the video closes the fullscreen color panel cleanly.
+- **Slowed + Reverb:** Turning Slowed + reverb **Off** now disables all related audio effects, and fixed the pale bottom line beneath the reverb pill.
+- **Cancelled Downloads:** Cancelling a download now cleans up all leftover partial video, audio, thumbnail, and subtitle files.
 
 ## 4.2.1
 
