@@ -117,6 +117,8 @@ public class MobileSearchActivity extends MobileActivity
     private ImageButton mClearButton;
     private ImageButton mMicButton;
     private RecyclerView mSuggestions;
+    private View mIncognitoEmpty;
+    private View mIncognitoBar;
     private SearchTagAdapter mTagAdapter;
     private RecyclerView mGrid;
     /** ORVITUBE(feed autoplay): the centred result plays muted, by Settings > Playback > Autoplay elsewhere. */
@@ -212,6 +214,15 @@ public class MobileSearchActivity extends MobileActivity
         mClearButton = findViewById(R.id.mobile_search_clear);
         mMicButton = findViewById(R.id.mobile_search_mic);
         mSuggestions = findViewById(R.id.mobile_search_suggestions);
+        mIncognitoEmpty = findViewById(R.id.mobile_search_incognito_empty);
+        mIncognitoBar = findViewById(R.id.mobile_search_incognito_bar);
+        boolean incognito = com.newtube.mobile.ui.common.IncognitoMode.isOn(this);
+        if (mIncognitoBar != null) {
+            mIncognitoBar.setVisibility(incognito ? View.VISIBLE : View.GONE);
+        }
+        if (incognito && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            mSearchInput.setImeOptions(mSearchInput.getImeOptions() | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        }
         mGrid = findViewById(R.id.mobile_search_grid);
         setupNavPill(); // before the mini inset, which keeps the grid's bottom padding as its base
         // NEWTUBE(mini-inset): the last row can scroll clear of the docked mini-player card.
@@ -654,6 +665,18 @@ public class MobileSearchActivity extends MobileActivity
         // typed query → live suggestions (magnifier rows). The Tag model has no origin flag,
         // so the mode is decided by what we asked for.
         final boolean historyMode = TextUtils.isEmpty(query);
+        if (historyMode && com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+            ++mSuggestGeneration;
+            mTagAdapter.setTags(java.util.Collections.emptyList());
+            mSuggestions.setVisibility(View.GONE);
+            if (mIncognitoEmpty != null) {
+                mIncognitoEmpty.setVisibility(mSearchInput.hasFocus() ? View.VISIBLE : View.GONE);
+            }
+            return;
+        }
+        if (mIncognitoEmpty != null) {
+            mIncognitoEmpty.setVisibility(View.GONE);
+        }
         final int generation = ++mSuggestGeneration;
 
         mTagsProvider.search(query, results -> runOnUiThread(() -> {
@@ -1130,6 +1153,9 @@ public class MobileSearchActivity extends MobileActivity
         hideKeyboard();
         clearSearchFocus(mSearchInput, findViewById(R.id.mobile_search_root));
         mSuggestions.setVisibility(View.GONE);
+        if (mIncognitoEmpty != null) {
+            mIncognitoEmpty.setVisibility(View.GONE);
+        }
     }
 
     static void clearSearchFocus(EditText input, View root) {
@@ -1481,6 +1507,9 @@ public class MobileSearchActivity extends MobileActivity
             ++mSuggestGeneration; // drop any in-flight suggest response carrying cleared items
             mTagAdapter.clearTags();
             mSuggestions.setVisibility(View.GONE);
+        if (mIncognitoEmpty != null) {
+            mIncognitoEmpty.setVisibility(View.GONE);
+        }
         });
     }
 
@@ -1491,6 +1520,9 @@ public class MobileSearchActivity extends MobileActivity
             mTagAdapter.removeTag(tag);
             if (mTagAdapter.isEmpty()) {
                 mSuggestions.setVisibility(View.GONE);
+        if (mIncognitoEmpty != null) {
+            mIncognitoEmpty.setVisibility(View.GONE);
+        }
             }
         });
     }

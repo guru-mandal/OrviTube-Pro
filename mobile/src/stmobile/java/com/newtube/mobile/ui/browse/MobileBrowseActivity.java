@@ -605,6 +605,10 @@ public class MobileBrowseActivity extends MobileActivity
             return true;
         });
         updateIncognitoIcon();
+        View incognitoBar = findViewById(R.id.mobile_incognito_bar);
+        if (incognitoBar != null) {
+            incognitoBar.setOnClickListener(v -> confirmExitIncognito());
+        }
         // A long press on any top bar button: the settings that add or remove them.
         View.OnLongClickListener barSettings = v -> {
             startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(
@@ -2054,23 +2058,55 @@ public class MobileBrowseActivity extends MobileActivity
         }
     }
 
-    private void updateIncognitoIcon() {
-        if (mIncognitoButton == null) {
+    private void confirmExitIncognito() {
+        if (!com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
             return;
         }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(R.string.mobile_incognito_turn_off_title)
+                .setMessage(R.string.mobile_incognito_turn_off_msg)
+                .setPositiveButton(R.string.mobile_incognito_turn_off_action, (d, i) -> {
+                    com.newtube.mobile.ui.common.IncognitoMode.setOn(this, false);
+                    updateIncognitoIcon();
+                    updateStrip();
+                    if (mAdapter != null) submitGrid();
+                    com.newtube.mobile.ui.common.MobileSnackbar.show(this, getString(R.string.orvi_incognito_off));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void updateIncognitoIcon() {
         boolean on = com.newtube.mobile.ui.common.IncognitoMode.isOn(this);
-        if (on) {
-            mIncognitoButton.setColorFilter(getColorInt(R.color.mobile_color_cast_active));
-        } else {
-            mIncognitoButton.clearColorFilter();
+        if (mIncognitoButton != null) {
+            if (on) {
+                mIncognitoButton.setColorFilter(getColorInt(R.color.mobile_color_cast_active));
+            } else {
+                mIncognitoButton.clearColorFilter();
+            }
+            mIncognitoButton.setSelected(on);
         }
-        mIncognitoButton.setSelected(on);
         com.google.android.material.button.MaterialButton youPrivate = findViewById(R.id.mobile_you_private);
         if (youPrivate != null) {
             int color = getColorInt(on ? R.color.mobile_color_cast_active : R.color.mobile_color_on_surface);
             youPrivate.setTextColor(color);
             youPrivate.setIconTint(android.content.res.ColorStateList.valueOf(color));
             youPrivate.setSelected(on);
+        }
+        View incognitoBar = findViewById(R.id.mobile_incognito_bar);
+        if (incognitoBar != null) {
+            incognitoBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        }
+        if (mBottomNav != null) {
+            android.view.MenuItem youItem = mBottomNav.getMenu().findItem(YOU_ITEM_ID);
+            if (youItem != null) {
+                if (on) {
+                    youItem.setIcon(R.drawable.ic_incognito_circle);
+                } else {
+                    youItem.setIcon(R.drawable.ic_nav_you);
+                    updateNavAvatar();
+                }
+            }
         }
     }
 
@@ -2905,7 +2941,10 @@ public class MobileBrowseActivity extends MobileActivity
             youPrivate.setOnClickListener(v -> {
                 boolean on = com.newtube.mobile.ui.common.IncognitoMode.toggle(this);
                 updateIncognitoIcon();
-                if (on) hideContinuePopup(false);
+                if (on) {
+                    hideContinuePopup(false);
+                    hideYouPanel();
+                }
                 updateStrip();
                 if (mAdapter != null) submitGrid();
                 com.newtube.mobile.ui.common.MobileSnackbar.show(this,
@@ -5404,8 +5443,11 @@ public class MobileBrowseActivity extends MobileActivity
         }
         // The synthetic You tab always sits last (account + extra sections + settings).
         menu.add(Menu.NONE, YOU_ITEM_ID, navSections.size() + 1, R.string.mobile_nav_you)
-                .setIcon(R.drawable.ic_nav_you);
-        updateNavAvatar();
+                .setIcon(com.newtube.mobile.ui.common.IncognitoMode.isOn(this)
+                        ? R.drawable.ic_incognito_circle : R.drawable.ic_nav_you);
+        if (!com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+            updateNavAvatar();
+        }
 
         // Re-assert the highlight after clear()/add() wiped it, so the current tab stays lit.
         reassertNavHighlight(menu, true);

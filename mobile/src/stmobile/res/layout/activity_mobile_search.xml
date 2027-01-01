@@ -326,6 +326,59 @@
 
     <include layout="@layout/mobile_nav_fold_bubbles" />
 
+    <!-- ORVITUBE(incognito): paused-history screen shown while Incognito is active and query is empty. -->
+    <LinearLayout
+        android:id="@+id/mobile_search_incognito_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal|top"
+        android:layout_marginTop="116dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:background="@drawable/bg_watch_icon_circle">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_incognito" />
+
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="?attr/appFontRegular"
+            android:gravity="center"
+            android:text="@string/mobile_incognito_search_paused"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="15sp" />
+
+    </LinearLayout>
+
+    <!-- ORVITUBE(incognito): persistent bottom status bar above the keyboard while Incognito is ON. -->
+    <TextView
+        android:id="@+id/mobile_search_incognito_bar"
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:layout_gravity="bottom"
+        android:background="#E6111113"
+        android:elevation="8dp"
+        android:fontFamily="?attr/appFontMedium"
+        android:gravity="center"
+        android:text="@string/mobile_incognito_bar"
+        android:textColor="#FFFFFFFF"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- Minimizing a video opened from these results keeps playback alive in this overlay. -->
     <include layout="@layout/mobile_mini_player_overlay" />
 
