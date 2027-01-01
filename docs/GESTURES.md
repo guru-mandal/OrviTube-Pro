@@ -18,10 +18,10 @@ Quick cheat sheet of touch gestures and long-press shortcuts across OrviTube.
 
 | Gesture | Action |
 | :--- | :--- |
-| **Tap Share** *(PR #35)* | Opens Share sheet with **Start at MM:SS** toggle & **Copy link** |
+| **Tap Share** | Opens Share sheet with **Start at MM:SS** toggle & **Copy link** |
 | **Long-press Share** | Opens Android share chooser directly at the current second (`?t=...`) |
 | **Long-press Ambient mode row (⚙)** | Opens Ambient glow speed picker |
-| **Long-press Up next / Queue header** *(PR #37)* | Opens **Queue & merge playlists** tools |
+| **Long-press Up next / Queue header** | Opens **Queue & merge playlists** tools |
 
 ## Mini Player
 
