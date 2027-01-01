@@ -1033,4 +1033,13 @@
     <string name="mobile_watch_pinned_short">Pinned</string>
     <string name="mobile_you_switch">Switch</string>
     <string name="mobile_you_private">Private</string>
+    <string name="mobile_history_filter_unfinished">Unfinished</string>
+    <string name="mobile_playlist_tools_title">Queue &amp; merge playlists</string>
+    <string name="mobile_playlist_save_queue">Save queue as playlist</string>
+    <string name="mobile_playlist_merge">Merge playlists (no duplicates)</string>
+    <string name="mobile_playlist_name_hint">Playlist name</string>
+    <string name="mobile_playlist_saved_count">Saved "%1$s" (%2$d videos)</string>
+    <string name="mobile_playlist_merged_count">Merged "%1$s" (%2$d unique, %3$d dupes removed)</string>
+    <string name="mobile_playlist_merge_pick_two">Pick at least 2 playlists to merge</string>
+    <string name="mobile_playlist_tools_empty">Play a queue or save 2+ playlists first</string>
 </resources>
