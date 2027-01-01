@@ -8,7 +8,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 
 </div>
 
-> **Note:** Items tagged **`(Upcoming PR #35–#39)`** are ready in open PRs and appear in the app after those PRs are merged into `main` and built.
+> **All features listed below are included in OrviTube `4.3.0`.**
 
 ---
 
@@ -50,12 +50,12 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | Feature | Where to find it | How it works |
 | :--- | :--- | :--- |
 | **Liquid Glass Action Dock** | Watch page below channel row | Single unified 6-button glass dock: **Like**, **Dislike**, **Save/Saved**, **Share**, **DL/Done**, and **Pin/Pinned**. Dark & Light theme aware. |
-| **Share Sheet with Start Time** *(Upcoming PR #35)* | Watch dock → **Share** (long-press = instant `?t=`) | Opens a bottom sheet with a live URL preview, **Start at MM:SS** toggle (`?t=sec`), **Copy link**, and Android **Share** chooser. |
+| **Share Sheet with Start Time** | Watch dock → **Share** (long-press = instant `?t=`) | Opens a bottom sheet with a live URL preview, **Start at MM:SS** toggle (`?t=sec`), **Copy link**, and Android **Share** chooser. |
 | **Frosted Comments Card** | Watch page below action dock | Displays top comment preview, comment count badge pill, and circular arrow button. Tap to open the sliding Comments panel without pausing the video. |
 | **Ask Sheet** | Watch page → **Ask** button | Opens quick video Q&A/summary helper actions. |
 | **Pin to Music / Shortcut** | Watch dock → **Pin / Pinned** | Pins eligible music videos for quick replay access. |
 | **Up Next & Queue Card** | Watch page below comments | Expand to browse, shuffle, or reorder upcoming videos. |
-| **Queue & Merge Playlists** *(Upcoming PR #37)* | Long-press **Queue header** *or* Gear (**⚙**) → **Queue & merge playlists** | Save the current playback queue as a local playlist, or merge 2+ saved playlists with duplicate video IDs removed automatically. |
+| **Queue & Merge Playlists** | Long-press **Queue header** *or* Gear (**⚙**) → **Queue & merge playlists** | Save the current playback queue as a local playlist, or merge 2+ saved playlists with duplicate video IDs removed automatically. |
 | **Chapters & Most Replayed** | Watch seek bar & player menu | Visual heatmap markers show popular parts; tap chapter title/sheet to jump directly. |
 | **Description Sheet** | Tap video title | Full description with clickable links, timestamps, and metadata. |
 
@@ -65,8 +65,8 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 
 | Feature | Where to find it | How it works |
 | :--- | :--- | :--- |
-| **Save Video Frame** *(Upcoming PR #35)* | Video → Gear (**⚙**) → **Save frame** | Captures the current video frame (`TextureView.getBitmap()` or `PixelCopy` on `SurfaceView`, API 26+) and saves a JPEG under `Pictures/OrviTube`. |
-| **Rewind on Resume** *(Upcoming PR #35)* | **Settings → Playback → Resume → Rewind on resume** | Off by default. After a pause of 1–3m rewinds `2s`, 3–10m rewinds `4s`, and 10m+ rewinds `5s` so you never miss context. |
+| **Save Video Frame** | Video → Gear (**⚙**) → **Save frame** | Captures the current video frame (`TextureView.getBitmap()` or `PixelCopy` on `SurfaceView`, API 26+) and saves a JPEG under `Pictures/OrviTube`. |
+| **Rewind on Resume** | **Settings → Playback → Resume → Rewind on resume** | Off by default. After a pause of 1–3m rewinds `2s`, 3–10m rewinds `4s`, and 10m+ rewinds `5s` so you never miss context. |
 | **Hold `2x` Speed Pill & Speed Mode** | Press-and-hold video · Gear (**⚙**) → **Speed mode** | Hold for temporary `2x` playback or slide to open the `0.25x–5x` speed picker; releasing cleanly clears the pill. |
 | **Fine Speed & Pitch Slider** | Gear (**⚙**) → **Speed** | Pick speed presets or fine-tune with a slider; pitch control (`0.5–2.0`) is available directly below speed when enabled. |
 | **Seek Filmstrip Previews** | Drag seek bar / swipe horizontally | Shows preview thumbnails while scrubbing through a video. |
@@ -85,7 +85,8 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | :--- | :--- | :--- |
 | **Default Quality (Wi-Fi / Mobile / Shorts)** | **Settings → Video quality** | Sets preferred Auto ceiling per network type; adapts automatically when switching Wi-Fi ↔ Mobile data. |
 | **Force Quality** | **Settings → Video quality → Force quality** | Pins the highest bitrate track under the selected ceiling. |
-| **Cap Video at 30 fps** *(Upcoming PR #35)* | **Settings → Video quality → Cap video at 30 fps** | Limits Auto quality tracks to 30 fps to save battery and mobile data. |
+| **Cap Video at 30 fps** | **Settings → Video quality → Cap video at 30 fps** | Limits Auto quality tracks to 30 fps to save battery and mobile data. |
+| **Quality Badge Style (`1080p` vs `FHD`)** | **Settings → Video quality → Quality badge style** | Switch display labels between numeric (`1080p`, `720p`, `2160p`) and short badges (`SD`, `HD`, `FHD`, `QHD`, `4K`, `8K`) across the fullscreen pill, gear menu, and quality picker. |
 | **Preferred Codec (Auto / AV1 / VP9 / H.264)** | **Settings → Video quality → Codec** | Soft codec preference for both playback and downloads (falls back if unsupported). |
 | **Video Renderer** | **Settings → Video quality → Video renderer** | Choose `Automatic`, `TextureView`, or `SurfaceView` (use `SurfaceView` for HDR/4K smoothness). |
 | **HDR Output** | **Settings → Video quality → HDR** | Shown on HDR-capable displays only. |
@@ -97,7 +98,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | **Transcripts** | Gear (**⚙**) → **Transcript** | Searchable, tappable time-synced video transcript. |
 | **SponsorBlock** | **Settings → SponsorBlock** | Automatically skips sponsors, intros, outros, and filler segments. |
 | **DeArrow** | **Settings → DeArrow** | Replaces clickbait titles/thumbnails with community alternatives. |
-| **Invidious / Piped Fallback** *(Upcoming PR #38)* | **Settings → Player → Advanced → Invidious / Piped fallback** | Configure an `http://` or `https://` Invidious or Piped server. If direct playback fails, OrviTube tries the fallback server once per video. |
+| **Invidious / Piped Fallback** | **Settings → Player → Advanced → Invidious / Piped fallback** | Configure an `http://` or `https://` Invidious or Piped server. If direct playback fails, OrviTube tries the fallback server once per video. |
 
 ---
 
@@ -106,7 +107,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | Feature | Where to find it | How it works |
 | :--- | :--- | :--- |
 | **Vertical Shorts Feed** | Bottom bar → **Shorts** | Fullscreen vertical swiping feed with edge-to-edge mode toggle. |
-| **Play Shorts Once** *(Upcoming PR #36)* | **Settings → Playback → Shorts → Play Shorts once** | Off by default. Pauses at the end of a Short so you can replay manually instead of looping infinitely. |
+| **Play Shorts Once** | **Settings → Playback → Shorts → Play Shorts once** | Off by default. Pauses at the end of a Short so you can replay manually instead of looping infinitely. |
 | **Shorts Clear Mode** | Press/toggle clear mode on Shorts | Completely hides all overlay buttons (no accidental taps or stray drawings). |
 | **Shorts PiP & Background Play** | **Settings → Playback → Shorts** | Independent switches for allowing Shorts in PiP or background audio. |
 | **Watch in Regular Player** | Shorts → Gear (**⚙**) → **Watch in regular player** | Opens the active Short inside the standard landscape/seekable player. |
@@ -121,7 +122,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | **Sliding Comments Panel** | Watch page → **Comments** card | Covers only the bottom half so the video keeps playing; timestamp links seek immediately. |
 | **Sort (Top / Newest / Timed)** | Comments header sort chip | Switch sort order without reloading cached lists. |
 | **Search & Keyword Filters** | Comments header → **🔍 Search** | Search loaded comments or usernames, and hide spam keywords/usernames (comma-separated). |
-| **Save Comments Offline** *(Upcoming PR #36)* | Comment `⋮` menu → **Save comment** | Bookmarks up to 250 comments locally. View and tap-to-copy saved comments for the current video via **🔍 Search → View saved comments (N)**. |
+| **Save Comments Offline** | Comment `⋮` menu → **Save comment** | Bookmarks up to 250 comments locally. View and tap-to-copy saved comments for the current video via **🔍 Search → View saved comments (N)**. |
 | **Comment Translation** | Inside comment menu/view | Translate foreign comments directly inline. |
 | **Write, Reply, Edit, Delete & Report** | Comments bottom compose bar & `⋮` menu | Available when signed in; replies open in a smooth sliding thread view. |
 | **Live Chat** | Watch page on live streams | Real-time live chat sheet during streams. |
@@ -145,8 +146,8 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | **Hero Minimal Header** | Bottom bar → **You** | Centered frosted avatar disc, display name + **Recap** pill, email, and unified 3-button glass dock (**Switch · Private · Settings**). |
 | **History Row** | **You** (top horizontal row) | Quick swipeable row of recent watch history; tap heading to open full History. |
 | **Saved Playlists & Pinned Channels** | **You** (2-column glass cards) | Channels/playlists pinned from card menus appear cleanly above Library. |
-| **Library Grid (`4 × 2 = 8`)** *(8th tile in PR #39)* | **You → Library** | Symmetrical 4-column grid: **Subscriptions**, **Downloads**, **Watch Later**, **Liked Videos**, **Playlists**, **My Videos**, **Playback Queue**, and **Notifications**. |
-| **Explore Dock (`3 × 2 = 6`)** *(Exact 6 in PR #39)* | **You → Explore** | Compact 3-column horizontal glass dock: **Trending**, **Music**, **Gaming**, **News**, **Sports**, **Live**. |
+| **Library Grid (`4 × 2 = 8`)** | **You → Library** | Symmetrical 4-column grid: **Subscriptions**, **Downloads**, **Watch Later**, **Liked Videos**, **Playlists**, **My Videos**, **Playback Queue**, and **Notifications**. |
+| **Explore Dock (`3 × 2 = 6`)** | **You → Explore** | Compact 3-column horizontal glass dock: **Trending**, **Music**, **Gaming**, **News**, **Sports**, **Live**. |
 | **Live Version Badge** | Bottom of **You** tab | Shows the installed version dynamically (e.g., `OrviTube 4.2.5`). |
 
 ---
@@ -193,11 +194,11 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 
 | Feature | Where to find it | How it works |
 | :--- | :--- | :--- |
-| **Channel Page & Sort** | Tap any channel avatar/name | Tabs for videos, Shorts, playlists, and posts; sort by **Latest / Popular / Oldest**; built-in channel search. |
-| **Channel Filters** *(Upcoming PR #36)* | Channel page → **Filter** pill next to Sort | Filter grid to **All**, **Unwatched only**, or **Watched only**, plus **Hide members-only** toggle. Dot indicator (`Filter •`) shows when active. |
+| **Channel Page & Sort** | Tap any channel avatar/name | Centered hero header with overlapping avatar, 2-line bio (tap for About), centered Subscribe pill, no duplicate top-bar title, and bottom navigation hidden. Sort by **Latest / Popular / Oldest** or search inside the channel. |
+| **Channel Filters** | Channel page → **Filter** pill next to Sort | Filter grid to **All**, **Unwatched only**, or **Watched only**, plus **Hide members-only** toggle. Dot indicator (`Filter •`) shows when active. |
 | **Subscriptions Feed** | Bottom bar → **Subs** | Shows latest uploads, per-channel unwatched counters, Shorts shelf, and optional community posts. |
-| **History Chips & Search** | **You → History** | Search watch history inline and filter by **All**, **Videos**, **Shorts**, **Music**, and **Unfinished** *(PR #37: `0% < progress < 90%`)*. Swipe cards sideways to remove from history. |
-| **Notification Inbox** | Top bar **Bell** · **You → Library → Notifications** *(PR #39)* | Shows new upload notifications and history. |
+| **History Chips & Search** | **You → History** | Search watch history inline and filter by **All**, **Videos**, **Shorts**, **Music**, and **Unfinished** (`0% < progress < 90%`). Swipe cards sideways to remove from history. |
+| **Notification Inbox** | Top bar **Bell** · **You → Library → Notifications** | Shows new upload notifications and history. |
 
 ---
 
