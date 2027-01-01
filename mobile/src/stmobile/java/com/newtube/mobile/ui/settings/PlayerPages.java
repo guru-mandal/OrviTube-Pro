@@ -267,6 +267,10 @@ public final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_resume_live),
                 context.getString(R.string.mobile_settings_resume_live_summary),
                 tweaks::isRememberPositionOfLiveVideosEnabled, tweaks::setRememberPositionOfLiveVideosEnabled));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_rewind_on_resume),
+                context.getString(R.string.mobile_settings_rewind_on_resume_summary),
+                () -> com.newtube.mobile.ui.playback.RewindOnResume.isEnabled(context),
+                on -> com.newtube.mobile.ui.playback.RewindOnResume.setEnabled(context, on)));
 
         // NEWTUBE(gestures): the optional player swipes (#12), on by default (PlayerGesturePrefs);
         // the fullscreen and minimize swipes are always on.
@@ -645,6 +649,10 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_force_quality_summary),
                 () -> com.newtube.mobile.player.Media3TrackAdapter.isForceQuality(context),
                 force -> com.newtube.mobile.player.Media3TrackAdapter.setForceQuality(context, force)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_cap_30fps),
+                context.getString(R.string.mobile_settings_cap_30fps_summary),
+                () -> com.newtube.mobile.player.PlaybackDataSaver.isCap30Fps(context),
+                cap -> com.newtube.mobile.player.PlaybackDataSaver.setCap30Fps(context, cap)));
         // ORVITUBE(issue #501): for playing and for downloads.
         SettingsRow.Choice<Integer> codec = SettingsRow.choice(context.getString(R.string.mobile_settings_codec));
         codec.option(context.getString(R.string.mobile_settings_codec_auto), context.getString(R.string.mobile_settings_codec_auto_desc), com.newtube.mobile.player.VideoCodec.AUTO);
