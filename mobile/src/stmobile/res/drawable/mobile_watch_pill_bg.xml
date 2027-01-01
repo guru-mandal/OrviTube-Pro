@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rounded pill background for the Like / Dislike / Share action buttons. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <!-- ORVITUBE(glass): glass pill (tint + hairline). -->
-    <solid android:color="@color/orvitube_glass_fill" />
-    <stroke android:width="0.5dp" android:color="@color/orvitube_glass_stroke" />
-    <corners android:radius="22dp" />
-</shape>
+<!-- ORVITUBE(watch-liquid-glass): frosted glass action pill with specular rim and top sheen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/orvitube_watch_pill_top"
+                android:endColor="@color/orvitube_watch_pill_bottom" />
+            <stroke android:width="0.8dp" android:color="@color/orvitube_watch_glass_rim" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,4 +1,21 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M16,3 L21,8 L18,9 L14,13 L14,16 L12,18 L6,12 L8,10 L11,10 L15,6 Z" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineJoin="round" android:fillColor="#FFFFFF" />
-    <path android:pathData="M9,15 L3,21" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ORVITUBE(watch-icons): Geometric Modern pin filled icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/mobile_color_on_surface">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.85"
+        android:strokeLineJoin="miter"
+        android:pathData="M15,3 L21,9 L18,10 L14,14 L15,17 L12,18 L6,12 L7,9 L10,10 L14,6 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.85"
+        android:strokeLineCap="square"
+        android:pathData="M9,15 L3,21" />
 </vector>
