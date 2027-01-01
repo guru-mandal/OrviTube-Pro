@@ -2060,6 +2060,13 @@ public class MobileBrowseActivity extends MobileActivity
             mIncognitoButton.clearColorFilter();
         }
         mIncognitoButton.setSelected(on);
+        com.google.android.material.button.MaterialButton youPrivate = findViewById(R.id.mobile_you_private);
+        if (youPrivate != null) {
+            int color = getColorInt(on ? R.color.mobile_color_cast_active : R.color.mobile_color_on_surface);
+            youPrivate.setTextColor(color);
+            youPrivate.setIconTint(android.content.res.ColorStateList.valueOf(color));
+            youPrivate.setSelected(on);
+        }
     }
 
     /** Hardware volume keys drive the TV while casting; everything else falls through. */
@@ -2888,6 +2895,18 @@ public class MobileBrowseActivity extends MobileActivity
         });
         findViewById(R.id.mobile_you_account_sub).setOnClickListener(this::popText);
         findViewById(R.id.mobile_you_accounts).setOnClickListener(v -> AccountsSheet.show(this, this::updateAccountRow));
+        View youPrivate = findViewById(R.id.mobile_you_private);
+        if (youPrivate != null) {
+            youPrivate.setOnClickListener(v -> {
+                boolean on = com.newtube.mobile.ui.common.IncognitoMode.toggle(this);
+                updateIncognitoIcon();
+                if (on) hideContinuePopup(false);
+                updateStrip();
+                if (mAdapter != null) submitGrid();
+                com.newtube.mobile.ui.common.MobileSnackbar.show(this,
+                        getString(on ? R.string.orvi_incognito_on : R.string.orvi_incognito_off));
+            });
+        }
         findViewById(R.id.mobile_you_settings).setOnClickListener(v -> openSettings());
         findViewById(R.id.mobile_you_recap).setOnClickListener(v -> // ORVITUBE(recap, #487)
                 com.newtube.mobile.ui.signin.MobileRecapActivity.open(this, v));
@@ -2947,7 +2966,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** ORVITUBE(you page): a quick springy pop of the touched text, nothing else. */
     private void popText(View text) {
-        text.setPivotX(0f); // grows from its start, so it stays lined up with the avatar
+        text.setPivotX(text.getWidth() / 2f);
         text.setPivotY(text.getHeight() / 2f);
         text.animate().cancel();
         text.animate().scaleX(1.12f).scaleY(1.12f).setDuration(110)
@@ -3337,42 +3356,36 @@ public class MobileBrowseActivity extends MobileActivity
 
         if (!explore.isEmpty()) {
             addYouGroupLabel(getString(R.string.mobile_you_explore));
-            addYouSectionRows(explore, 4);
+            addYouSectionRows(explore, 3);
         }
 
-        // ORVITUBE(you page): a small pill in the accent's gradient at the very bottom, straight to the
-        // support cards (About stays in Settings).
+        // ORVITUBE(you-redesign): dynamic current version pill ("OrviTube 4.2.1") at the bottom.
         float dp = getResources().getDisplayMetrics().density;
         int accent = com.newtube.mobile.ui.common.Accent.index(this);
         int from = com.newtube.mobile.ui.common.Accent.START[accent];
         int to = com.newtube.mobile.ui.common.Accent.END[accent];
-        // Light accents (Honey, Pearl, a pale custom one) take dark words, the rest white.
         int ink = androidx.core.graphics.ColorUtils.calculateLuminance(from) > 0.5 ? 0xFF1C1C1E : 0xFFFFFFFF;
         android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[] {from, to});
         fill.setCornerRadius(100 * dp);
-        TextView support = new TextView(this);
-        support.setText(R.string.mobile_you_support);
-        support.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        support.setTextColor(ink);
-        support.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        support.setBackground(fill);
-        android.graphics.drawable.Drawable heart = getDrawable(R.drawable.ic_orvitune_heart_filled).mutate();
-        heart.setTint(ink);
-        heart.setBounds(0, 0, Math.round(12 * dp), Math.round(12 * dp));
-        support.setCompoundDrawablesRelative(heart, null, null, null);
-        support.setCompoundDrawablePadding(Math.round(5 * dp));
-        support.setGravity(android.view.Gravity.CENTER);
-        support.setPadding(Math.round(11 * dp), Math.round(5 * dp), Math.round(13 * dp), Math.round(5 * dp));
-        support.setElevation(2 * dp);
-        support.setClickable(false);
-        support.setFocusable(false);
+        fill.setStroke(Math.round(0.8f * dp), 0x38FFFFFF);
+        TextView versionBadge = new TextView(this);
+        versionBadge.setText("OrviTube " + com.liskovsoft.smartyoutubetv2.tv.BuildConfig.VERSION_NAME);
+        versionBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        versionBadge.setTextColor(ink);
+        versionBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        versionBadge.setBackground(fill);
+        versionBadge.setGravity(android.view.Gravity.CENTER);
+        versionBadge.setPadding(Math.round(14 * dp), Math.round(5 * dp), Math.round(14 * dp), Math.round(5 * dp));
+        versionBadge.setElevation(2 * dp);
+        versionBadge.setClickable(false);
+        versionBadge.setFocusable(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        params.topMargin = Math.round(28 * dp);
+        params.topMargin = Math.round(24 * dp);
         params.bottomMargin = Math.round(14 * dp);
-        mYouRows.addView(support, params);
+        mYouRows.addView(versionBadge, params);
     }
 
     /** The last built You rows' inputs; null until the first build. */
@@ -3408,7 +3421,7 @@ public class MobileBrowseActivity extends MobileActivity
     private void addYouSectionRows(List<BrowseSection> sections, int perLine) {
         List<View> rows = new ArrayList<>();
         for (BrowseSection section : sections) {
-            View row = youSectionRow(section, perLine > 1);
+            View row = youSectionRow(section, perLine > 1, perLine == 3);
             if (perLine == 2) {
                 ((TextView) row.findViewById(R.id.mobile_you_row_label)).setMaxLines(2);
                 Video channel = pinnedChannel(section);
@@ -3477,13 +3490,19 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private View youSectionRow(BrowseSection section, boolean tile) {
+        return youSectionRow(section, tile, false);
+    }
+
+    private View youSectionRow(BrowseSection section, boolean tile, boolean compactHorizontal) {
         int sectionId = section.getId();
-        View row = addYouRow(tile ? R.layout.item_mobile_you_tile : R.layout.item_mobile_you_pill,
-                section.getResId(), section.getTitle(), () -> openFromYou(sectionId));
+        int layout = compactHorizontal ? R.layout.item_mobile_you_explore_tile
+                : tile ? R.layout.item_mobile_you_tile : R.layout.item_mobile_you_pill;
+        View row = addYouRow(layout, section.getResId(), section.getTitle(), () -> openFromYou(sectionId));
         float density = getResources().getDisplayMetrics().density;
+        int heightDp = compactHorizontal ? 46 : tile ? 74 : 64;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                Math.round((tile ? 88 : 64) * density), 1f);
-        int margin = Math.round(5 * density);
+                Math.round(heightDp * density), 1f);
+        int margin = Math.round((compactHorizontal ? 4 : 5) * density);
         lp.setMargins(margin, margin, margin, margin);
         row.setLayoutParams(lp);
         row.setOnLongClickListener(v -> {
@@ -3508,7 +3527,7 @@ public class MobileBrowseActivity extends MobileActivity
                     .openChannel(playlist);
         });
         float density = getResources().getDisplayMetrics().density;
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(88 * density), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(74 * density), 1f);
         int margin = Math.round(5 * density);
         lp.setMargins(margin, margin, margin, margin);
         row.setLayoutParams(lp);

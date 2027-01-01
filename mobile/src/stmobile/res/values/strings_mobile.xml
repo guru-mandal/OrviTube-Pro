@@ -1031,4 +1031,6 @@
     <string name="mobile_watch_dl_done">Done</string>
     <string name="mobile_watch_pin_short">Pin</string>
     <string name="mobile_watch_pinned_short">Pinned</string>
+    <string name="mobile_you_switch">Switch</string>
+    <string name="mobile_you_private">Private</string>
 </resources>

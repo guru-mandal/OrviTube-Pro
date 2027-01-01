@@ -170,112 +170,97 @@
                 android:orientation="vertical"
                 android:paddingBottom="@dimen/orvitube_nav_clearance">
 
-                <!-- Account header, as YouTube's You page has it: a big avatar, the name and the
-                     email, then the Accounts and Settings pills. A tap on the header or on Accounts
-                     signs in when signed out and switches accounts when signed in. -->
+                <!-- ORVITUBE(you-redesign): centered Hero Minimal profile header + 3-button glass dock. -->
                 <LinearLayout
                     android:id="@+id/mobile_you_account_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingTop="16dp"
-                    android:paddingBottom="12dp">
+                    android:paddingTop="14dp"
+                    android:paddingBottom="10dp">
 
-                    <!-- ORVITUBE(glass): the avatar sits in a frosted disc; signed out, the disc is the avatar. -->
                     <com.newtube.mobile.ui.common.GlassView
                         android:id="@+id/mobile_you_avatar_glass"
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
-                        app:glassCornerRadius="48dp"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        app:glassCornerRadius="38dp"
                         app:glassTint="@color/orvitube_glass_button">
 
                         <ImageView
                             android:id="@+id/mobile_you_avatar"
-                            android:layout_width="80dp"
-                            android:layout_height="80dp"
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
                             android:layout_gravity="center"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_you_avatar" />
 
                     </com.newtube.mobile.ui.common.GlassView>
 
+                    <!-- ORVITUBE(recap, #487): in December the year's Recap sits beside the name. -->
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <!-- ORVITUBE(recap, #487): in December the year's Recap sits beside the name. -->
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/mobile_you_account_text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/dialog_add_account"
                             android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="26sp"
+                            android:textSize="20sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/mobile_you_recap"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="28dp"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="8dp"
                             android:background="@drawable/mobile_recap_pill"
                             android:fontFamily="?attr/appFontMedium"
                             android:gravity="center"
-                            android:paddingHorizontal="12dp"
+                            android:minHeight="24dp"
+                            android:paddingHorizontal="10dp"
                             android:text="@string/mobile_recap"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
-
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/mobile_you_account_sub"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/mobile_color_on_surface_secondary"
-                            android:textSize="14sp"
+                            android:textSize="11.5sp"
                             android:visibility="gone" />
 
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/mobile_you_account_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12.5sp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
-                <!-- ORVITUBE(you page): Accounts / Settings as two tiles on an accent glass card, like Library's
-                     (the card is set in MobileBrowseActivity.setupYouPanel). -->
+                <!-- ORVITUBE(you-redesign): unified 3-button glass dock (Switch | Private | Settings). -->
                 <LinearLayout
                     android:id="@+id/mobile_you_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="14dp"
+                    android:layout_marginHorizontal="24dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="7dp">
+                    android:padding="5dp">
 
                     <FrameLayout
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="3dp"
                         android:layout_weight="1"
                         android:background="@drawable/mobile_you_tile_bg">
 
@@ -288,19 +273,56 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:letterSpacing="0"
-                            android:text="@string/settings_accounts"
+                            android:paddingHorizontal="6dp"
+                            android:text="@string/mobile_you_switch"
                             android:textAllCaps="false"
                             android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="14sp"
+                            android:textSize="12.5sp"
                             app:cornerRadius="20dp"
+                            app:icon="@drawable/ic_mobile_account"
+                            app:iconGravity="textStart"
+                            app:iconPadding="5dp"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/mobile_color_on_surface"
                             app:rippleColor="@color/mobile_color_divider" />
 
                     </FrameLayout>
 
                     <FrameLayout
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_height="38dp"
+                        android:layout_marginHorizontal="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/mobile_you_tile_bg">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/mobile_you_private"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:fontFamily="?attr/appFontMedium"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:letterSpacing="0"
+                            android:paddingHorizontal="6dp"
+                            android:text="@string/mobile_you_private"
+                            android:textAllCaps="false"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="12.5sp"
+                            app:cornerRadius="20dp"
+                            app:icon="@drawable/ic_incognito"
+                            app:iconGravity="textStart"
+                            app:iconPadding="5dp"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/mobile_color_on_surface"
+                            app:rippleColor="@color/mobile_color_divider" />
+
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="3dp"
                         android:layout_weight="1"
                         android:background="@drawable/mobile_you_tile_bg">
 
@@ -313,11 +335,17 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:letterSpacing="0"
+                            android:paddingHorizontal="6dp"
                             android:text="@string/header_settings"
                             android:textAllCaps="false"
                             android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="14sp"
+                            android:textSize="12.5sp"
                             app:cornerRadius="20dp"
+                            app:icon="@drawable/ic_mobile_settings"
+                            app:iconGravity="textStart"
+                            app:iconPadding="5dp"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/mobile_color_on_surface"
                             app:rippleColor="@color/mobile_color_divider" />
 
                     </FrameLayout>
