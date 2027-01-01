@@ -1043,4 +1043,17 @@
     <string name="mobile_settings_rewind_on_resume_summary">After a pause of 1 minute or longer, jump back 2–5 seconds when resuming playback.</string>
     <string name="mobile_settings_cap_30fps">Cap video at 30 fps</string>
     <string name="mobile_settings_cap_30fps_summary">Limit Auto video quality to 30 fps to save battery and mobile data.</string>
+    <string name="mobile_settings_shorts_play_once">Play Shorts once</string>
+    <string name="mobile_settings_shorts_play_once_summary">Stop at the end of a Short with a replay button instead of looping automatically.</string>
+    <string name="mobile_comments_save">Save comment</string>
+    <string name="mobile_comments_unsave">Remove saved</string>
+    <string name="mobile_comments_saved_toast">Comment saved offline</string>
+    <string name="mobile_comments_removed_toast">Comment removed from saved</string>
+    <string name="mobile_comments_view_saved">View saved comments (%1$d)</string>
+    <string name="mobile_comments_saved_title">Saved comments</string>
+    <string name="mobile_channel_filter">Filter</string>
+    <string name="mobile_channel_filter_all">All videos</string>
+    <string name="mobile_channel_filter_unwatched">Unwatched only</string>
+    <string name="mobile_channel_filter_watched">Watched only</string>
+    <string name="mobile_channel_hide_members">Hide members-only</string>
 </resources>
