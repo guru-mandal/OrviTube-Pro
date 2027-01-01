@@ -7541,12 +7541,13 @@ public class MobilePlaybackActivity extends MobileActivity
         FormatItem chosen = chosenVideoFormat();
 
         if (!isAutoFormat(chosen) && chosen.getHeight() > 0) {
-            return qualityLabel(chosen);
+            return com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(chosen));
         }
 
         FormatItem playing = mExoPlayerController != null ? mExoPlayerController.getPlayingVideoFormat() : null;
         return playing != null && playing.getHeight() > 0
-                ? getString(R.string.mobile_quality_auto_current, qualityLabel(playing))
+                ? getString(R.string.mobile_quality_auto_current,
+                        com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(playing)))
                 : getString(R.string.mobile_quality_auto_short);
     }
 
@@ -7562,7 +7563,8 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mQualityPill.getVisibility() == View.VISIBLE) {
             FormatItem playing = mExoPlayerController != null ? mExoPlayerController.getPlayingVideoFormat() : null;
             setTextIfChanged(mQualityPill, playing != null && playing.getHeight() > 0
-                    ? qualityLabel(playing) : getString(R.string.mobile_quality_auto_short));
+                    ? com.newtube.mobile.player.QualityBadgeStyle.format(qualityLabel(playing))
+                    : getString(R.string.mobile_quality_auto_short));
         }
     }
 
@@ -13471,7 +13473,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private void addRungRow(LinearLayout list, android.app.Dialog dialog, String openedForId,
             java.util.Map.Entry<String, FormatItem> rung, String selectedRung, boolean beyondDecoder) {
         FormatItem item = rung.getValue();
-        addQualityRow(list, withFormatInfo(rung.getKey(), item), rung.getKey().equals(selectedRung), () -> {
+        addQualityRow(list, withFormatInfo(com.newtube.mobile.player.QualityBadgeStyle.format(rung.getKey()), item),
+                rung.getKey().equals(selectedRung), () -> {
             dialog.dismiss();
             Video now = getVideo();
             if (!TextUtils.equals(openedForId, now != null ? now.videoId : null)) {
