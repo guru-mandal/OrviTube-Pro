@@ -1033,4 +1033,14 @@
     <string name="mobile_watch_pinned_short">Pinned</string>
     <string name="mobile_you_switch">Switch</string>
     <string name="mobile_you_private">Private</string>
+    <string name="mobile_frame_save">Save frame</string>
+    <string name="mobile_frame_saved">Saved frame: %1$s</string>
+    <string name="mobile_frame_save_failed">Could not save video frame</string>
+    <string name="mobile_share_start_at">Start at %1$s</string>
+    <string name="mobile_share_copy_link">Copy link</string>
+    <string name="mobile_share_link_copied">Link copied</string>
+    <string name="mobile_settings_rewind_on_resume">Rewind on resume</string>
+    <string name="mobile_settings_rewind_on_resume_summary">After a pause of 1 minute or longer, jump back 2–5 seconds when resuming playback.</string>
+    <string name="mobile_settings_cap_30fps">Cap video at 30 fps</string>
+    <string name="mobile_settings_cap_30fps_summary">Limit Auto video quality to 30 fps to save battery and mobile data.</string>
 </resources>
