@@ -672,6 +672,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean mScrubbing;
     private boolean mIsEnded;
     private long mLastPausedAtMs;
+    @Nullable private String mAltFallbackAttemptedId;
     private boolean mIsInPip;
     /** True between onStop and onStart; distinguishes PiP-dismiss orderings (see onPictureInPictureModeChanged). */
     private boolean mIsStopped;
@@ -8430,6 +8431,24 @@ public class MobilePlaybackActivity extends MobileActivity
             mStillAwaitReady = false;
             mStillAwaitFrame = false;
             hideVideoStill();
+            // ORVITUBE(alt-stream-fallback): try configured Invidious/Piped server once per video.
+            Video v = getVideo();
+            if (v != null && !TextUtils.isEmpty(v.videoId)
+                    && !v.videoId.equals(mAltFallbackAttemptedId)
+                    && com.newtube.mobile.player.AltStreamFallback.isEnabled(MobilePlaybackActivity.this)) {
+                mAltFallbackAttemptedId = v.videoId;
+                com.newtube.mobile.player.AltStreamFallback.resolveAsync(
+                        MobilePlaybackActivity.this, v.videoId, url -> {
+                            if (url == null || mPlayer == null || isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            com.newtube.mobile.ui.common.MobileSnackbar.show(
+                                    MobilePlaybackActivity.this, R.string.mobile_alt_stream_switching);
+                            mPlayer.setMediaItem(androidx.media3.common.MediaItem.fromUri(url));
+                            mPlayer.prepare();
+                            mPlayer.play();
+                        });
+            }
         }
 
         @Override

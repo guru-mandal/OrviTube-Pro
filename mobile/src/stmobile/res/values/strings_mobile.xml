@@ -1065,4 +1065,9 @@
     <string name="mobile_playlist_merged_count">Merged "%1$s" (%2$d unique, %3$d dupes removed)</string>
     <string name="mobile_playlist_merge_pick_two">Pick at least 2 playlists to merge</string>
     <string name="mobile_playlist_tools_empty">Play a queue or save 2+ playlists first</string>
+    <string name="mobile_settings_alt_stream">Invidious / Piped fallback</string>
+    <string name="mobile_settings_alt_stream_off">Off</string>
+    <string name="mobile_settings_alt_stream_invalid">Enter a valid http:// or https:// server URL</string>
+    <string name="mobile_settings_alt_stream_disable">Disable</string>
+    <string name="mobile_alt_stream_switching">Playing via fallback server…</string>
 </resources>
