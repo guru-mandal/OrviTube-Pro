@@ -374,6 +374,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private View mWatchDislike;
     private ImageView mWatchDislikeIcon;
     private TextView mWatchDislikeCount;
+    private TextView mWatchDislikeLabel;
     private View mWatchShare;
     /** ORVITUBE(music): shown only once {@link MusicLink} says the video is in YouTube Music. */
     private View mWatchMusic;
@@ -1442,6 +1443,8 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchDislike = findViewById(R.id.mobile_watch_dislike);
         mWatchDislikeIcon = findViewById(R.id.mobile_watch_dislike_icon);
         mWatchDislikeCount = findViewById(R.id.mobile_watch_dislike_count);
+        mWatchDislikeLabel = findViewById(R.id.mobile_watch_dislike_label);
+        syncWatchDislikeLabel();
         // ORVITUBE(issue #230): the fullscreen pill shows the page's like and dislike counts too.
         android.text.TextWatcher countMirror = new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -12305,6 +12308,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if (isCountUnset(mWatchDislikeCount)) {
                 mWatchDislikeCount.setVisibility(View.GONE);
             }
+            syncWatchDislikeLabel();
         }
     }
 
@@ -14689,6 +14693,7 @@ public class MobilePlaybackActivity extends MobileActivity
         } else if (!TextUtils.isEmpty(item.dislikeCount)) {
             mWatchDislikeCount.setText(item.dislikeCount);
         }
+        syncWatchDislikeLabel();
         if (!TextUtils.isEmpty(item.subscriberCount)) {
             mWatchSubs.setText(item.subscriberCount);
             mWatchSubs.setVisibility(View.VISIBLE);
@@ -14724,6 +14729,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchLikeCount.setVisibility(View.VISIBLE);
         // NEWTUBE(ryd-opt-in): no Return YouTube Dislike, no dislike number - just the thumb, as on YouTube.
         mWatchDislikeCount.setVisibility(showsDislikeCount() ? View.VISIBLE : View.GONE);
+        syncWatchDislikeLabel();
 
         // New video: clear comments/chat availability and any buffered chat until metadata returns.
         mCommentsKey = null;
@@ -14875,6 +14881,7 @@ public class MobilePlaybackActivity extends MobileActivity
             // Shown again: a page that sat offline hid them.
             mWatchLikeCount.setVisibility(View.VISIBLE);
             mWatchDislikeCount.setVisibility(showsDislikeCount() ? View.VISIBLE : View.GONE);
+            syncWatchDislikeLabel();
             if (isCountUnset(mWatchLikeCount) && !TextUtils.isEmpty(metadata.getLikeCount())) {
                 mLikeCountRaw = metadata.getLikeCount();
             }
@@ -15693,7 +15700,7 @@ public class MobilePlaybackActivity extends MobileActivity
             mWatchDownloadIcon.setImageResource(item != null && item.isDone() ? R.drawable.ic_watch_downloaded : R.drawable.ic_watch_mono_download);
             mPlayerDownload.setImageResource(icon);
             if (item != null && item.isDone()) {
-                mWatchDownloadLabel.setText(R.string.mobile_download_pill_downloaded);
+                mWatchDownloadLabel.setText(mWatchCompact ? R.string.mobile_watch_dl_done : R.string.mobile_download_pill_downloaded);
             } else if (item != null && item.state == DownloadItem.STATE_DOWNLOADING && item.progressPercent() >= 0) {
                 mWatchDownloadLabel.setText(item.progressPercent() + "%");
             } else if (item != null && item.isPaused()) {
@@ -15701,11 +15708,10 @@ public class MobilePlaybackActivity extends MobileActivity
             } else if (item != null && item.isActive()) {
                 mWatchDownloadLabel.setText(R.string.mobile_download_badge_queued);
             } else {
-                mWatchDownloadLabel.setText(R.string.dialog_download);
+                mWatchDownloadLabel.setText(mWatchCompact ? R.string.mobile_watch_dl : R.string.dialog_download);
             }
             if (mWatchCompact) {
-                mWatchDownloadLabel.setVisibility(item != null && (item.isActive() || item.isPaused())
-                        ? View.VISIBLE : View.GONE);
+                mWatchDownloadLabel.setVisibility(View.VISIBLE);
             }
         });
     }
@@ -15745,7 +15751,17 @@ public class MobilePlaybackActivity extends MobileActivity
         int label = pinned ? R.string.mobile_unpin_video : R.string.mobile_pin_video;
         mWatchPin.setContentDescription(getString(label));
         mWatchPinIcon.setContentDescription(getString(label));
-        mWatchPinLabel.setText(label);
+        mWatchPinLabel.setText(mWatchCompact
+                ? (pinned ? R.string.mobile_watch_pinned_short : R.string.mobile_watch_pin_short)
+                : label);
+    }
+
+    /** Shows the "Dislike" dock label whenever the ReturnYouTubeDislike count is hidden. */
+    private void syncWatchDislikeLabel() {
+        if (mWatchDislikeLabel != null && mWatchDislikeCount != null) {
+            mWatchDislikeLabel.setVisibility(mWatchDislikeCount.getVisibility() == View.VISIBLE
+                    ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void updateMusicPill(@Nullable Video video) {

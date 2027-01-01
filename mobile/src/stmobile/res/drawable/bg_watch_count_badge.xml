@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ORVITUBE(watch-liquid-glass): subtle frosted pill badge for the comments count. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/orvitube_glass_fill" />
+    <stroke android:width="0.5dp" android:color="@color/orvitube_glass_stroke" />
+    <corners android:radius="12dp" />
+</shape>

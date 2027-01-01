@@ -878,14 +878,14 @@
 
                 <FrameLayout
                     android:layout_width="64dp"
-                    android:layout_height="40dp">
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_orvi_home_resume"
+                    android:clipToOutline="true">
 
                     <ImageView
                         android:id="@+id/mobile_continue_thumb"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/bg_orvi_home_resume"
-                        android:clipToOutline="true"
                         android:contentDescription="@null"
                         android:scaleType="centerCrop" />
 
@@ -947,12 +947,12 @@
 
                 <ImageButton
                     android:id="@+id/mobile_continue_close"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:layout_marginStart="4dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="2dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@android:string/cancel"
-                    android:padding="7dp"
+                    android:padding="11dp"
                     android:src="@drawable/ic_sheet_close"
                     app:tint="@color/mobile_color_on_surface_secondary" />
             </LinearLayout>
