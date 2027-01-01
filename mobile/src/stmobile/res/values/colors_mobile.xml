@@ -87,6 +87,9 @@
     <color name="orvitube_glass_button">#12000000</color>
     <!-- ORVITUBE(glass): the watch page's Comments card, milky glass the page shows through. -->
     <color name="orvitube_watch_card">#8CFFFFFF</color>
+    <color name="orvitube_watch_pill_top">#14000000</color>
+    <color name="orvitube_watch_pill_bottom">#0A000000</color>
+    <color name="orvitube_watch_glass_rim">#24000000</color>
     <!-- ORVITUBE(search): milky like the Home pills: a see-through grey let the 6dp shadow show through it
          (issue #162's look), and the pill and its discs turned a dull grey on a white page. -->
     <color name="orvitube_search_glass_tint">#D9F7F7F8</color>

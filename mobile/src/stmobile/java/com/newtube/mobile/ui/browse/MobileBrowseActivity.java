@@ -363,9 +363,14 @@ public class MobileBrowseActivity extends MobileActivity
     @Nullable private String mContinueShownId;
     @Nullable private String mContinueDismissedId;
     @Nullable private String mContinueActiveId;
+    private boolean mIsResumed;
+    private boolean mContinueShowing;
+    private boolean mContinueShowScheduled;
     /** Once per cold app start/restart: never re-shows randomly while using the app. */
     private static boolean sContinuePopupOffered;
+    private final Runnable mContinueShowRunnable = this::showContinuePopupNow;
     private final Runnable mContinueHideRunnable = () -> hideContinuePopup(false);
+    private static final long CONTINUE_SHOW_DELAY_MS = 750L;
     private static final long CONTINUE_POPUP_MS = 6_000L;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
@@ -1148,6 +1153,7 @@ public class MobileBrowseActivity extends MobileActivity
         mMiniPlace = null;
         com.newtube.mobile.ui.playback.MiniSize.apply(this); // the type may have changed while Home stayed alive
         mMiniPlayerBar.setVisibility(View.VISIBLE);
+        hideContinuePopup(false);
         mMiniControls.show();
         updateMiniPlayPauseIcon(player);
 
@@ -1564,16 +1570,57 @@ public class MobileBrowseActivity extends MobileActivity
         boolean miniVisible = mMiniPlayerBar != null && mMiniPlayerBar.getVisibility() == View.VISIBLE;
         boolean playing = MiniPlayerBridge.isActive()
                 || com.newtube.mobile.player.Media3PlayerController.isAnyPlaying();
-        if (miniVisible || playing) {
+        boolean casting = mCastSessionManager != null
+                && (mCastSessionManager.isConnected() || mCastSessionManager.isPlayingOnTv());
+        if (miniVisible || playing || casting) {
             sContinuePopupOffered = true;
             hideContinuePopup(false);
             return;
         }
-        if (!isHomeAll() || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+        View content = findViewById(android.R.id.content);
+        if (!mIsResumed || mAskedWho != 0 || mPendingLastRestore
+                || (content != null && content.getVisibility() != View.VISIBLE)
+                || !isHomeAll() || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
             hideContinuePopup(false);
             return;
         }
-        if (sContinuePopupOffered) {
+        if (sContinuePopupOffered || mContinueShowScheduled) {
+            return;
+        }
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resume = resumeHomeState();
+        if (resume == null || resume.video == null || resume.video.videoId == null) {
+            hideContinuePopup(false);
+            return;
+        }
+        String id = resume.video.videoId;
+        if (id.equals(mContinueDismissedId) || id.equals(mContinueShownId)) {
+            return;
+        }
+        mContinueShowScheduled = true;
+        mContinuePopup.removeCallbacks(mContinueShowRunnable);
+        mContinuePopup.postDelayed(mContinueShowRunnable, CONTINUE_SHOW_DELAY_MS);
+    }
+
+    private void showContinuePopupNow() {
+        mContinueShowScheduled = false;
+        if (mContinuePopup == null || isFinishing() || isDestroyed() || sContinuePopupOffered) {
+            return;
+        }
+        boolean miniVisible = mMiniPlayerBar != null && mMiniPlayerBar.getVisibility() == View.VISIBLE;
+        boolean playing = MiniPlayerBridge.isActive()
+                || com.newtube.mobile.player.Media3PlayerController.isAnyPlaying();
+        boolean casting = mCastSessionManager != null
+                && (mCastSessionManager.isConnected() || mCastSessionManager.isPlayingOnTv());
+        if (miniVisible || playing || casting) {
+            sContinuePopupOffered = true;
+            hideContinuePopup(false);
+            return;
+        }
+        View content = findViewById(android.R.id.content);
+        if (!mIsResumed || mAskedWho != 0 || mPendingLastRestore
+                || (content != null && content.getVisibility() != View.VISIBLE)
+                || !isHomeAll() || com.newtube.mobile.ui.common.IncognitoMode.isOn(this)) {
+            hideContinuePopup(false);
             return;
         }
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State resume = resumeHomeState();
@@ -1586,23 +1633,54 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         sContinuePopupOffered = true;
+        mContinueShowing = true;
         mContinueActiveId = id;
         mContinueShownId = id;
         ImageView thumb = mContinuePopup.findViewById(R.id.mobile_continue_thumb);
-        com.bumptech.glide.Glide.with(this).load(resume.video.getCardImageUrl()).centerCrop().into(thumb);
+        String primaryThumb = validImageUrl(resume.video.getCardImageUrl());
+        com.newtube.mobile.ui.common.LocalThumbnails.fill(resume.video);
+        String encodedId = android.net.Uri.encode(id);
+        String mqFallback = "https://i.ytimg.com/vi/" + encodedId + "/mqdefault.jpg";
+        String hqFallback = "https://i.ytimg.com/vi/" + encodedId + "/hqdefault.jpg";
+        String thumbUrl = primaryThumb != null ? primaryThumb : mqFallback;
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> hqRequest =
+                com.bumptech.glide.Glide.with(this)
+                        .load(hqFallback)
+                        .placeholder(R.drawable.bg_orvi_home_resume)
+                        .centerCrop();
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> fallbackRequest =
+                thumbUrl.equals(mqFallback)
+                        ? hqRequest
+                        : com.bumptech.glide.Glide.with(this)
+                                .load(mqFallback)
+                                .placeholder(R.drawable.bg_orvi_home_resume)
+                                .error(hqRequest)
+                                .centerCrop();
+        com.bumptech.glide.Glide.with(this)
+                .load(thumbUrl)
+                .placeholder(R.drawable.bg_orvi_home_resume)
+                .error(fallbackRequest)
+                .centerCrop()
+                .into(thumb);
         ((TextView) mContinuePopup.findViewById(R.id.mobile_continue_title)).setText(resume.video.getTitle());
         long minutes = Math.max(1, (resume.durationMs - resume.positionMs + 59999) / 60000);
         ((TextView) mContinuePopup.findViewById(R.id.mobile_continue_time)).setText(
                 getResources().getQuantityString(R.plurals.mobile_home_minutes_left, (int) minutes, (int) minutes));
         android.widget.ProgressBar progress = mContinuePopup.findViewById(R.id.mobile_continue_progress);
         progress.setProgress((int) Math.min(100, resume.positionMs * 100d / resume.durationMs));
+        View playBtn = mContinuePopup.findViewById(R.id.mobile_continue_play);
         View.OnClickListener resumeClick = v -> {
+            if (!mContinueShowing) {
+                return;
+            }
             hideContinuePopup(true);
             com.newtube.mobile.ui.playback.PlayerTransitionBridge.clear();
             onVideoClicked(resume.video);
         };
+        mContinuePopup.setClickable(true);
         mContinuePopup.setOnClickListener(resumeClick);
-        mContinuePopup.findViewById(R.id.mobile_continue_play).setOnClickListener(resumeClick);
+        playBtn.setClickable(true);
+        playBtn.setOnClickListener(resumeClick);
 
         mContinuePopup.removeCallbacks(mContinueHideRunnable);
         mContinuePopup.animate().cancel();
@@ -1613,19 +1691,45 @@ public class MobileBrowseActivity extends MobileActivity
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         if (mContinueTimerBar != null) {
             mContinueTimerBar.animate().cancel();
-            mContinueTimerBar.setPivotX(0f);
             mContinueTimerBar.setScaleX(1f);
-            mContinueTimerBar.animate().scaleX(0f).setDuration(CONTINUE_POPUP_MS)
-                    .setInterpolator(new android.view.animation.LinearInterpolator()).start();
+            mContinueTimerBar.post(() -> {
+                if (!mContinueShowing || mContinueTimerBar == null) {
+                    return;
+                }
+                boolean rtl = mContinueTimerBar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                mContinueTimerBar.setPivotX(rtl ? mContinueTimerBar.getWidth() : 0f);
+                mContinueTimerBar.setScaleX(1f);
+                mContinueTimerBar.animate().scaleX(0f).setDuration(CONTINUE_POPUP_MS)
+                        .setInterpolator(new android.view.animation.LinearInterpolator()).start();
+            });
         }
         mContinuePopup.postDelayed(mContinueHideRunnable, CONTINUE_POPUP_MS);
     }
 
+    @Nullable private static String validImageUrl(@Nullable String url) {
+        if (url == null) {
+            return null;
+        }
+        String trimmed = url.trim();
+        if (trimmed.isEmpty() || "null".equalsIgnoreCase(trimmed)) {
+            return null;
+        }
+        return trimmed;
+    }
+
     private void hideContinuePopup(boolean dismissed) {
+        mContinueShowScheduled = false;
+        mContinueShowing = false;
         if (mContinuePopup == null) {
             return;
         }
+        mContinuePopup.removeCallbacks(mContinueShowRunnable);
         mContinuePopup.removeCallbacks(mContinueHideRunnable);
+        mContinuePopup.setClickable(false);
+        View playBtn = mContinuePopup.findViewById(R.id.mobile_continue_play);
+        if (playBtn != null) {
+            playBtn.setClickable(false);
+        }
         if (dismissed && mContinueActiveId != null) {
             mContinueDismissedId = mContinueActiveId;
         }
@@ -1648,8 +1752,11 @@ public class MobileBrowseActivity extends MobileActivity
         for (int i = states.size() - 1; i >= 0; i--) {
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State state = states.get(i);
             Video video = state.video;
-            if (video == null || video.videoId == null || video.incognito || video.isLive || video.isMusic
+            if (video == null || video.videoId == null || video.videoId.trim().isEmpty()
+                    || video.incognito || video.isLive || video.isMusic
                     || video.isLocal() || video.isRemote || video.isShorts || video.belongsToShorts()) continue;
+            String title = video.getTitle();
+            if (title == null || title.trim().isEmpty()) continue;
             if (state.positionMs >= 10000 && state.durationMs > 0 &&
                     state.durationMs - state.positionMs >= 10000 && state.positionMs < state.durationMs * .95)
                 return state;
@@ -1953,6 +2060,13 @@ public class MobileBrowseActivity extends MobileActivity
             mIncognitoButton.clearColorFilter();
         }
         mIncognitoButton.setSelected(on);
+        com.google.android.material.button.MaterialButton youPrivate = findViewById(R.id.mobile_you_private);
+        if (youPrivate != null) {
+            int color = getColorInt(on ? R.color.mobile_color_cast_active : R.color.mobile_color_on_surface);
+            youPrivate.setTextColor(color);
+            youPrivate.setIconTint(android.content.res.ColorStateList.valueOf(color));
+            youPrivate.setSelected(on);
+        }
     }
 
     /** Hardware volume keys drive the TV while casting; everything else falls through. */
@@ -2781,6 +2895,18 @@ public class MobileBrowseActivity extends MobileActivity
         });
         findViewById(R.id.mobile_you_account_sub).setOnClickListener(this::popText);
         findViewById(R.id.mobile_you_accounts).setOnClickListener(v -> AccountsSheet.show(this, this::updateAccountRow));
+        View youPrivate = findViewById(R.id.mobile_you_private);
+        if (youPrivate != null) {
+            youPrivate.setOnClickListener(v -> {
+                boolean on = com.newtube.mobile.ui.common.IncognitoMode.toggle(this);
+                updateIncognitoIcon();
+                if (on) hideContinuePopup(false);
+                updateStrip();
+                if (mAdapter != null) submitGrid();
+                com.newtube.mobile.ui.common.MobileSnackbar.show(this,
+                        getString(on ? R.string.orvi_incognito_on : R.string.orvi_incognito_off));
+            });
+        }
         findViewById(R.id.mobile_you_settings).setOnClickListener(v -> openSettings());
         findViewById(R.id.mobile_you_recap).setOnClickListener(v -> // ORVITUBE(recap, #487)
                 com.newtube.mobile.ui.signin.MobileRecapActivity.open(this, v));
@@ -2840,7 +2966,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** ORVITUBE(you page): a quick springy pop of the touched text, nothing else. */
     private void popText(View text) {
-        text.setPivotX(0f); // grows from its start, so it stays lined up with the avatar
+        text.setPivotX(text.getWidth() / 2f);
         text.setPivotY(text.getHeight() / 2f);
         text.animate().cancel();
         text.animate().scaleX(1.12f).scaleY(1.12f).setDuration(110)
@@ -3230,42 +3356,36 @@ public class MobileBrowseActivity extends MobileActivity
 
         if (!explore.isEmpty()) {
             addYouGroupLabel(getString(R.string.mobile_you_explore));
-            addYouSectionRows(explore, 4);
+            addYouSectionRows(explore, 3);
         }
 
-        // ORVITUBE(you page): a small pill in the accent's gradient at the very bottom, straight to the
-        // support cards (About stays in Settings).
+        // ORVITUBE(you-redesign): dynamic current version pill ("OrviTube 4.2.1") at the bottom.
         float dp = getResources().getDisplayMetrics().density;
         int accent = com.newtube.mobile.ui.common.Accent.index(this);
         int from = com.newtube.mobile.ui.common.Accent.START[accent];
         int to = com.newtube.mobile.ui.common.Accent.END[accent];
-        // Light accents (Honey, Pearl, a pale custom one) take dark words, the rest white.
         int ink = androidx.core.graphics.ColorUtils.calculateLuminance(from) > 0.5 ? 0xFF1C1C1E : 0xFFFFFFFF;
         android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[] {from, to});
         fill.setCornerRadius(100 * dp);
-        TextView support = new TextView(this);
-        support.setText(R.string.mobile_you_support);
-        support.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        support.setTextColor(ink);
-        support.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        support.setBackground(fill);
-        android.graphics.drawable.Drawable heart = getDrawable(R.drawable.ic_orvitune_heart_filled).mutate();
-        heart.setTint(ink);
-        heart.setBounds(0, 0, Math.round(12 * dp), Math.round(12 * dp));
-        support.setCompoundDrawablesRelative(heart, null, null, null);
-        support.setCompoundDrawablePadding(Math.round(5 * dp));
-        support.setGravity(android.view.Gravity.CENTER);
-        support.setPadding(Math.round(11 * dp), Math.round(5 * dp), Math.round(13 * dp), Math.round(5 * dp));
-        support.setElevation(2 * dp);
-        support.setClickable(false);
-        support.setFocusable(false);
+        fill.setStroke(Math.round(0.8f * dp), 0x38FFFFFF);
+        TextView versionBadge = new TextView(this);
+        versionBadge.setText("OrviTube " + com.liskovsoft.smartyoutubetv2.tv.BuildConfig.VERSION_NAME);
+        versionBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        versionBadge.setTextColor(ink);
+        versionBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        versionBadge.setBackground(fill);
+        versionBadge.setGravity(android.view.Gravity.CENTER);
+        versionBadge.setPadding(Math.round(14 * dp), Math.round(5 * dp), Math.round(14 * dp), Math.round(5 * dp));
+        versionBadge.setElevation(2 * dp);
+        versionBadge.setClickable(false);
+        versionBadge.setFocusable(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        params.topMargin = Math.round(28 * dp);
+        params.topMargin = Math.round(24 * dp);
         params.bottomMargin = Math.round(14 * dp);
-        mYouRows.addView(support, params);
+        mYouRows.addView(versionBadge, params);
     }
 
     /** The last built You rows' inputs; null until the first build. */
@@ -3301,7 +3421,7 @@ public class MobileBrowseActivity extends MobileActivity
     private void addYouSectionRows(List<BrowseSection> sections, int perLine) {
         List<View> rows = new ArrayList<>();
         for (BrowseSection section : sections) {
-            View row = youSectionRow(section, perLine > 1);
+            View row = youSectionRow(section, perLine > 1, perLine == 3);
             if (perLine == 2) {
                 ((TextView) row.findViewById(R.id.mobile_you_row_label)).setMaxLines(2);
                 Video channel = pinnedChannel(section);
@@ -3370,13 +3490,19 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private View youSectionRow(BrowseSection section, boolean tile) {
+        return youSectionRow(section, tile, false);
+    }
+
+    private View youSectionRow(BrowseSection section, boolean tile, boolean compactHorizontal) {
         int sectionId = section.getId();
-        View row = addYouRow(tile ? R.layout.item_mobile_you_tile : R.layout.item_mobile_you_pill,
-                section.getResId(), section.getTitle(), () -> openFromYou(sectionId));
+        int layout = compactHorizontal ? R.layout.item_mobile_you_explore_tile
+                : tile ? R.layout.item_mobile_you_tile : R.layout.item_mobile_you_pill;
+        View row = addYouRow(layout, section.getResId(), section.getTitle(), () -> openFromYou(sectionId));
         float density = getResources().getDisplayMetrics().density;
+        int heightDp = compactHorizontal ? 46 : tile ? 74 : 64;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                Math.round((tile ? 88 : 64) * density), 1f);
-        int margin = Math.round(5 * density);
+                Math.round(heightDp * density), 1f);
+        int margin = Math.round((compactHorizontal ? 4 : 5) * density);
         lp.setMargins(margin, margin, margin, margin);
         row.setLayoutParams(lp);
         row.setOnLongClickListener(v -> {
@@ -3401,7 +3527,7 @@ public class MobileBrowseActivity extends MobileActivity
                     .openChannel(playlist);
         });
         float density = getResources().getDisplayMetrics().density;
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(88 * density), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.round(74 * density), 1f);
         int margin = Math.round(5 * density);
         lp.setMargins(margin, margin, margin, margin);
         row.setLayoutParams(lp);
@@ -5458,6 +5584,7 @@ public class MobileBrowseActivity extends MobileActivity
             }
         }
         super.onResume();
+        mIsResumed = true;
         if (mBottomNav != null) saveLastNavigation(mBottomNav.getSelectedItemId());
         syncPinnedShelf();
         finishNavLens();
@@ -5588,6 +5715,7 @@ public class MobileBrowseActivity extends MobileActivity
         MiniPlayerBridge.registerMiniHost(this);
         MiniPlayerBridge.clearPendingCardFold(mMiniCardFold);
         syncMiniPlayer();
+        syncContinuePopup();
         if (mMiniPopPending) {
             mMiniPopPending = false;
             if (mMiniPlayerBar.getVisibility() == View.VISIBLE) {
@@ -5730,6 +5858,7 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onPause() {
         super.onPause();
+        mIsResumed = false;
         hideContinuePopup(false);
         if (mOfflineWatch != null) mOfflineWatch.stop();
         mPreview.stop();
@@ -5928,6 +6057,10 @@ public class MobileBrowseActivity extends MobileActivity
     @Override
     protected void onDestroy() {
         ++mHomeChipsGeneration;
+        if (mContinuePopup != null) {
+            mContinuePopup.removeCallbacks(mContinueShowRunnable);
+            mContinuePopup.removeCallbacks(mContinueHideRunnable);
+        }
         if (mMiniPip != null) {
             mMiniPip.release(); // destroyed in PiP: its audio receiver would otherwise stay registered
         }

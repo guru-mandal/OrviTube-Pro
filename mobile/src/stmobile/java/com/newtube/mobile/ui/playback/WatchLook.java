@@ -180,6 +180,7 @@ public final class WatchLook {
         if (save == null || !(save.getParent() instanceof android.view.ViewGroup)) return;
         android.view.ViewGroup row = (android.view.ViewGroup) save.getParent();
         java.util.List<android.view.View> chips = new java.util.ArrayList<>();
+        boolean dock = activity.findViewById(R.id.mobile_watch_actions_dock) != null;
         boolean matte = com.newtube.mobile.ui.common.NavStyle.isAurora(activity)
                 && !com.newtube.mobile.ui.common.Glass.isLiquid(activity);
         android.view.View comments = activity.findViewById(R.id.mobile_watch_comments_entry);
@@ -191,25 +192,35 @@ public final class WatchLook {
             }
             if (v != null && !chips.contains(v)) {
                 chips.add(v);
-                // Inset backgrounds report their own padding; swapping the theme must not collapse
-                // an action chip down to its bare icon, or change the layout when revisiting Settings.
-                int start = v.getPaddingStart(), top = v.getPaddingTop();
-                int end = v.getPaddingEnd(), bottom = v.getPaddingBottom();
-                v.setBackgroundResource(matte ? R.drawable.bg_watch_matte_action : R.drawable.mobile_watch_pill_bg_touch);
-                v.setPaddingRelative(start, top, end, bottom);
-                v.setMinimumHeight(dp(activity, 60)); // 48dp visible surface + 6dp inset on either edge
-                v.setMinimumWidth(dp(activity, 48));
-                if (v instanceof android.widget.LinearLayout) {
-                    ((android.widget.LinearLayout) v).setGravity(android.view.Gravity.CENTER);
-                }
-                if ("mobile_watch_like".equals(name)) {
-                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_like), activity);
-                    sizeRatingHalf(activity.findViewById(R.id.mobile_watch_dislike), activity);
+                if (dock) {
+                    if ("mobile_watch_like".equals(name)) {
+                        v.setBackground(null);
+                        v.setPaddingRelative(0, 0, 0, 0);
+                        sizeDockTile(activity.findViewById(R.id.mobile_watch_like), activity);
+                        sizeDockTile(activity.findViewById(R.id.mobile_watch_dislike), activity);
+                    } else {
+                        sizeDockTile(v, activity);
+                    }
                 } else {
-                    // Compact mode is icon-only unless a running download exposes its status label.
-                    // Keep the explicit minimum even if the previous theme's inset had no side padding.
-                    v.setPaddingRelative(Math.max(start, dp(activity, 12)), top,
-                            Math.max(end, dp(activity, 12)), bottom);
+                    // Inset backgrounds report their own padding; swapping the theme must not collapse
+                    // an action chip down to its bare icon, or change the layout when revisiting Settings.
+                    int start = v.getPaddingStart(), top = v.getPaddingTop();
+                    int end = v.getPaddingEnd(), bottom = v.getPaddingBottom();
+                    v.setBackgroundResource(matte ? R.drawable.bg_watch_matte_action : R.drawable.mobile_watch_pill_bg_touch);
+                    v.setPaddingRelative(start, top, end, bottom);
+                    v.setMinimumHeight(dp(activity, 60)); // 48dp visible surface + 6dp inset on either edge
+                    v.setMinimumWidth(dp(activity, 48));
+                    if (v instanceof android.widget.LinearLayout) {
+                        ((android.widget.LinearLayout) v).setGravity(android.view.Gravity.CENTER);
+                    }
+                    if ("mobile_watch_like".equals(name)) {
+                        sizeRatingHalf(activity.findViewById(R.id.mobile_watch_like), activity);
+                        sizeRatingHalf(activity.findViewById(R.id.mobile_watch_dislike), activity);
+                    } else {
+                        // Keep the explicit minimum even if the previous theme's inset had no side padding.
+                        v.setPaddingRelative(Math.max(start, dp(activity, 12)), top,
+                                Math.max(end, dp(activity, 12)), bottom);
+                    }
                 }
                 // #400: a button hidden in Settings > Player buttons. Music and Download come and go
                 // with the video, so their own code checks isShown too.
@@ -220,7 +231,7 @@ public final class WatchLook {
             }
         }
         if (chips.size() < 2) return;
-        int first = margin(row.getChildAt(0)), rest = dp(activity, 8);
+        int first = dock ? 0 : margin(row.getChildAt(0)), rest = dock ? 0 : dp(activity, 8);
         for (android.view.View chip : chips) {
             row.removeView(chip);
             row.addView(chip);
@@ -230,6 +241,17 @@ public final class WatchLook {
             if (chip.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
                 ((android.view.ViewGroup.MarginLayoutParams) chip.getLayoutParams()).setMarginStart(i == 0 ? first : rest);
             }
+        }
+    }
+
+    private static void sizeDockTile(android.view.View tile, Context context) {
+        if (tile == null) return;
+        tile.setBackgroundResource(R.drawable.bg_watch_dock_item);
+        tile.setMinimumHeight(dp(context, 52));
+        tile.setMinimumWidth(dp(context, 52));
+        tile.setPaddingRelative(dp(context, 4), dp(context, 7), dp(context, 4), dp(context, 7));
+        if (tile instanceof android.widget.LinearLayout) {
+            ((android.widget.LinearLayout) tile).setGravity(android.view.Gravity.CENTER);
         }
     }
 

@@ -805,6 +805,8 @@ public class MobileMainApplication extends MainApplication {
         // list the user's WHOLE search history as its suggestions; now only the past searches that
         // match it. The empty field still shows the full history. TV never calls this.
         com.liskovsoft.youtubeapi.search.v2.SearchServiceGates.setHistoryMatchesQuery(true);
+        com.liskovsoft.youtubeapi.search.v2.SearchServiceGates.setHistoryDisabled(
+                com.liskovsoft.smartyoutubetv2.common.prefs.SearchData.instance(this).isSearchHistoryDisabled());
 
         // PHONE UI (mobile-only): shared settings screens, card menus and sharing take their phone
         // form - TV-only settings rows hidden, menus that close and confirm with a Snackbar, share
