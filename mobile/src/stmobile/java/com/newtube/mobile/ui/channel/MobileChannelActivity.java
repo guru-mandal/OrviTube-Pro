@@ -681,7 +681,7 @@ public class MobileChannelActivity extends MobileActivity
         android.transition.TransitionManager.beginDelayedTransition(findViewById(R.id.mobile_channel_toolbar), morph);
 
         int bar = open ? View.GONE : View.VISIBLE;
-        mTitleView.setVisibility(bar);
+        mTitleView.setVisibility(View.GONE);
         findViewById(R.id.mobile_channel_posts).setVisibility(bar);
         Section active = mSections.get(mActiveSectionId);
         findViewById(R.id.mobile_channel_sort).setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);

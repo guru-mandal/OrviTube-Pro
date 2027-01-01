@@ -138,19 +138,19 @@
             android:padding="12dp"
             android:src="@drawable/ic_mobile_back_arrow" />
 
+        <!-- ORVITUBE(channel-header): keep title view hidden for internal name lookups; no duplicate
+             channel name in the top bar. Spacer pushes Search / Posts / Sort / Filter to the right. -->
         <TextView
             android:id="@+id/mobile_channel_title"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingEnd="16dp"
+            android:layout_height="0dp"
             android:text="@string/header_channels"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            tools:text="Some Channel" />
+            android:visibility="gone" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <!-- ORVITUBE(channel search): a magnifier pill; a tap grows it into a search field across
              the bar (title and pills fade out), searching this channel's videos by name. -->
