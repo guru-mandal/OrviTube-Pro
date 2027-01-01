@@ -7,6 +7,30 @@ OrviTube release history.<br>
 
 </div>
 
+## 4.2.5
+
+> **Update** · `versionCode 40205`
+
+### What's New
+- **Watch Page Liquid Glass Redesign (PR #29):** Replaced separate pill/circle action buttons with a unified 6-column **Liquid Glass action dock** (`Like`, `Dislike`, `Save`/`Saved`, `Share`, `DL`/`Done`, `Pin`/`Pinned`), frosted comments card with count pill and circular chevron badge, **Geometric** action icons, and a **Duotone Glass** curved Share icon. Dark and light theme aware.
+- **You Section Redesign (PR #31):** Centered Hero Minimal profile header with frosted avatar and unified 3-button glass dock (`Switch | Private | Settings`), dynamic 4-column **Library** glass grid, compact 3-column **Explore** dock, redesigned geometric **Shield** Private/Incognito icon, and dynamic bottom version badge (`OrviTube 4.2.5`).
+
+### Fixes & Improvements
+- **Feed Scroll Flicker Fix (PR #33, fixes #27):** Replaced `notifyDataSetChanged()` in `HomeRowsAdapter` with `DiffUtil`, disabled `SimpleItemAnimator` change animations on the feed grid and horizontal carousels, cached 404 `hq720.jpg` thumbnail URLs so scroll-back never retries/flashes them, and skipped redundant Glide cross-fades when the same URL is already displayed.
+- **Continue Watching Popup (PR #28):** Fixed missing local history thumbnails with a Glide fallback chain (`cardImageUrl` → `mqdefault.jpg` → `hqdefault.jpg`), delayed cold-start display past `LaunchSplash`, prevented premature consumption behind the profile picker/tab restore/permission dialog, added Cast and overlap guards, clipped progress bar to rounded corners, and enlarged close button touch target to `40dp`.
+- **Search History Fix (PR #30 + MediaServiceCore #1):** Filtered removed tags on typed queries as well as empty queries, persisted cleared server tags so they stay hidden if remote clear lags/fails, trimmed and deduplicated tags case-insensitively, synced "Don't keep search history" into storage, and bumped `mSuggestGeneration` on delete/clear to drop stale in-flight responses.
+- **Playback, Shorts, Music & Downloads Fixes (PR #32):**
+  - Fresh-link reconnect when a video keeps buffering (`FreshRouteTest`).
+  - Faster opening of the first video after returning from background.
+  - Steady **Ambient mode** glow (50/50 Fast mode blend + constant-opacity `underAlpha` math).
+  - Fully hidden **Shorts** buttons in clear mode (no taps/drawing).
+  - Fullscreen video colors panel closes on video tap.
+  - Unreachable add-on status shown on its row.
+  - **Slowed + reverb Off** disables all related effects, not only speed.
+  - Removed pale bottom line under the reverb pill (`Shader.TileMode.DECAL`).
+  - Cancelled downloads clean up all partial video/audio/thumbnail/subtitle files.
+  - Long labels on **You** tab tiles can wrap across two lines.
+
 ## 4.2.1
 
 > **Hotfix** · `versionCode 40201`
