@@ -1056,4 +1056,13 @@
     <string name="mobile_channel_filter_unwatched">Unwatched only</string>
     <string name="mobile_channel_filter_watched">Watched only</string>
     <string name="mobile_channel_hide_members">Hide members-only</string>
+    <string name="mobile_history_filter_unfinished">Unfinished</string>
+    <string name="mobile_playlist_tools_title">Queue &amp; merge playlists</string>
+    <string name="mobile_playlist_save_queue">Save queue as playlist</string>
+    <string name="mobile_playlist_merge">Merge playlists (no duplicates)</string>
+    <string name="mobile_playlist_name_hint">Playlist name</string>
+    <string name="mobile_playlist_saved_count">Saved "%1$s" (%2$d videos)</string>
+    <string name="mobile_playlist_merged_count">Merged "%1$s" (%2$d unique, %3$d dupes removed)</string>
+    <string name="mobile_playlist_merge_pick_two">Pick at least 2 playlists to merge</string>
+    <string name="mobile_playlist_tools_empty">Play a queue or save 2+ playlists first</string>
 </resources>

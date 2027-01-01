@@ -2203,6 +2203,10 @@ public class MobilePlaybackActivity extends MobileActivity
             }
         });
         mQueueHeader.setOnClickListener(v -> toggleQueueExpanded());
+        mQueueHeader.setOnLongClickListener(v -> {
+            LocalPlaylistTools.showSheet(this, mQueueVideos);
+            return true;
+        });
         mQueueShuffle.setOnClickListener(v -> {
             Video video = getVideo();
             if (PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE) {
@@ -7276,6 +7280,10 @@ public class MobilePlaybackActivity extends MobileActivity
                         long pos = mPlayer != null ? mPlayer.getCurrentPosition() : 0L;
                         FrameCapture.capture(this, mPlayerView.getContentFrame(), v != null ? v.videoId : null, pos);
                     });
+        }
+        if (!mQueueVideos.isEmpty()) {
+            addMenuRow(content, sheet, R.drawable.ic_watch_mono_save, R.string.mobile_playlist_tools_title,
+                    null, false, () -> LocalPlaylistTools.showSheet(this, mQueueVideos));
         }
         if (Helpers.isPictureInPictureSupported(this) && !noShortsPip()) {
             addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,

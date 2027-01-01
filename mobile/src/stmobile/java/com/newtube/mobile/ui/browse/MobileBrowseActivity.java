@@ -4203,6 +4203,14 @@ public class MobileBrowseActivity extends MobileActivity
             }
             return shown;
         }
+        if (filter == ShortsSegment.UNFINISHED) { // History's: started (>0%) but not finished (<90%)
+            for (Video video : videos) {
+                if (video != null && video.percentWatched > 0f && video.percentWatched < 90f) {
+                    shown.add(video);
+                }
+            }
+            return shown;
+        }
         if (filter == ShortsSegment.ALL && mCurrentSectionId == MediaGroup.TYPE_HISTORY) {
             return historyShelves(videos);
         }

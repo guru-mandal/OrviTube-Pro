@@ -26,6 +26,7 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     static final int VIDEOS = 1;
     static final int SHORTS = 2;
     static final int MUSIC = 3;
+    static final int UNFINISHED = 4;
 
     interface Picked {
         void onPicked(int filter);
@@ -100,7 +101,7 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private int[] filters() {
         boolean shorts = !shortsOff();
         if (mMusic) {
-            return shorts ? new int[] {ALL, VIDEOS, SHORTS, MUSIC} : new int[] {ALL, MUSIC};
+            return shorts ? new int[] {ALL, VIDEOS, SHORTS, MUSIC, UNFINISHED} : new int[] {ALL, MUSIC, UNFINISHED};
         }
         return shorts ? new int[] {ALL, VIDEOS, SHORTS} : new int[] {ALL};
     }
@@ -115,7 +116,8 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private int[] labels() {
         int[] names = {R.string.mobile_playlist_filter_all, R.string.mobile_playlist_filter_videos,
-                R.string.mobile_playlist_filter_shorts, R.string.header_music};
+                R.string.mobile_playlist_filter_shorts, R.string.header_music,
+                R.string.mobile_history_filter_unfinished};
         int[] filters = filters();
         int[] labels = new int[filters.length];
         for (int i = 0; i < filters.length; i++) {
