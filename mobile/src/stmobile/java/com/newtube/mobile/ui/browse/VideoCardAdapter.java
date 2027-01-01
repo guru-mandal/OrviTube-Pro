@@ -1134,6 +1134,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         /** A feed rendition on i.ytimg.com: the video's folder, then hqdefault, sddefault, mqdefault or hq720. */
         private static final java.util.regex.Pattern FEED_THUMB = java.util.regex.Pattern.compile(
                 "^(https://i\\.ytimg\\.com/vi/[^/]+)/(?:hqdefault|sddefault|mqdefault|hq720)\\.jpg(?:\\?.*)?$");
+        /** Issue #27: remember hq720 URLs that 404 so scrolling back never retries and flashes them again. */
+        private static final int MAX_FAILED_SHARP = 500;
+        private static final java.util.Set<String> sFailedSharpUrls =
+                java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
         /**
          * Issue #452: the TV feed hands 480-640 px renditions; stretched about 2x on a full-width card they
@@ -1143,7 +1147,19 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         public static String sharp(Context context, String url) {
             if (url == null || thumbWidth(context) <= 640) return url;
             java.util.regex.Matcher m = FEED_THUMB.matcher(url);
-            return m.matches() ? m.group(1) + "/hq720.jpg" : url;
+            if (!m.matches()) return url;
+            String upgraded = m.group(1) + "/hq720.jpg";
+            return sFailedSharpUrls.contains(upgraded) ? url : upgraded;
+        }
+
+        private static void markSharpFailed(@Nullable String url) {
+            if (url == null || !url.endsWith("/hq720.jpg")) return;
+            synchronized (sFailedSharpUrls) {
+                if (sFailedSharpUrls.size() >= MAX_FAILED_SHARP) {
+                    sFailedSharpUrls.clear();
+                }
+                sFailedSharpUrls.add(url);
+            }
         }
 
         /**
@@ -1197,6 +1213,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
 
         private void bindThumbnail(Context context, Video video) {
             String thumbnailUrl = thumbnailUrl(context, video);
+            // Issue #27: avoid re-firing Glide cross-fade if this holder already displays the same URL.
+            if (thumbnailUrl != null && thumbnailUrl.equals(mBoundThumbUrl) && mThumbnail.getDrawable() != null) {
+                return;
+            }
             mBoundThumbUrl = thumbnailUrl;
 
             int w = thumbWidth(context);
@@ -1219,7 +1239,26 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                 int[] size = thumbSize(context, video);
                 request = request.error(shortsFallback(context, video.videoId, size[0], size[1]));
             } else if (fallbackUrl != null && !fallbackUrl.equals(thumbnailUrl)) {
-                request = request.error(Glide.with(context)
+                final String failedUrl = thumbnailUrl;
+                request = request.addListener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    @Override
+                    public boolean onLoadFailed(com.bumptech.glide.load.engine.GlideException e, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            boolean isFirstResource) {
+                        markSharpFailed(failedUrl);
+                        if (failedUrl.equals(mBoundThumbUrl)) {
+                            mBoundThumbUrl = fallbackUrl;
+                        }
+                        return false;
+                    }
+
+                    @Override
+                    public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
+                        return false;
+                    }
+                }).error(Glide.with(context)
                         .load(fallbackUrl)
                         .format(DecodeFormat.PREFER_RGB_565)
                         .override(w, sThumbH)

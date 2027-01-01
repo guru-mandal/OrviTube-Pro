@@ -72,8 +72,37 @@ final class HomeRowsAdapter extends RecyclerView.Adapter<HomeRowsAdapter.RowHold
             row.videos.add(video);
             row.feedCards++;
         }
+        final List<Row> oldRows = mRows;
         mRows = rows;
-        notifyDataSetChanged();
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff =
+                androidx.recyclerview.widget.DiffUtil.calculateDiff(new androidx.recyclerview.widget.DiffUtil.Callback() {
+                    @Override
+                    public int getOldListSize() {
+                        return oldRows.size();
+                    }
+
+                    @Override
+                    public int getNewListSize() {
+                        return rows.size();
+                    }
+
+                    @Override
+                    public boolean areItemsTheSame(int oldPos, int newPos) {
+                        return oldPos == newPos && TextUtils.equals(oldRows.get(oldPos).title, rows.get(newPos).title);
+                    }
+
+                    @Override
+                    public boolean areContentsTheSame(int oldPos, int newPos) {
+                        List<Video> a = oldRows.get(oldPos).videos;
+                        List<Video> b = rows.get(newPos).videos;
+                        if (a.size() != b.size()) return false;
+                        for (int i = 0; i < a.size(); i++) {
+                            if (a.get(i) != b.get(i)) return false;
+                        }
+                        return true;
+                    }
+                });
+        diff.dispatchUpdatesTo(this);
     }
 
     /** Local header update: do not reset the network feed or its scroll state. */
@@ -166,10 +195,19 @@ final class HomeRowsAdapter extends RecyclerView.Adapter<HomeRowsAdapter.RowHold
                 public void onBindViewHolder(@NonNull RecyclerView.ViewHolder card, int position) {
                     super.onBindViewHolder(card, position);
                     // A Shorts shelf's cards (issue #43) are narrow and tall; Home's other cards are not Shorts.
-                    card.itemView.getLayoutParams().width = isShort(position) ? shortWidth : cardWidth;
+                    int target = isShort(position) ? shortWidth : cardWidth;
+                    ViewGroup.LayoutParams lp = card.itemView.getLayoutParams();
+                    if (lp.width != target) {
+                        lp.width = target;
+                        card.itemView.setLayoutParams(lp);
+                    }
                 }
             }.strip();
             RecyclerView strip = new RecyclerView(context);
+            if (strip.getItemAnimator() instanceof androidx.recyclerview.widget.SimpleItemAnimator) {
+                ((androidx.recyclerview.widget.SimpleItemAnimator) strip.getItemAnimator())
+                        .setSupportsChangeAnimations(false);
+            }
             strip.setLayoutManager(new LinearLayoutManager(context, RecyclerView.HORIZONTAL, false));
             strip.setRecycledViewPool(mCardPool);
             strip.setNestedScrollingEnabled(false);
