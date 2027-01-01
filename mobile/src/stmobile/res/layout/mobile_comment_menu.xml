@@ -47,6 +47,25 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/comment_menu_save"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:id="@+id/comment_menu_save_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_mobile_bookmark" />
+
+        <TextView
+            android:id="@+id/comment_menu_save_label"
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/mobile_comments_save" />
+
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/comment_menu_edit"
         style="@style/MobileCommentsSortRow">
 

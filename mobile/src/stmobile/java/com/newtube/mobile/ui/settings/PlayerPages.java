@@ -257,6 +257,9 @@ public final class PlayerPages {
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_shorts_background),
                 context.getString(R.string.mobile_settings_shorts_background_summary),
                 () -> shortsBackground(context), on -> setShortsBackground(context, on)));
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_shorts_play_once),
+                context.getString(R.string.mobile_settings_shorts_play_once_summary),
+                () -> shortsPlayOnce(context), on -> setShortsPlayOnce(context, on)));
 
         rows.add(seekPreviewRow(context, true));
 
@@ -531,6 +534,23 @@ public final class PlayerPages {
     /** The key from #438's one switch, PiP and background together: its value is Shorts' PiP now. */
     private static final String KEY_SHORTS_PIP = "shorts_pip_background";
     private static final String KEY_SHORTS_BACKGROUND = "shorts_background";
+    private static final String KEY_SHORTS_PLAY_ONCE = "shorts_play_once";
+    /** Read by Media3PlayerController on STATE_ENDED without needing a Context. */
+    public static volatile boolean sShortsPlayOnce = false;
+
+    @SuppressWarnings("deprecation")
+    public static boolean shortsPlayOnce(Context context) {
+        sShortsPlayOnce = android.preference.PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+                .getBoolean(KEY_SHORTS_PLAY_ONCE, false);
+        return sShortsPlayOnce;
+    }
+
+    @SuppressWarnings("deprecation")
+    public static void setShortsPlayOnce(Context context, boolean on) {
+        android.preference.PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+                .edit().putBoolean(KEY_SHORTS_PLAY_ONCE, on).apply();
+        sShortsPlayOnce = on;
+    }
 
     /** ORVITUBE(issue #438): Shorts may float in PiP. On by default. */
     @SuppressWarnings("deprecation")
