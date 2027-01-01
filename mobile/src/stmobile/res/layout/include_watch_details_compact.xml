@@ -427,20 +427,30 @@
 
             <TextView
                 android:id="@+id/mobile_watch_comments_count"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:layout_weight="1"
+                android:background="@drawable/bg_watch_count_badge"
+                android:fontFamily="?attr/appFontMedium"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="14sp"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="11.5sp"
                 tools:text="1.8K" />
 
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="@drawable/bg_watch_icon_circle"
                 android:contentDescription="@null"
+                android:padding="4dp"
                 android:rotation="270"
                 android:src="@drawable/ic_watch_expand" />
 
