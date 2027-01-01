@@ -682,22 +682,24 @@ public class MobileChannelActivity extends MobileActivity
 
         int bar = open ? View.GONE : View.VISIBLE;
         mTitleView.setVisibility(View.GONE);
-        findViewById(R.id.mobile_channel_posts).setVisibility(bar);
         Section active = mSections.get(mActiveSectionId);
-        findViewById(R.id.mobile_channel_sort).setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);
+        findViewById(R.id.mobile_channel_posts).setVisibility(View.VISIBLE);
+        findViewById(R.id.mobile_channel_sort).setVisibility(active != null && !active.shorts ? View.VISIBLE : View.GONE);
         View filterBtn = findViewById(R.id.mobile_channel_filter);
         if (filterBtn != null) {
-            filterBtn.setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);
+            filterBtn.setVisibility(active != null && !active.shorts ? View.VISIBLE : View.GONE);
         }
         mSearchField.setVisibility(open ? View.VISIBLE : View.GONE);
         findViewById(R.id.mobile_channel_search_close).setVisibility(open ? View.VISIBLE : View.GONE);
         mSearchBox.setClickable(!open);
         android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) mSearchBox.getLayoutParams();
         float dp = getResources().getDisplayMetrics().density;
-        lp.width = open ? 0 : android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.width = open ? 0 : Math.round(40 * dp);
+        lp.height = Math.round(40 * dp);
         lp.weight = open ? 1 : 0;
-        lp.setMarginEnd(Math.round((open ? 12 : 4) * dp));
+        lp.setMarginEnd(Math.round(12 * dp));
         mSearchBox.setLayoutParams(lp);
+        mSearchBox.setBackgroundResource(open ? R.drawable.mobile_watch_pill_bg_touch : R.drawable.bg_watch_icon_circle);
 
         View icon = findViewById(R.id.mobile_channel_search_icon); // a little pop as it opens or closes
         icon.setScaleX(0.5f);

@@ -130,16 +130,17 @@
 
         <ImageButton
             android:id="@+id/mobile_channel_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_watch_icon_circle"
             android:contentDescription="@string/mobile_back"
-            android:padding="12dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="10dp"
             android:src="@drawable/ic_mobile_back_arrow" />
 
         <!-- ORVITUBE(channel-header): keep title view hidden for internal name lookups; no duplicate
-             channel name in the top bar. Spacer pushes Search / Posts / Sort / Filter to the right. -->
+             channel name in the top bar. Spacer pushes Search cleanly to the right. -->
         <TextView
             android:id="@+id/mobile_channel_title"
             android:layout_width="0dp"
@@ -152,25 +153,24 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <!-- ORVITUBE(channel search): a magnifier pill; a tap grows it into a search field across
-             the bar (title and pills fade out), searching this channel's videos by name. -->
+        <!-- ORVITUBE(channel-header 2A): clean circular Search button; expands into search bar on tap. -->
         <LinearLayout
             android:id="@+id/mobile_channel_search_box"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/mobile_watch_pill_bg_touch"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_watch_icon_circle"
             android:clickable="true"
             android:contentDescription="@string/mobile_channel_search"
             android:focusable="true"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
+            android:paddingHorizontal="10dp">
 
             <ImageView
                 android:id="@+id/mobile_channel_search_icon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_mobile_search" />
 
@@ -198,7 +198,7 @@
                 android:id="@+id/mobile_channel_search_close"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
-                android:layout_marginEnd="-8dp"
+                android:layout_marginEnd="-4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mobile_channel_search_close"
                 android:padding="6dp"
@@ -206,54 +206,6 @@
                 android:visibility="gone" />
 
         </LinearLayout>
-        <TextView
-            android:id="@+id/mobile_channel_posts"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="4dp"
-            android:background="@drawable/mobile_watch_pill_bg_touch"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="?attr/appFontMedium"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:text="@string/mobile_channel_posts"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp" />
-
-        <!-- ORVITUBE(channel sort, issues #5, #295): Latest / Popular / Oldest for the open tab.
-             A labeled pill (the old tune icon went unnoticed); it shows the tab's picked order. -->
-        <TextView
-            android:id="@+id/mobile_channel_sort"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/mobile_watch_pill_bg_touch"
-            android:clickable="true"
-            android:contentDescription="@string/search_sorting"
-            android:focusable="true"
-            android:fontFamily="?attr/appFontMedium"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:text="@string/mobile_channel_sort"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/mobile_channel_filter"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/mobile_watch_pill_bg_touch"
-            android:clickable="true"
-            android:contentDescription="@string/mobile_channel_filter"
-            android:focusable="true"
-            android:fontFamily="?attr/appFontMedium"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:text="@string/mobile_channel_filter"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp" />
 
     </LinearLayout>
 

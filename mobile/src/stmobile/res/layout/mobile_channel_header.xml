@@ -209,6 +209,76 @@
 
         </LinearLayout>
 
+        <!-- ORVITUBE(channel-header 2A): unified 3-button Liquid Glass dock (Posts | Sort | Filter). -->
+        <LinearLayout
+            android:id="@+id/mobile_channel_actions_dock"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_watch_dock"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
+
+            <TextView
+                android:id="@+id/mobile_channel_posts"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_watch_dock_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="?attr/appFontMedium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/mobile_channel_posts"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="20dp"
+                android:background="@color/orvitube_watch_glass_rim" />
+
+            <TextView
+                android:id="@+id/mobile_channel_sort"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_watch_dock_item"
+                android:clickable="true"
+                android:contentDescription="@string/search_sorting"
+                android:focusable="true"
+                android:fontFamily="?attr/appFontMedium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/mobile_channel_sort"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="20dp"
+                android:background="@color/orvitube_watch_glass_rim" />
+
+            <TextView
+                android:id="@+id/mobile_channel_filter"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_watch_dock_item"
+                android:clickable="true"
+                android:contentDescription="@string/mobile_channel_filter"
+                android:focusable="true"
+                android:fontFamily="?attr/appFontMedium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/mobile_channel_filter"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
 </FrameLayout>
