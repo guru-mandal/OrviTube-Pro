@@ -1267,7 +1267,7 @@ public final class PlayerPages {
                 }));
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_alt_stream),
                 () -> com.newtube.mobile.player.AltStreamFallback.summary(context),
-                com.newtube.mobile.player.AltStreamFallback::showConfigDialog));
+                page -> com.newtube.mobile.player.AltStreamFallback.showConfigDialog(page.requireActivity())));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_dns))
                 .option(context.getString(R.string.mobile_settings_dns_ipv4), context.getString(R.string.mobile_settings_dns_ipv4_desc), PlayerTweaksData.DNS_TYPE_IPV4)
                 .option(context.getString(R.string.mobile_settings_dns_system), PlayerTweaksData.DNS_TYPE_SYSTEM)
