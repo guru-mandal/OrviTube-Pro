@@ -681,6 +681,7 @@ final class OrviTuneSettings {
 
     /** "On", what it gives, and where it is. */
     private String sourceSummary(OrviTuneAddons.Addon addon) {
+        if (addon.on && addon.silent) return getString(R.string.orvitune_source_unreachable);
         List<String> gives = new ArrayList<>();
         if (addon.plays()) gives.add(getString(R.string.orvitune_source_songs));
         if (addon.has("lyrics")) gives.add(getString(R.string.orvitune_source_lyrics));
@@ -775,6 +776,10 @@ final class OrviTuneSettings {
         MobileSnackbar.show(mActivity, R.string.orvitune_source_checking);
         OrviTune.run(mActivity, () -> OrviTuneAddons.identify(link), (found, error) -> {
             if (found == null) {
+                if (known != null) {
+                    known.silent = !(error instanceof OrviTuneAddons.Refused);
+                    rebuild();
+                }
                 MobileSnackbar.show(mActivity, error instanceof OrviTuneAddons.Refused
                         ? ((OrviTuneAddons.Refused) error).message : R.string.orvitune_source_unreachable);
                 return;
@@ -787,6 +792,7 @@ final class OrviTuneSettings {
                 same.settings = found.settings;
                 same.resources = found.resources;
                 same.downloads = found.downloads;
+                same.silent = false;
             } else {
                 all.add(found);
             }
