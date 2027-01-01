@@ -673,6 +673,15 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_cap_30fps_summary),
                 () -> com.newtube.mobile.player.PlaybackDataSaver.isCap30Fps(context),
                 cap -> com.newtube.mobile.player.PlaybackDataSaver.setCap30Fps(context, cap)));
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_quality_badge_style))
+                .option(context.getString(R.string.mobile_settings_quality_badge_resolution),
+                        context.getString(R.string.mobile_settings_quality_badge_resolution_desc),
+                        com.newtube.mobile.player.QualityBadgeStyle.STYLE_RESOLUTION)
+                .option(context.getString(R.string.mobile_settings_quality_badge_short),
+                        context.getString(R.string.mobile_settings_quality_badge_short_desc),
+                        com.newtube.mobile.player.QualityBadgeStyle.STYLE_SHORT_BADGE)
+                .bind(() -> com.newtube.mobile.player.QualityBadgeStyle.get(context),
+                        style -> com.newtube.mobile.player.QualityBadgeStyle.set(context, style)));
         // ORVITUBE(issue #501): for playing and for downloads.
         SettingsRow.Choice<Integer> codec = SettingsRow.choice(context.getString(R.string.mobile_settings_codec));
         codec.option(context.getString(R.string.mobile_settings_codec_auto), context.getString(R.string.mobile_settings_codec_auto_desc), com.newtube.mobile.player.VideoCodec.AUTO);
