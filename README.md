@@ -54,6 +54,13 @@ OrviTube is derived from an upstream open-source project; the original project a
 
 [Get it on Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=orvitube-pro) · [Releases](https://github.com/guru-mandal/OrviTube-Pro/releases) · [APK test builds](https://github.com/guru-mandal/OrviTube-Pro/actions) · [Report an issue](https://github.com/guru-mandal/OrviTube-Pro/issues)
 
+## Guides & Docs
+
+- **[Features Guide](FEATURES.md)** — complete map of where to find every feature and how it works
+- **[Gestures & Shortcuts](docs/GESTURES.md)** — touch gestures and long-press shortcuts across the player, mini player, and browse tabs
+- **[FAQ & Troubleshooting](FAQ.md)** — quick answers for buffering, downloads, search history, battery/data saving, and backups
+- **[Changelog](CHANGELOG.md)** — full release history
+
 ## Build
 
 Clone with submodules and build the debug APK:

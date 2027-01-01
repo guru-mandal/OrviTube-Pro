@@ -1355,6 +1355,13 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         blocked.setHint("Hide keywords / usernames (comma-separated)");
         android.content.SharedPreferences pref = mActivity.getSharedPreferences("orvi_comment_filters",Context.MODE_PRIVATE);
         blocked.setText(pref.getString("blocked","")); fields.addView(blocked);
+        List<SavedComments.SavedEntry> savedList = SavedComments.listForVideo(mActivity, mVideoId);
+        if (!savedList.isEmpty()) {
+            android.widget.Button savedBtn = new android.widget.Button(mActivity);
+            savedBtn.setText(mActivity.getString(R.string.mobile_comments_view_saved, savedList.size()));
+            savedBtn.setOnClickListener(v -> showSavedCommentsDialog(savedList));
+            fields.addView(savedBtn);
+        }
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(mActivity,R.style.MobileAlertDialog)
             .setTitle("Comment search & filters").setView(fields)
             .setPositiveButton("Apply",(d,i)->{
@@ -1365,6 +1372,26 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
             }).setNeutralButton("Clear search",(d,i)->{
                 mCommentSearch="";mListAdapter.setFilters("",pref.getString("blocked",""));
             }).setNegativeButton("Cancel",null).show();
+    }
+
+    private void showSavedCommentsDialog(List<SavedComments.SavedEntry> entries) {
+        String[] labels = new String[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            SavedComments.SavedEntry e = entries.get(i);
+            labels[i] = (TextUtils.isEmpty(e.author) ? "" : e.author + ": ") + e.text;
+        }
+        new MaterialAlertDialogBuilder(mActivity, R.style.MobileAlertDialog)
+                .setTitle(mActivity.getString(R.string.mobile_comments_saved_title))
+                .setItems(labels, (d, idx) -> {
+                    SavedComments.SavedEntry picked = entries.get(idx);
+                    ClipboardManager cm = (ClipboardManager) mActivity.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null && !TextUtils.isEmpty(picked.text)) {
+                        cm.setPrimaryClip(ClipData.newPlainText(mActivity.getString(R.string.mobile_comments_title), picked.text));
+                        MobileSnackbar.show(mActivity, R.string.mobile_comments_copied);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showSortMenu() {
@@ -2464,6 +2491,23 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
             dismissCommentMenu();
             onCopy(entry);
         });
+        View saveRow = content.findViewById(R.id.comment_menu_save);
+        String saveKey = SavedComments.makeKey(mVideoId, entry.item.getId(),
+                entry.item.getAuthorName(), entry.item.getMessage());
+        boolean alreadySaved = SavedComments.isSaved(mActivity, saveKey);
+        saveRow.setVisibility(TextUtils.isEmpty(entry.item.getMessage()) ? View.GONE : View.VISIBLE);
+        ((ImageView) content.findViewById(R.id.comment_menu_save_icon))
+                .setImageResource(alreadySaved ? R.drawable.ic_mobile_bookmark_filled : R.drawable.ic_mobile_bookmark);
+        ((TextView) content.findViewById(R.id.comment_menu_save_label))
+                .setText(alreadySaved ? R.string.mobile_comments_unsave : R.string.mobile_comments_save);
+        saveRow.setOnClickListener(v -> {
+            dismissCommentMenu();
+            boolean nowSaved = SavedComments.toggle(mActivity, mVideoId, entry.item.getId(),
+                    entry.item.getAuthorName(), entry.item.getMessage());
+            MobileSnackbar.show(mActivity, nowSaved
+                    ? R.string.mobile_comments_saved_toast
+                    : R.string.mobile_comments_removed_toast);
+        });
         View deleteRow = content.findViewById(R.id.comment_menu_delete);
         deleteRow.setVisibility(own ? View.VISIBLE : View.GONE);
         deleteRow.setOnClickListener(v -> {
@@ -2484,6 +2528,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
             onReportClicked(entry);
         });
         if (channelRow.getVisibility() == View.GONE && copyRow.getVisibility() == View.GONE
+                && saveRow.getVisibility() == View.GONE
                 && deleteRow.getVisibility() == View.GONE && editRow.getVisibility() == View.GONE
                 && reportRow.getVisibility() == View.GONE) {
             return;

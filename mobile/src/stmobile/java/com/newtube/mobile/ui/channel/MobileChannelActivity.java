@@ -146,6 +146,7 @@ public class MobileChannelActivity extends MobileActivity
     private boolean mShortsEmptied;
     /** Group id of the section shown in the grid (its tab is selected). */
     private int mActiveSectionId = -1;
+    private int mVideoFilterMode = ChannelFilters.ALL;
     private int mLastPaginationTriggerCount = -1;
     /** Guards against the tab-selected listener reacting to programmatic tab sync. */
     private boolean mSuppressTabCallback;
@@ -195,6 +196,10 @@ public class MobileChannelActivity extends MobileActivity
                 mPresenter.onSearchSettingsClicked(sortChannelId()); // the Latest / Popular / Oldest picker
             }
         });
+        View filterPill = findViewById(R.id.mobile_channel_filter);
+        if (filterPill != null) {
+            filterPill.setOnClickListener(v -> showChannelFilterDialog());
+        }
         setupChannelSearch();
 
         mPresenter = ChannelPresenter.instance(this);
@@ -680,6 +685,10 @@ public class MobileChannelActivity extends MobileActivity
         findViewById(R.id.mobile_channel_posts).setVisibility(bar);
         Section active = mSections.get(mActiveSectionId);
         findViewById(R.id.mobile_channel_sort).setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);
+        View filterBtn = findViewById(R.id.mobile_channel_filter);
+        if (filterBtn != null) {
+            filterBtn.setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);
+        }
         mSearchField.setVisibility(open ? View.VISIBLE : View.GONE);
         findViewById(R.id.mobile_channel_search_close).setVisibility(open ? View.VISIBLE : View.GONE);
         mSearchBox.setClickable(!open);
@@ -1402,6 +1411,40 @@ public class MobileChannelActivity extends MobileActivity
     @Nullable
     private Parcelable mPendingScroll;
 
+    private void showChannelFilterDialog() {
+        String[] options = {
+                getString(R.string.mobile_channel_filter_all),
+                getString(R.string.mobile_channel_filter_unwatched),
+                getString(R.string.mobile_channel_filter_watched),
+                getString(R.string.mobile_channel_hide_members)
+        };
+        boolean hideMembers = ChannelFilters.hideMembersOnly(this);
+        boolean[] checked = {
+                mVideoFilterMode == ChannelFilters.ALL,
+                mVideoFilterMode == ChannelFilters.UNWATCHED,
+                mVideoFilterMode == ChannelFilters.WATCHED,
+                hideMembers
+        };
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setTitle(R.string.mobile_channel_filter)
+                .setMultiChoiceItems(options, checked, (dialog, which, isChecked) -> {
+                    if (which < 3) {
+                        mVideoFilterMode = which;
+                        ChannelFilters.setHideMembersOnly(this, checked[3]);
+                        dialog.dismiss();
+                        showActiveSection(false);
+                    } else {
+                        checked[3] = isChecked;
+                    }
+                })
+                .setPositiveButton(android.R.string.ok, (d, i) -> {
+                    ChannelFilters.setHideMembersOnly(this, checked[3]);
+                    showActiveSection(false);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     /**
      * Push the active section's videos into the grid; {@code restore}: at the place the tab was
      * left, the top if it never was.
@@ -1415,11 +1458,21 @@ public class MobileChannelActivity extends MobileActivity
         // The sort's Latest / Popular / Oldest pages are the Videos tab's: on the Shorts tab they
         // were filtered down to Shorts, which left the tab empty.
         sort.setVisibility(active != null && !active.shorts && !mSearchOpen ? View.VISIBLE : View.GONE);
+        TextView filterPill = findViewById(R.id.mobile_channel_filter);
+        if (filterPill != null) {
+            boolean hideMembers = ChannelFilters.hideMembersOnly(this);
+            filterPill.setVisibility(active != null && !active.shorts && !mSearchOpen ? View.VISIBLE : View.GONE);
+            boolean activeFilter = mVideoFilterMode != ChannelFilters.ALL || hideMembers;
+            filterPill.setText(activeFilter ? getString(R.string.mobile_channel_filter) + " •" : getString(R.string.mobile_channel_filter));
+        }
         if (restore) {
             mPendingScroll = active != null ? active.scroll : null;
         }
         boolean top = restore && mPendingScroll == null;
-        mAdapter.submitList(active != null ? new ArrayList<>(active.videos) : new ArrayList<>(), () -> {
+        List<Video> shownVideos = active != null
+                ? ChannelFilters.apply(active.videos, mVideoFilterMode, ChannelFilters.hideMembersOnly(this))
+                : new ArrayList<>();
+        mAdapter.submitList(shownVideos, () -> {
             if (mPendingScroll != null) {
                 mLayoutManager.onRestoreInstanceState(mPendingScroll);
                 mPendingScroll = null;

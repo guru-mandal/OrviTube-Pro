@@ -480,7 +480,7 @@ public class Media3TrackAdapter {
             // A square ceiling: the preset's class in either orientation (see VideoRung).
             int ceiling = VideoRung.ceilingSide(VideoRung.classHeight(item.getWidth(), item.getHeight()));
             builder.setMaxVideoSize(ceiling, ceiling);
-            builder.setMaxVideoFrameRate(item.getFrameRate() > 0 ? Math.round(item.getFrameRate()) + 1 : Integer.MAX_VALUE);
+            builder.setMaxVideoFrameRate(PlaybackDataSaver.maxFrameRateForAuto(item.getFrameRate()));
             // Soft preference; media3 falls back to whatever the stream actually has.
             MediaTrack track = item.getTrack();
             String codec = track != null && track.format != null ? track.format.codecs : null;

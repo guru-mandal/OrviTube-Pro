@@ -158,6 +158,8 @@ public class MobileMainApplication extends MainApplication {
         }
         Profiles.install(this); // ORVITUBE(profiles): before anything reads a setting or an account
         ProfileLock.install(this);
+        com.newtube.mobile.player.PlaybackDataSaver.isCap30Fps(this);
+        com.newtube.mobile.ui.settings.PlayerPages.shortsPlayOnce(this);
         com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.sOnHistoryClear = c -> {
             com.newtube.mobile.ui.common.LastSession.clearMedia(c);
             com.newtube.mobile.ui.orvitune.OrviTuneStats.clear(c);
