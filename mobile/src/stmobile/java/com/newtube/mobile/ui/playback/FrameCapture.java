@@ -20,7 +20,6 @@ import android.view.TextureView;
 import android.view.View;
 
 import androidx.annotation.Nullable;
-import androidx.media3.ui.PlayerView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MobileSnackbar;
@@ -40,12 +39,12 @@ public final class FrameCapture {
     private FrameCapture() {
     }
 
-    public static void capture(Activity activity, @Nullable PlayerView playerView,
+    public static void capture(Activity activity, @Nullable View containerOrSurface,
                                @Nullable String videoId, long positionMs) {
-        if (activity == null || activity.isFinishing() || playerView == null) {
+        if (activity == null || activity.isFinishing() || containerOrSurface == null) {
             return;
         }
-        View surface = playerView.getVideoSurfaceView();
+        View surface = findVideoSurface(containerOrSurface);
         if (surface == null || surface.getWidth() <= 0 || surface.getHeight() <= 0) {
             MobileSnackbar.show(activity, activity.getString(R.string.mobile_frame_save_failed));
             return;
@@ -90,6 +89,23 @@ public final class FrameCapture {
         }
 
         MobileSnackbar.show(activity, activity.getString(R.string.mobile_frame_save_failed));
+    }
+
+    @Nullable
+    private static View findVideoSurface(View root) {
+        if (root instanceof TextureView || root instanceof SurfaceView) {
+            return root;
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findVideoSurface(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     static String buildFileName(@Nullable String videoId, long positionMs) {

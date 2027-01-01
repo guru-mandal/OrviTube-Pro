@@ -7274,7 +7274,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     null, false, () -> {
                         Video v = getVideo();
                         long pos = mPlayer != null ? mPlayer.getCurrentPosition() : 0L;
-                        FrameCapture.capture(this, mPlayerView, v != null ? v.videoId : null, pos);
+                        FrameCapture.capture(this, mPlayerView.getContentFrame(), v != null ? v.videoId : null, pos);
                     });
         }
         if (Helpers.isPictureInPictureSupported(this) && !noShortsPip()) {
