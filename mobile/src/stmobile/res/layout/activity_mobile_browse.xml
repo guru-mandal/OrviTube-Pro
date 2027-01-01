@@ -1004,6 +1004,25 @@
 
     </com.newtube.mobile.ui.common.GlassView>
 
+    <!-- ORVITUBE(incognito): persistent bottom status bar shown while Incognito is active. -->
+    <TextView
+        android:id="@+id/mobile_incognito_bar"
+        android:layout_width="0dp"
+        android:layout_height="24dp"
+        android:background="#E6111113"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:fontFamily="?attr/appFontMedium"
+        android:gravity="center"
+        android:text="@string/mobile_incognito_bar"
+        android:textColor="#FFFFFFFF"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
     <!-- ORVITUBE(search fab): a scroll down shrinks the nav bar into this Search bubble in a bottom
          corner, a scroll up stretches it back into the bar (MobileBrowseActivity.morphSearch; the
          corner is Settings > Customization's, set in code). Corners always round: a capsule at any size. -->

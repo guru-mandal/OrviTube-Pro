@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ORVITUBE(incognito): circular outline badge with hat, brim, and round glasses. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/mobile_color_on_surface">
+    <!-- Outer circle ring -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M12,2.4 A9.6,9.6 0 1,0 12,21.6 A9.6,9.6 0 1,0 12,2.4 Z" />
+    <!-- Hat crown -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.8,10.6 L9.7,6.7 C9.8,6.25 10.2,5.95 10.65,5.95 H13.35 C13.8,5.95 14.2,6.25 14.3,6.7 L15.2,10.6 Z" />
+    <!-- Hat brim -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.9,11.1 H18.1 C18.4,11.1 18.65,11.35 18.65,11.65 C18.65,11.95 18.4,12.2 18.1,12.2 H5.9 C5.6,12.2 5.35,11.95 5.35,11.65 C5.35,11.35 5.6,11.1 5.9,11.1 Z" />
+    <!-- Left lens -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.35"
+        android:pathData="M8.95,13.5 A2.05,2.05 0 1,0 8.95,17.6 A2.05,2.05 0 1,0 8.95,13.5 Z" />
+    <!-- Right lens -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.35"
+        android:pathData="M15.05,13.5 A2.05,2.05 0 1,0 15.05,17.6 A2.05,2.05 0 1,0 15.05,13.5 Z" />
+    <!-- Bridge -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:pathData="M11.0,15.3 Q12,14.65 13.0,15.3" />
+</vector>

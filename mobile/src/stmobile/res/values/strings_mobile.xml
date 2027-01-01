@@ -1070,4 +1070,9 @@
     <string name="mobile_settings_alt_stream_invalid">Enter a valid http:// or https:// server URL</string>
     <string name="mobile_settings_alt_stream_disable">Disable</string>
     <string name="mobile_alt_stream_switching">Playing via fallback server…</string>
+    <string name="mobile_incognito_bar">You\'re incognito</string>
+    <string name="mobile_incognito_search_paused">Search history is paused while\nyou\'re incognito</string>
+    <string name="mobile_incognito_turn_off_title">Turn off Incognito?</string>
+    <string name="mobile_incognito_turn_off_msg">History tracking and your normal profile will be restored.</string>
+    <string name="mobile_incognito_turn_off_action">Turn off</string>
 </resources>
