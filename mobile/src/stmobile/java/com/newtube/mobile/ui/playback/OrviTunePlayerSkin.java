@@ -1500,7 +1500,8 @@ public final class OrviTunePlayerSkin {
         view.setAlpha(1f - a);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             float blur = 32 * view.getResources().getDisplayMetrics().density * a;
-            view.setRenderEffect(blur < 0.5f ? null : RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+            view.setRenderEffect(blur < 0.5f ? null : RenderEffect.createBlurEffect(blur, blur,
+                    turn == 0f ? Shader.TileMode.DECAL : Shader.TileMode.CLAMP));
         }
     }
 

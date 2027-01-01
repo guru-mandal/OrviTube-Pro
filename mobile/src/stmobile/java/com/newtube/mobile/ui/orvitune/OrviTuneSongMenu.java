@@ -128,14 +128,15 @@ public final class OrviTuneSongMenu {
                 p -> String.format(java.util.Locale.getDefault(), "%.2fx", 0.5f + p * 0.05f));
         android.widget.SeekBar reverb = slider(content, R.string.orvitune_slowed_reverb, 20, p -> p * 5 + "%");
         android.widget.SeekBar bass = slider(content, R.string.orvitune_slowed_bass, 20, p -> p * 5 + "%");
-        boolean[] keep = {OrviTuneSlowed.keepPitch(a)};
+        boolean on = OrviTuneSlowed.isOn(a);
+        boolean[] keep = {on && OrviTuneSlowed.keepPitch(a)};
         TextView[] pitchRow = new TextView[1];
         Runnable showPitch = () -> setRowText(pitchRow[0], a.getString(R.string.orvitune_slowed_keep_pitch),
                 a.getString(keep[0] ? R.string.mobile_menu_on : R.string.mobile_menu_off));
         // on: what the sliders say, played now (the speed through the song's own, the pitch through the hook)
-        java.util.function.Consumer<Boolean> apply = on -> {
-            OrviTune.setSpeed(a, on ? 0.5f + speed.getProgress() * 0.05f : 1f);
-            OrviTuneSlowed.set(a, on, reverb.getProgress() * 0.05f, bass.getProgress() * 0.05f, keep[0]);
+        java.util.function.Consumer<Boolean> apply = play -> {
+            OrviTune.setSpeed(a, play ? 0.5f + speed.getProgress() * 0.05f : 1f);
+            OrviTuneSlowed.set(a, play, reverb.getProgress() * 0.05f, bass.getProgress() * 0.05f, keep[0]);
             if (a instanceof com.newtube.mobile.ui.playback.MobilePlaybackActivity) {
                 com.newtube.mobile.ui.playback.MobilePlaybackActivity p = (com.newtube.mobile.ui.playback.MobilePlaybackActivity) a;
                 p.setSpeed(OrviTune.speed(a));
@@ -157,7 +158,12 @@ public final class OrviTuneSongMenu {
         button(presets, R.drawable.ic_orvitune_rewind, R.string.orvitune_slowed_preset, () -> preset.accept(OrviTuneSlowed.SLOWED));
         button(presets, R.drawable.ic_orvitune_forward, R.string.orvitune_slowed_nightcore, () -> preset.accept(OrviTuneSlowed.NIGHTCORE));
         button(presets, R.drawable.ic_orvitune_broom, R.string.mobile_menu_off, () -> {
+            // Everything back, not just the speed: what stayed here came on again with the next touch
             speed.setProgress(10);
+            reverb.setProgress(0);
+            bass.setProgress(0);
+            keep[0] = false;
+            showPitch.run();
             apply.accept(false);
         });
         pitchRow[0] = row(content, R.drawable.ic_player_speed, "", null, () -> {
@@ -166,10 +172,9 @@ public final class OrviTuneSongMenu {
             apply.accept(true);
         });
         showPitch.run();
-        boolean on = OrviTuneSlowed.isOn(a);
         speed.setProgress(Math.round((OrviTune.speed(a) - 0.5f) / 0.05f));
-        reverb.setProgress(Math.round((on ? OrviTuneSlowed.reverb(a) : OrviTuneSlowed.SLOWED[1]) * 20));
-        bass.setProgress(Math.round((on ? OrviTuneSlowed.bass(a) : OrviTuneSlowed.SLOWED[2]) * 20));
+        reverb.setProgress(Math.round((on ? OrviTuneSlowed.reverb(a) : 0f) * 20));
+        bass.setProgress(Math.round((on ? OrviTuneSlowed.bass(a) : 0f) * 20));
         for (android.widget.SeekBar s : new android.widget.SeekBar[] {speed, reverb, bass}) {
             s.setTag(apply); // the slider's listener plays the change
         }
