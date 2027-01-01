@@ -13,10 +13,12 @@ OrviTube release history.<br>
 
 ### What's New
 - **Classic Incognito Experience:** New classic hat-and-glasses Incognito icon, a circular Incognito badge on the **You** tab while active, a persistent **"You're incognito"** bottom status bar (tap to exit cleanly), and a dedicated **Search history is paused while you're incognito** screen with incognito keyboard mode enabled.
+- **Channel Header Redesign:** Clean centered hero layout with overlapping avatar, centered name/handle/stats, centered 2-line bio (tap to open About), centered Subscribe pill, no duplicate top-bar title, and a cleaner full-screen Channel page with the bottom navigation bar hidden.
+- **Quality Badge Style Switch:** Choose between numeric resolution labels (**`1080p`**, `720p`, `2160p`) and short badges (**`FHD`**, `HD`, `QHD`, `4K`, `8K`) in **Settings → Video quality → Quality badge style**.
 - **Save Video Frame:** Capture the current video frame directly to `Pictures/OrviTube` from the player gear (**⚙**) menu.
-- **Enhanced Share Sheet:** Tapping **Share** now opens a clean bottom sheet with a live URL preview, **Start at MM:SS** toggle, and one-tap **Copy link** button (long-press keeps instant timestamp sharing).
+- **Enhanced Share Sheet:** Tapping **Share** (on both the watch dock and fullscreen overlay) opens a clean bottom sheet with a live URL preview, **Start at MM:SS** toggle, and one-tap **Copy link** button (long-press keeps instant timestamp sharing).
 - **Save Comments Offline:** Bookmark useful comments from any comment's `⋮` menu and view or copy them anytime inside the comment search dialog.
-- **Queue & Merge Playlists:** Long-press the queue header or open the player menu to save your current video queue as a local playlist or merge 2+ playlists without duplicates.
+- **Queue & Merge Playlists:** Long-press the queue header or open the player menu (also shown on single videos once 2+ playlists exist) to save your current video queue as a local playlist or merge 2+ playlists without duplicates.
 - **Channel Filters:** New **Filter** pill next to Sort on channel pages to show **All**, **Unwatched only**, or **Watched only** videos, plus a **Hide members-only** toggle.
 - **History "Unfinished" Chip:** Quickly filter watch history to videos you started but have not finished yet.
 - **Shorts "Play Once" Mode:** Optional toggle in **Settings → Playback → Shorts** to pause at the end of a Short instead of looping automatically.

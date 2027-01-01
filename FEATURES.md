@@ -86,6 +86,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 | **Default Quality (Wi-Fi / Mobile / Shorts)** | **Settings → Video quality** | Sets preferred Auto ceiling per network type; adapts automatically when switching Wi-Fi ↔ Mobile data. |
 | **Force Quality** | **Settings → Video quality → Force quality** | Pins the highest bitrate track under the selected ceiling. |
 | **Cap Video at 30 fps** | **Settings → Video quality → Cap video at 30 fps** | Limits Auto quality tracks to 30 fps to save battery and mobile data. |
+| **Quality Badge Style (`1080p` vs `FHD`)** | **Settings → Video quality → Quality badge style** | Switch display labels between numeric (`1080p`, `720p`, `2160p`) and short badges (`SD`, `HD`, `FHD`, `QHD`, `4K`, `8K`) across the fullscreen pill, gear menu, and quality picker. |
 | **Preferred Codec (Auto / AV1 / VP9 / H.264)** | **Settings → Video quality → Codec** | Soft codec preference for both playback and downloads (falls back if unsupported). |
 | **Video Renderer** | **Settings → Video quality → Video renderer** | Choose `Automatic`, `TextureView`, or `SurfaceView` (use `SurfaceView` for HDR/4K smoothness). |
 | **HDR Output** | **Settings → Video quality → HDR** | Shown on HDR-capable displays only. |
@@ -193,7 +194,7 @@ Complete map of **where to find every feature** inside OrviTube and **how it wor
 
 | Feature | Where to find it | How it works |
 | :--- | :--- | :--- |
-| **Channel Page & Sort** | Tap any channel avatar/name | Tabs for videos, Shorts, playlists, and posts; sort by **Latest / Popular / Oldest**; built-in channel search. |
+| **Channel Page & Sort** | Tap any channel avatar/name | Centered hero header with overlapping avatar, 2-line bio (tap for About), centered Subscribe pill, no duplicate top-bar title, and bottom navigation hidden. Sort by **Latest / Popular / Oldest** or search inside the channel. |
 | **Channel Filters** | Channel page → **Filter** pill next to Sort | Filter grid to **All**, **Unwatched only**, or **Watched only**, plus **Hide members-only** toggle. Dot indicator (`Filter •`) shows when active. |
 | **Subscriptions Feed** | Bottom bar → **Subs** | Shows latest uploads, per-channel unwatched counters, Shorts shelf, and optional community posts. |
 | **History Chips & Search** | **You → History** | Search watch history inline and filter by **All**, **Videos**, **Shorts**, **Music**, and **Unfinished** (`0% < progress < 90%`). Swipe cards sideways to remove from history. |
