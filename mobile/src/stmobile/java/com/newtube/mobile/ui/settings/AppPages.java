@@ -1687,6 +1687,7 @@ public final class AppPages {
                 context.getString(R.string.mobile_settings_search_history_off_summary),
                 searchData::isSearchHistoryDisabled, off -> {
                     searchData.setSearchHistoryDisabled(off);
+                    com.liskovsoft.youtubeapi.search.v2.SearchServiceGates.setHistoryDisabled(off);
                     if (off) SettingsSearch.forgetAll(context);
                     if (off) {
                         MediaServiceManager.instance().clearSearchHistory();

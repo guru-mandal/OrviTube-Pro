@@ -1478,6 +1478,7 @@ public class MobileSearchActivity extends MobileActivity
     @Override
     public void clearSearchTags() {
         runOnUiThread(() -> {
+            ++mSuggestGeneration; // drop any in-flight suggest response carrying cleared items
             mTagAdapter.clearTags();
             mSuggestions.setVisibility(View.GONE);
         });
@@ -1486,6 +1487,7 @@ public class MobileSearchActivity extends MobileActivity
     @Override
     public void removeSearchTag(Tag tag) {
         runOnUiThread(() -> {
+            ++mSuggestGeneration; // drop any in-flight suggest response carrying the removed item
             mTagAdapter.removeTag(tag);
             if (mTagAdapter.isEmpty()) {
                 mSuggestions.setVisibility(View.GONE);

@@ -63,6 +63,7 @@ public final class IncognitoMode {
                     .apply();
             general.setHistoryState(GeneralData.HISTORY_DISABLED);
             search.setSearchHistoryDisabled(true);
+            com.liskovsoft.youtubeapi.search.v2.SearchServiceGates.setHistoryDisabled(true);
             MediaServiceManager.instance().enableHistory(false);
             LastSession.clearMedia(context);
         } else {
@@ -75,6 +76,7 @@ public final class IncognitoMode {
                     .apply();
             general.setHistoryState(prevHistory);
             search.setSearchHistoryDisabled(prevSearchOff);
+            com.liskovsoft.youtubeapi.search.v2.SearchServiceGates.setHistoryDisabled(prevSearchOff);
             MediaServiceManager.instance().enableHistory(
                     prevHistory == GeneralData.HISTORY_AUTO || prevHistory == GeneralData.HISTORY_ENABLED);
         }
