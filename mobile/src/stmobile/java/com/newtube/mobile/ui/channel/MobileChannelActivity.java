@@ -681,7 +681,7 @@ public class MobileChannelActivity extends MobileActivity
         android.transition.TransitionManager.beginDelayedTransition(findViewById(R.id.mobile_channel_toolbar), morph);
 
         int bar = open ? View.GONE : View.VISIBLE;
-        mTitleView.setVisibility(bar);
+        mTitleView.setVisibility(View.GONE);
         findViewById(R.id.mobile_channel_posts).setVisibility(bar);
         Section active = mSections.get(mActiveSectionId);
         findViewById(R.id.mobile_channel_sort).setVisibility(!open && active != null && !active.shorts ? View.VISIBLE : View.GONE);
@@ -1101,6 +1101,23 @@ public class MobileChannelActivity extends MobileActivity
 
     /** ORVITUBE(channel nav): Browse's floating tab bar over the channel, as Search has it. None without a Browse. */
     private void setupNavPill() {
+        // ORVITUBE(channel-header): keep Channel pages clean without Browse's bottom navigation bar.
+        View pill = findViewById(R.id.mobile_nav_glass);
+        if (pill != null) {
+            pill.setVisibility(View.GONE);
+        }
+        View searchFab = findViewById(R.id.mobile_search_fab);
+        if (searchFab != null) {
+            searchFab.setVisibility(View.GONE);
+        }
+        View tabFab = findViewById(R.id.mobile_tab_fab);
+        if (tabFab != null) {
+            tabFab.setVisibility(View.GONE);
+        }
+    }
+
+    @SuppressWarnings("unused")
+    private void setupNavPillLegacy() {
         View pill = findViewById(R.id.mobile_nav_glass);
         com.google.android.material.bottomnavigation.BottomNavigationView bar = findViewById(R.id.mobile_bottom_nav);
         if (!com.newtube.mobile.ui.browse.MobileBrowseActivity.copyNavTabs(this, bar, false, () -> { })) {
